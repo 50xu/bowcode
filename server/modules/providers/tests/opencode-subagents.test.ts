@@ -10,6 +10,7 @@ import { OpenCodeSessionsProvider } from '@/modules/providers/list/opencode/open
 import {
   createOpenCodeV2Database,
   insertOpenCodeMessage,
+  insertOpenCodePart,
   insertOpenCodeProject,
   insertOpenCodeSession,
   type OpenCodeSessionFixture,
@@ -155,6 +156,31 @@ test('a subagent call in history becomes a subagent container with the child ses
 
     const otherTool = history.messages.find((message) => message.toolName === 'Glob');
     assert.equal(otherTool?.subagent, undefined);
+  });
+});
+
+test('a subagent whose child stores content in parts shows its activity', { concurrency: false }, async () => {
+  await withOpenCodeDatabase(subagentItem('completed'), async (provider) => {
+    const { task } = await readTask(provider);
+    assert.equal(task?.subagent?.activityCount, 4);
+    assert.deepEqual(
+      task?.subagentTools?.map((entry) => [entry.kind, entry.toolName ?? entry.content, entry.toolResult?.content ?? null]),
+      [
+        ['thinking', 'Globbing.', null],
+        ['tool', 'Glob', 'a.md\nb.md\nc.md'],
+        ['tool', 'Read', null],
+        ['text', '3', null],
+      ],
+    );
+    const [live] = provider.normalizeMessage(liveSubagentEvent(subagentItem('completed')), 'app-session');
+    assert.equal(live?.subagentTools?.length, 4);
+  }, {
+    seed: (db) => {
+      const row = db.prepare('SELECT data FROM session_message WHERE id = ?').get('msg_c2') as { data: string };
+      const content = (JSON.parse(row.data) as { content: Record<string, unknown>[] }).content;
+      db.prepare('UPDATE session_message SET data = ? WHERE id = ?').run(JSON.stringify({ content: [] }), 'msg_c2');
+      content.forEach((data, ordinal) => insertOpenCodePart(db, { messageId: 'msg_c2', sessionId: 'ses_child', ordinal, data }));
+    },
   });
 });
 

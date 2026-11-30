@@ -51,10 +51,10 @@ export class OpenCodeSessionSynchronizer implements IProviderSessionSynchronizer
   }
 
   /**
-   * Handles watcher changes for opencode.db.
+   * Handles watcher changes for opencode.db and its write-ahead log.
    */
   async synchronizeFile(filePath: string): Promise<string | null> {
-    if (path.basename(filePath) !== 'opencode.db') {
+    if (path.basename(filePath) !== 'opencode.db' && path.basename(filePath) !== 'opencode.db-wal') {
       return null;
     }
 
