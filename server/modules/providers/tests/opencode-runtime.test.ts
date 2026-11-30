@@ -785,6 +785,15 @@ test('remembered approvals cover a request only when every pattern matches', () 
   assert.equal(isCoveredByApprovals(approvals, 'bash', []), false);
 });
 
+test('a remembered web fetch approval stays scoped to the site OpenCode saved', () => {
+  // Since OpenCode 2.4.2, "Always allow" for a web fetch saves that site only.
+  const approvals = [{ permission: 'webfetch', pattern: 'https://docs.example.com/*' }];
+
+  assert.equal(isCoveredByApprovals(approvals, 'webfetch', ['https://docs.example.com/guide']), true);
+  assert.equal(isCoveredByApprovals(approvals, 'webfetch', ['https://other.example.com/guide']), false);
+  assert.equal(isCoveredByApprovals(approvals, 'webfetch', ['https://docs.example.com.evil.test/']), false);
+});
+
 test('question answers are read as one label list per question', () => {
   const questions = [{ question: 'Which color?' }, { question: 'Which sizes?' }];
 
