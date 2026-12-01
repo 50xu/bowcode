@@ -9,10 +9,12 @@ import Database from 'better-sqlite3';
 import { closeConnection, initializeDatabase, sessionsDb } from '@/modules/database/index.js';
 import { OpenCodeSessionSynchronizer } from '@/modules/providers/list/opencode/opencode-session-synchronizer.provider.js';
 import { OpenCodeSessionsProvider } from '@/modules/providers/list/opencode/opencode-sessions.provider.js';
+import { createWatcherIgnoredMatcher } from '@/modules/providers/services/sessions-watcher.service.js';
 import { appendImagesInputTag } from '@/shared/image-attachments.js';
 import {
   createOpenCodeV2Database,
   insertOpenCodeMessage,
+  insertOpenCodePart,
   insertOpenCodeProject,
   insertOpenCodeSession,
 } from '@/modules/providers/tests/fixtures/opencode-v2-db.js';
@@ -210,6 +212,30 @@ test('OpenCode session synchronizer returns the app session id once provider map
         assert.equal(sessionsDb.getSessionById('app-session-1')?.provider_session_id, 'open-session-1');
         assert.equal(sessionsDb.getSessionById('open-child-session-1'), null);
       });
+    });
+  } finally {
+    restoreHomeDir();
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test('OpenCode synchronizer accepts db-wal updates but ignores unrelated files', { concurrency: false }, async () => {
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'opencode-session-sync-wal-'));
+  const workspacePath = path.join(tempRoot, 'workspace');
+  await mkdir(workspacePath, { recursive: true });
+  const restoreHomeDir = patchHomeDir(tempRoot);
+
+  try {
+    await createOpenCodeDatabase(tempRoot, workspacePath);
+    await withIsolatedDatabase(async () => {
+      const synchronizer = new OpenCodeSessionSynchronizer();
+      const dataDir = path.join(tempRoot, '.local', 'share', 'opencode');
+      const isIgnored = createWatcherIgnoredMatcher(dataDir, 'opencode');
+      assert.equal(isIgnored(path.join(dataDir, 'opencode.db-wal')), false);
+      assert.equal(await synchronizer.synchronizeFile(path.join(dataDir, 'unrelated.db-wal')), null);
+      assert.equal(sessionsDb.getAllSessions().length, 0);
+      assert.equal(await synchronizer.synchronizeFile(path.join(dataDir, 'opencode.db-wal')), 'open-session-1');
+      assert.equal(sessionsDb.getSessionById('open-session-1')?.provider, 'opencode');
     });
   } finally {
     restoreHomeDir();
@@ -419,6 +445,77 @@ test('OpenCode sessions provider reads sqlite history with the ids live events g
     assert.equal(paged.messages.length, 2);
     assert.equal(paged.hasMore, true);
     assert.equal(paged.messages[0]?.content, 'The provider is wired.');
+  } finally {
+    restoreHomeDir();
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test('OpenCode 2.4 parts normalize in ordinal order with the same ids as inline content', { concurrency: false }, async () => {
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'opencode-session-parts-'));
+  const restoreHomeDir = patchHomeDir(tempRoot);
+  const items = [
+    { type: 'text', text: 'Answer.' },
+    { type: 'reasoning', text: 'Checking.' },
+    {
+      type: 'tool', id: 'call_shell', name: 'shell', executed: false,
+      state: { status: 'completed', input: { command: 'echo ok' }, content: [{ type: 'text', text: 'ok' }] },
+    },
+  ];
+
+  try {
+    const db = createOpenCodeV2Database(tempRoot);
+    try {
+      insertOpenCodeMessage(db, { id: 'msg_user', sessionId: 'ses_parts', type: 'user', seq: 1, data: { text: 'Prompt.' } });
+      insertOpenCodeMessage(db, { id: 'msg_assistant', sessionId: 'ses_parts', type: 'assistant', seq: 2, data: { content: [] } });
+      // Insert out of ordinal order so the query must establish the original content order.
+      for (const ordinal of [2, 0, 1]) {
+        insertOpenCodePart(db, { messageId: 'msg_assistant', sessionId: 'ses_parts', ordinal, data: items[ordinal]! });
+      }
+    } finally {
+      db.close();
+    }
+
+    const provider = new OpenCodeSessionsProvider();
+    const parts = await provider.fetchHistory('ses_parts');
+    const inlineDb = new Database(path.join(tempRoot, '.local', 'share', 'opencode', 'opencode.db'));
+    try {
+      inlineDb.prepare('UPDATE session_message SET data = ? WHERE id = ?').run(JSON.stringify({ content: items }), 'msg_assistant');
+    } finally {
+      inlineDb.close();
+    }
+    const inline = await provider.fetchHistory('ses_parts');
+    assert.deepEqual(parts.messages.map(({ id, kind, content }) => [id, kind, content]), [
+      ['msg_user', 'text', 'Prompt.'],
+      ['msg_assistant_0', 'text', 'Answer.'],
+      ['msg_assistant_1', 'thinking', 'Checking.'],
+      ['msg_assistant_call_shell', 'tool_use', undefined],
+    ]);
+    assert.deepEqual(parts.messages.slice(1), inline.messages.slice(1));
+    assert.equal(parts.messages[3]?.toolName, 'Bash');
+    assert.deepEqual(parts.messages[3]?.toolResult, { content: 'ok', isError: false });
+  } finally {
+    restoreHomeDir();
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test('OpenCode inline history loads when the session_part table does not exist', { concurrency: false }, async () => {
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'opencode-session-legacy-'));
+  const restoreHomeDir = patchHomeDir(tempRoot);
+  try {
+    await createOpenCodeDatabase(tempRoot, tempRoot);
+    const db = new Database(path.join(tempRoot, '.local', 'share', 'opencode', 'opencode.db'));
+    try {
+      db.exec('DROP TABLE session_part');
+    } finally {
+      db.close();
+    }
+    const history = await new OpenCodeSessionsProvider().fetchHistory('open-session-1');
+    assert.equal(history.total, 4);
+    assert.deepEqual(history.messages.map((message) => message.id), [
+      'message-user', 'message-assistant_0', 'message-assistant_1', 'message-assistant_tool-call-1',
+    ]);
   } finally {
     restoreHomeDir();
     await rm(tempRoot, { recursive: true, force: true });

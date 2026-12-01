@@ -46,6 +46,45 @@ type OpenCodeMessageRow = {
   data: string | null;
 };
 
+type OpenCodeContentPart = { ordinal: number; data: unknown };
+type OpenCodePartsByMessage = Map<string, OpenCodeContentPart[]>;
+
+/** Reads OpenCode 2.4+ content without requiring the table in older databases. */
+const loadOpenCodeSessionParts = (db: Database.Database, sessionId: string): OpenCodePartsByMessage => {
+  const parts: OpenCodePartsByMessage = new Map();
+  let rows: Array<{ message_id: string; ordinal: number; data: string }>;
+  try {
+    rows = db.prepare(`
+      SELECT message_id, ordinal, data
+      FROM session_part
+      WHERE session_id = ?
+      ORDER BY message_id, ordinal
+    `).all(sessionId) as typeof rows;
+  } catch (error) {
+    if (error instanceof Error && /no such table: session_part\b/.test(error.message)) {
+      return parts;
+    }
+    throw error;
+  }
+
+  for (const row of rows) {
+    const data = readJsonRecord(row.data);
+    if (!data) {
+      continue;
+    }
+    const messageParts = parts.get(row.message_id) ?? [];
+    messageParts.push({ ordinal: row.ordinal, data });
+    parts.set(row.message_id, messageParts);
+  }
+  return parts;
+};
+
+/** Inline content takes precedence; stored parts retain their original ordinals for stable ids. */
+const readAssistantContent = (data: AnyRecord, messageId: string, parts: OpenCodePartsByMessage): OpenCodeContentPart[] =>
+  Array.isArray(data.content) && data.content.length > 0
+    ? data.content.map((entry: unknown, ordinal: number) => ({ ordinal, data: entry }))
+    : parts.get(messageId) ?? [];
+
 /** The child-session columns a subagent container reads. */
 type OpenCodeChildSessionRow = {
   model: string | null;
@@ -276,20 +315,20 @@ const readOpenCodeSubagentActivity = (
   childSessionId: string,
 ): SubagentActivity[] => {
   const rows = db.prepare(`
-    SELECT time_created, data
+    SELECT id, time_created, data
     FROM session_message
     WHERE session_id = ?
       AND type = 'assistant'
     ORDER BY seq
-  `).all(childSessionId) as { time_created: number | null; data: string | null }[];
+  `).all(childSessionId) as { id: string; time_created: number | null; data: string | null }[];
+  const parts = loadOpenCodeSessionParts(db, childSessionId);
 
   const activity: SubagentActivity[] = [];
   for (const row of rows) {
     const data = readJsonRecord(row.data) ?? {};
     const timestamp = normalizeProviderTimestamp(row.time_created);
-    const content = Array.isArray(data.content) ? data.content : [];
 
-    for (const entry of content) {
+    for (const { data: entry } of readAssistantContent(data, row.id, parts)) {
       const item = readObjectRecord(entry);
       const itemType = readOptionalString(item?.type);
       if (!item || !itemType) {
@@ -626,7 +665,8 @@ export class OpenCodeSessionsProvider implements IProviderSessions {
         ORDER BY seq
       `).all(providerSessionId) as OpenCodeMessageRow[];
 
-      const normalized = this.normalizeHistoryRows(rows, sessionId, db);
+      const parts = loadOpenCodeSessionParts(db, providerSessionId);
+      const normalized = this.normalizeHistoryRows(rows, sessionId, db, parts);
       const tokenUsage = readOpenCodeContextTokenUsage(providerSessionId) ?? undefined;
 
       const normalizedOffset = Math.max(0, offset);
@@ -655,6 +695,7 @@ export class OpenCodeSessionsProvider implements IProviderSessions {
     rows: OpenCodeMessageRow[],
     sessionId: string,
     db: Database.Database,
+    parts: OpenCodePartsByMessage,
   ): NormalizedMessage[] {
     const normalized: NormalizedMessage[] = [];
     const context: OpenCodeToolContext = {
@@ -698,13 +739,12 @@ export class OpenCodeSessionsProvider implements IProviderSessions {
       }
 
       if (row.type === 'assistant') {
-        const content = Array.isArray(data.content) ? data.content : [];
-        content.forEach((entry, ordinal) => {
+        for (const { data: entry, ordinal } of readAssistantContent(data, row.id, parts)) {
           const item = readObjectRecord(entry);
           if (item) {
             normalized.push(...normalizeContentItem(item, row.id, ordinal, sessionId, timestamp, context));
           }
-        });
+        }
 
         if (data.error != null && !isInterruptionError(data.error)) {
           normalized.push(createNormalizedMessage({

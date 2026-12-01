@@ -231,7 +231,7 @@ Current session sync roots are:
 | --- | --- | --- |
 | Claude | `~/.claude/projects/**/*.jsonl` | Uses `~/.claude/history.jsonl` for name lookup and the trailing `ai-title`, `last-prompt`, or `custom-title` entries for title recovery. |
 | Codex | `~/.codex/sessions/**/*.jsonl` | Uses `~/.codex/session_index.jsonl` for title lookup and the last `task_complete` message for a fallback title. |
-| OpenCode | `~/.local/share/opencode/opencode.db` | OpenCode v2 only: indexes top-level, unarchived `session_v2` rows (directory falls back to `project.worktree`; title falls back to the first `user` row of `session_message`), reads history from `session_message` ordered by `seq` and token usage from the `session_v2` counters. Stores `jsonl_path` as `null` so deleting one app session cannot remove the shared DB. |
+| OpenCode | `~/.local/share/opencode/opencode.db` | OpenCode v2 only: indexes top-level, unarchived `session_v2` rows (directory falls back to `project.worktree`; title falls back to the first `user` row of `session_message`), reads history from `session_message` ordered by `seq` and assistant content from `session_part` when `session_message.data.content` is empty, and token usage from the `session_v2` counters. The watcher follows `opencode.db-wal` as well as `opencode.db` so in-progress writes trigger synchronization. Stores `jsonl_path` as `null` so deleting one app session cannot remove the shared DB. |
 
 8. Register the provider.
 
