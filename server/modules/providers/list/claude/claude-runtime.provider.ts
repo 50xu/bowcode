@@ -29,7 +29,7 @@ import {
   CLAUDE_PREDEFINED_MODELS,
   CLAUDE_ULTRACODE_EFFORT
 } from '@/modules/providers/list/claude/claude-models.provider.js';
-import { resolveClaudeCodeExecutablePath } from '@/shared/claude-cli-path.js';
+import { resolveClaudeCodeExecutablePath, resolveClaudeMcpServersDelivery } from '@/shared/claude-cli-path.js';
 // eslint-disable-next-line boundaries/no-unknown -- Shared configuration helper is not classified by the legacy boundary map.
 import { readEnv } from '@/shared/env.js';
 import {
@@ -1158,6 +1158,8 @@ async function queryClaudeSDK(
     const mcpServers = await loadMcpConfig(options.cwd);
     if (mcpServers) {
       sdkOptions.mcpServers = mcpServers;
+      // SDK 0.3.333's default needs Claude Code >= 2.1.326; Bowcode runs the user's installed CLI.
+      sdkOptions.mcpServersDelivery = await resolveClaudeMcpServersDelivery(sdkOptions.pathToClaudeCodeExecutable);
     }
 
     // Every turn uses streaming input so stdin stays open past the turn's
