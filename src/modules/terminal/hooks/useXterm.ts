@@ -7,6 +7,8 @@ import { ClipboardAddon } from '@xterm/addon-clipboard';
 import { SearchAddon } from '@xterm/addon-search';
 import { WebglAddon } from '@xterm/addon-webgl';
 
+import { MIN_TERMINAL_COLS, withMinimumCols } from '@/modules/terminal/utils/terminalSize';
+
 const theme = {
   background: '#141729', foreground: '#E6E9F0', cursor: '#4FD1C5', selectionBackground: 'rgba(79,209,197,0.30)',
   black: '#1C2033', red: '#FF6B6B', green: '#4FD1C5', yellow: '#FFD166', blue: '#5AA9FF', magenta: '#C792EA', cyan: '#63E6E2', white: '#D0D5E2',
@@ -14,6 +16,23 @@ const theme = {
 };
 
 type XtermCallbacks = { onInput: (data: string) => void; onResize: (cols: number, rows: number) => void; onTitle: (title: string) => void; fontSize: number };
+
+/**
+ * Fits the terminal to its container but never below MIN_TERMINAL_COLS. The container
+ * (FitAddon's measured element) gets a pixel min-width for those columns, so it stays
+ * as wide as the visible area when that is larger and the outer wrapper scrolls otherwise.
+ */
+function applyFit(terminal: Terminal, fit: FitAddon | null, container: HTMLElement | null) {
+  const dims = withMinimumCols(fit?.proposeDimensions());
+  if (!dims) return;
+  if (dims.cols !== terminal.cols || dims.rows !== terminal.rows) terminal.resize(dims.cols, dims.rows);
+  const screen = terminal.element?.querySelector<HTMLElement>('.xterm-screen');
+  if (container && screen && terminal.cols > 0 && screen.clientWidth > 0) {
+    // Extra room for xterm's scrollbar so the measured width still yields the minimum columns.
+    const cellWidth = screen.clientWidth / terminal.cols;
+    container.style.minWidth = `${Math.ceil(cellWidth * MIN_TERMINAL_COLS) + 16}px`;
+  }
+}
 
 /** Owns xterm and its addons for one terminal tab, including search and resizing. */
 export function useXterm(containerRef: React.RefObject<HTMLDivElement | null>, callbacks: XtermCallbacks) {
@@ -27,10 +46,10 @@ export function useXterm(containerRef: React.RefObject<HTMLDivElement | null>, c
     const terminal = terminalRef.current;
     if (terminal && terminal.options.fontSize !== callbacks.fontSize) {
       terminal.options.fontSize = callbacks.fontSize;
-      fitRef.current?.fit();
+      applyFit(terminal, fitRef.current, containerRef.current);
       callbacksRef.current.onResize(terminal.cols, terminal.rows);
     }
-  }, [callbacks.fontSize]);
+  }, [callbacks.fontSize, containerRef]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -78,7 +97,7 @@ export function useXterm(containerRef: React.RefObject<HTMLDivElement | null>, c
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
         if (!container.isConnected || container.clientWidth === 0 || container.clientHeight === 0) return;
-        fit.fit();
+        applyFit(terminal, fit, container);
         loadWebglOnce();
         callbacksRef.current.onResize(terminal.cols, terminal.rows);
       }, 50);

@@ -122,7 +122,9 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, f
           <button type="button" aria-label="Close search" className="p-1 text-[#8A93A8]" onClick={onCloseSearch}><X size={16} /></button>
         </div>
       )}
-      <div ref={containerRef} className="min-h-0 flex-1 overflow-hidden" />
+      <div className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
+        <div ref={containerRef} className="h-full overflow-hidden" />
+      </div>
       <TerminalAccessories modifiers={modifiers} onModifier={(key) => setModifiers((current) => {
         const next = { ...current, [key]: toggleModifier(current[key]) };
         modifiersRef.current = next;
