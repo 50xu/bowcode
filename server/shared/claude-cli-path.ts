@@ -1,4 +1,5 @@
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
+import { stripVTControlCharacters } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -6,6 +7,101 @@ const DEFAULT_CLAUDE_COMMAND = 'claude';
 const CLAUDE_SCRIPT_EXTENSIONS = new Set(['.cjs', '.js', '.jsx', '.mjs', '.ts', '.tsx']);
 const CLAUDE_WRAPPER_SEGMENTS = ['node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe'] as const;
 
+// SDK 0.3.333 defaults to initialize delivery, which requires Claude Code >= 2.1.326.
+const MINIMUM_MCP_INITIALIZE_VERSION = [2, 1, 326] as const;
+const MCP_DELIVERY_CACHE_TTL_MS = 60_000;
+const mcpDeliveryCache = new Map<string, {
+  expiresAt: number;
+  promise: Promise<'argv' | 'initialize'>;
+}>();
+const warnedMcpVersions = new Map<string, Set<string>>();
+
+function parseClaudeVersion(output: string): RegExpMatchArray | null {
+  return stripVTControlCharacters(output).match(/\b(\d+)\.(\d+)\.(\d+)(-[\da-zA-Z.-]+)?/);
+}
+
+function probeClaudeMcpVersion(executablePath: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const isScript = /\.(?:js|mjs|cjs)$/i.test(executablePath);
+    const child = execFile(
+      isScript ? process.execPath : executablePath,
+      isScript ? [executablePath, '--version'] : ['--version'],
+      { encoding: 'utf8', timeout: 5_000, windowsHide: true },
+      (error, stdout) => resolve(error ? null : parseClaudeVersion(stdout)?.[0] ?? null),
+    );
+    // execFile pipes stdin; close it immediately so version probes cannot wait for input.
+    child.stdin?.end();
+  });
+}
+
+/**
+ * Used by the providers' Claude runtime to keep MCP delivery compatible with the
+ * user's installed CLI. Undefined selects the SDK's bundled binary without probing.
+ * Per-path promises deduplicate probes and cache results for 60 seconds; probe
+ * failures and unparseable versions conservatively select command-line delivery.
+ */
+export async function resolveClaudeMcpServersDelivery(
+  executablePath: string | undefined,
+  deps: { probeVersion?: (path: string) => Promise<string | null>; now?: () => number } = {},
+): Promise<'argv' | 'initialize'> {
+  if (executablePath === undefined) {
+    return 'initialize';
+  }
+
+  const now = deps.now ?? Date.now;
+  const cached = mcpDeliveryCache.get(executablePath);
+  if (cached && cached.expiresAt > now()) {
+    return cached.promise;
+  }
+
+  const entry = {
+    expiresAt: Infinity,
+    promise: Promise.resolve<'argv' | 'initialize'>('argv'),
+  };
+  entry.promise = Promise.resolve().then(async () => {
+    let version: string | null;
+    try {
+      version = await (deps.probeVersion ?? probeClaudeMcpVersion)(executablePath);
+    } catch {
+      version = null;
+    }
+    const parsed = version === null ? null : parseClaudeVersion(version);
+    let delivery: 'argv' | 'initialize' = 'argv';
+    if (parsed) {
+      for (const [index, minimum] of MINIMUM_MCP_INITIALIZE_VERSION.entries()) {
+        const actual = Number(parsed[index + 1]);
+        if (actual !== minimum) {
+          delivery = actual > minimum ? 'initialize' : 'argv';
+          break;
+        }
+        if (index === 2 && !parsed[4]) {
+          delivery = 'initialize';
+        }
+      }
+    }
+    if (delivery === 'argv') {
+      const label = parsed?.[0] ?? 'unknown';
+      const warnedVersions = warnedMcpVersions.get(executablePath) ?? new Set<string>();
+      if (!warnedVersions.has(label)) {
+        warnedVersions.add(label);
+        warnedMcpVersions.set(executablePath, warnedVersions);
+        console.warn(`[Claude SDK] Claude Code at ${executablePath} reports version ${label}, not 2.1.326 or newer; MCP servers are passed on the command line (--mcp-config). Update Claude Code to keep their env and headers off the command line.`);
+      }
+    }
+    entry.expiresAt = now() + MCP_DELIVERY_CACHE_TTL_MS;
+    return delivery;
+  });
+  mcpDeliveryCache.set(executablePath, entry);
+  return entry.promise;
+}
+
+/** Test-only: used by shared MCP delivery tests to reset cached probes and warning deduplication. */
+export function resetClaudeMcpServersDeliveryCache(): void {
+  mcpDeliveryCache.clear();
+  warnedMcpVersions.clear();
+}
+
+/** Used by shared CLI-path tests to inject platform and filesystem behavior without launching a CLI. */
 export type ResolveClaudeCodeExecutablePathDependencies = {
   execFileSync?: typeof execFileSync;
   existsSync?: typeof fs.existsSync;
@@ -131,7 +227,8 @@ function resolveWindowsClaudeExecutablePath(
 }
 
 /**
- * Resolves the Claude Code executable to hand the SDK.
+ * Used by providers' Claude runtime, authentication, CLI, and quota services to
+ * resolve the Claude Code executable to hand the SDK or invoke directly.
  *
  * Returns undefined when no real executable could be found and the caller did
  * not configure one, which means "let the SDK pick its own bundled binary".
