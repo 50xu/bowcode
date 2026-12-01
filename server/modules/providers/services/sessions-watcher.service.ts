@@ -116,7 +116,7 @@ export function claudeSubagentParentSessionId(filePath: string): string | null {
 
 function isWatcherTargetFile(provider: LLMProvider, filePath: string): boolean {
   if (provider === 'opencode') {
-    return path.basename(filePath) === 'opencode.db';
+    return path.basename(filePath) === 'opencode.db' || path.basename(filePath) === 'opencode.db-wal';
   }
 
   return filePath.endsWith('.jsonl');

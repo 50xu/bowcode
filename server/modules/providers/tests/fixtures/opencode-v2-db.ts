@@ -5,7 +5,7 @@ import Database from 'better-sqlite3';
 
 /**
  * Test fixture for OpenCode v2's shared `opencode.db`: the `project`,
- * `session_v2`, `session_message` and `credential` tables with the columns the
+ * `session_v2`, `session_message`, `session_part` and `credential` tables with the columns the
  * OpenCode CLI 2.x creates, plus insert helpers with sensible defaults.
  */
 
@@ -56,6 +56,17 @@ export function createOpenCodeV2Database(homeDir: string): Database.Database {
       session_id TEXT NOT NULL,
       type TEXT NOT NULL,
       seq INTEGER NOT NULL,
+      time_created INTEGER NOT NULL,
+      time_updated INTEGER NOT NULL,
+      data TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS session_part (
+      message_id TEXT NOT NULL,
+      session_id TEXT NOT NULL,
+      ordinal INTEGER NOT NULL,
+      type TEXT NOT NULL,
+      call_id TEXT,
       time_created INTEGER NOT NULL,
       time_updated INTEGER NOT NULL,
       data TEXT NOT NULL
@@ -144,6 +155,27 @@ export function insertOpenCodeMessage(db: Database.Database, message: OpenCodeMe
     INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data)
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `).run(message.id, message.sessionId, message.type, message.seq, timeCreated, timeCreated, JSON.stringify(message.data));
+}
+
+/** Inserts one OpenCode 2.4+ content item at its original assistant-message ordinal. */
+export function insertOpenCodePart(
+  db: Database.Database,
+  part: { messageId: string; sessionId: string; ordinal: number; data: Record<string, unknown>; timeCreated?: number },
+): void {
+  const timeCreated = part.timeCreated ?? 1_700_000_000_000;
+  db.prepare(`
+    INSERT INTO session_part (message_id, session_id, ordinal, type, call_id, time_created, time_updated, data)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    part.messageId,
+    part.sessionId,
+    part.ordinal,
+    part.data.type,
+    part.data.type === 'tool' ? part.data.id ?? null : null,
+    timeCreated,
+    timeCreated,
+    JSON.stringify(part.data),
+  );
 }
 
 export function insertOpenCodeCredential(
