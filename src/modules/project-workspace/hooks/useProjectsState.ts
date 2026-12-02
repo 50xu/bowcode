@@ -41,6 +41,7 @@ type SessionUpsertedEvent = ServerEvent & {
     fullPath: string;
     displayName: string;
     isStarred: boolean;
+    isUserAdded?: boolean;
   } | null;
 };
 
@@ -73,6 +74,7 @@ type SessionDetailsApiPayload = {
       fullPath?: string;
       displayName?: string;
       isStarred?: boolean;
+      isUserAdded?: boolean;
     } | null;
   };
 };
@@ -113,6 +115,7 @@ const projectsHaveChanges = (
       nextProject.projectId !== prevProject.projectId ||
       nextProject.displayName !== prevProject.displayName ||
       nextProject.fullPath !== prevProject.fullPath ||
+      nextProject.isUserAdded !== prevProject.isUserAdded ||
       Boolean(nextProject.isStarred) !== Boolean(prevProject.isStarred) ||
       serialize(nextProject.sessionMeta) !== serialize(prevProject.sessionMeta) ||
       serialize(nextProject.sessions) !== serialize(prevProject.sessions) ||
@@ -253,6 +256,7 @@ const getSessionAliasIds = (event: SessionUpsertedEvent): Set<string> => {
  * with fresh activity. `sessionMeta.total` grows only on insert.
  */
 const upsertSessionIntoProject = (project: Project, event: SessionUpsertedEvent): Project => {
+  const nextIsUserAdded = event.project?.isUserAdded ?? project.isUserAdded;
   const sessions = project.sessions ?? [];
   const aliasIds = getSessionAliasIds(event);
   const normalizedSession: ProjectSession = {
@@ -293,7 +297,7 @@ const upsertSessionIntoProject = (project: Project, event: SessionUpsertedEvent)
       nextSessions.push(session);
     }
 
-    if (!changed) {
+    if (!changed && nextIsUserAdded === project.isUserAdded) {
       return project;
     }
   } else {
@@ -301,7 +305,7 @@ const upsertSessionIntoProject = (project: Project, event: SessionUpsertedEvent)
     inserted = true;
   }
 
-  const next: Project = { ...project, sessions: nextSessions };
+  const next: Project = { ...project, isUserAdded: nextIsUserAdded, sessions: nextSessions };
   if (inserted) {
     const total = Number(project.sessionMeta?.total ?? 0) + 1;
     next.sessionMeta = {
@@ -320,6 +324,7 @@ const projectFromRegistration = (project: Project): Project => ({
   fullPath: project.fullPath || project.path || '',
   displayName: project.displayName,
   isStarred: project.isStarred,
+  isUserAdded: project.isUserAdded,
   sessions: project.sessions ?? [],
   sessionMeta: project.sessionMeta ?? { hasMore: false, total: countLoadedProjectSessions(project) },
   taskmaster: project.taskmaster,
@@ -632,6 +637,7 @@ export function useProjectsState({
         fullPath: project.fullPath || project.path || '',
         displayName: project.displayName,
         isStarred: Boolean(project.isStarred),
+        isUserAdded: project.isUserAdded,
       },
       timestamp: now,
     };
@@ -838,6 +844,7 @@ export function useProjectsState({
             fullPath: upsert.project.fullPath,
             displayName: upsert.project.displayName,
             isStarred: upsert.project.isStarred,
+            isUserAdded: upsert.project.isUserAdded,
             sessions: [],
             sessionMeta: { hasMore: false, total: 0 },
           } as Project;
@@ -1022,6 +1029,7 @@ export function useProjectsState({
             fullPath: details.project?.fullPath ?? details.project?.path ?? '',
             displayName: details.project?.displayName ?? '',
             isStarred: Boolean(details.project?.isStarred),
+            isUserAdded: details.project?.isUserAdded,
             sessions: [],
             sessionMeta: { hasMore: false, total: 0 },
           };

@@ -147,6 +147,14 @@ export const sortProjects = (
   return byName;
 };
 
+/**
+ * Used by the sidebar controller and project list to decide what the Projects tab shows.
+ * Projects only discovered from provider transcripts (e.g. subagent runs) stay hidden;
+ * the selected project stays visible so an opened subagent session keeps its context.
+ */
+export const isProjectListed = (project: Project, selectedProjectId: string | null | undefined): boolean =>
+  project.isUserAdded !== false || project.projectId === selectedProjectId;
+
 export const filterProjects = (projects: Project[], searchFilter: string): Project[] => {
   const normalizedSearch = searchFilter.trim().toLowerCase();
   if (!normalizedSearch) {

@@ -113,3 +113,34 @@ test('rows keep their identity, and an unnamed session keeps its id, when nothin
 
   assert.equal(result.current.recentConversations, rowsBefore);
 });
+
+test('Projects hides discovery, retains selected context, and Running includes discovery', () => {
+  const hidden: Project = { ...buildProject({ running: 'Running' }), isUserAdded: false };
+  const added: Project = { ...buildProject({}), projectId: 'added', isUserAdded: true };
+  const legacy: Project = { ...buildProject({}), projectId: 'legacy' };
+  const projects = [hidden, added, legacy];
+  const { result, rerender } = renderHook(
+    ({ selectedProject }: { selectedProject: Project | null }) => useSidebarController({
+      projects, selectedProject, selectedSession: null,
+      activeSessions: new Set(['running']), backgroundSessionIds: new Set<string>(),
+      isLoading: false, isMobile: false, t, onRefresh: vi.fn(),
+      onProjectSelect: vi.fn(), onSessionSelect: vi.fn(), setCurrentProject: vi.fn(),
+      setSidebarVisible: vi.fn(), sidebarVisible: true,
+    }),
+    { initialProps: { selectedProject: null as Project | null } },
+  );
+  assert.deepEqual(new Set(result.current.filteredProjects.map((p) => p.projectId)), new Set(['added', 'legacy']));
+  rerender({ selectedProject: hidden });
+  assert.equal(result.current.filteredProjects.length, 3);
+  rerender({ selectedProject: null });
+  act(() => result.current.setSearchMode('running'));
+  assert.deepEqual(result.current.filteredProjects.map((p) => p.projectId), [hidden.projectId]);
+});
+
+test('a discovered project appears after explicit promotion in refreshed data', () => {
+  const hidden: Project = { ...buildProject({}), isUserAdded: false };
+  const { result, rerender } = renderController([hidden]);
+  assert.equal(result.current.filteredProjects.length, 0);
+  rerender({ projects: [{ ...hidden, isUserAdded: true }] });
+  assert.equal(result.current.filteredProjects.length, 1);
+});

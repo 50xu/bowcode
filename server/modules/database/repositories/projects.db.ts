@@ -16,28 +16,30 @@ function normalizeProjectDisplayName(projectPath: string, customProjectName: str
 }
 
 export const projectsDb = {
-    createProjectPath(projectPath: string, customProjectName: string | null = null): CreateProjectPathResult {
+    createProjectPath(projectPath: string, customProjectName: string | null = null, options?: { userAdded?: boolean }): CreateProjectPathResult {
         const db = getConnection();
         const normalizedProjectPath = normalizeProjectPath(projectPath);
         const normalizedProjectName = normalizeProjectDisplayName(normalizedProjectPath, customProjectName);
+        const existingProject = projectsDb.getProjectPath(normalizedProjectPath);
         const attemptedId = randomUUID();
         const row = db.prepare(`
-        INSERT INTO projects (project_id, project_path, custom_project_name, isArchived)
-            VALUES (?, ?, ?, 0)
+        INSERT INTO projects (project_id, project_path, custom_project_name, isArchived, isUserAdded)
+            VALUES (?, ?, ?, 0, ?)
             ON CONFLICT(project_path) DO UPDATE SET
-            isArchived = 0
-            WHERE projects.isArchived = 1
-            RETURNING project_id, project_path, custom_project_name, isStarred, isArchived
-        `).get(attemptedId, normalizedProjectPath, normalizedProjectName) as ProjectRepositoryRow | undefined;
+            isArchived = 0,
+            isUserAdded = CASE WHEN excluded.isUserAdded = 1 THEN 1 ELSE projects.isUserAdded END
+            WHERE projects.isArchived = 1 OR (excluded.isUserAdded = 1 AND projects.isUserAdded = 0)
+            RETURNING project_id, project_path, custom_project_name, isStarred, isArchived, isUserAdded
+        `).get(attemptedId, normalizedProjectPath, normalizedProjectName, options?.userAdded ? 1 : 0) as ProjectRepositoryRow | undefined;
 
         if (row) {
             return {
-                outcome: row.project_id === attemptedId ? 'created' : 'reactivated_archived',
+                outcome: row.project_id === attemptedId ? 'created'
+                    : existingProject?.isArchived ? 'reactivated_archived' : 'promoted_discovered',
                 project: row,
             };
         }
 
-        const existingProject = projectsDb.getProjectPath(normalizedProjectPath);
         return {
             outcome: 'active_conflict',
             project: existingProject,
@@ -48,7 +50,7 @@ export const projectsDb = {
         const db = getConnection();
         const normalizedProjectPath = normalizeProjectPath(projectPath);
         const row = db.prepare(`
-            SELECT project_id, project_path, custom_project_name, isStarred, isArchived
+            SELECT project_id, project_path, custom_project_name, isStarred, isArchived, isUserAdded
             FROM projects
             WHERE project_path = ?
         `).get(normalizedProjectPath) as ProjectRepositoryRow | undefined;
@@ -59,7 +61,7 @@ export const projectsDb = {
     getProjectById(projectId: string): ProjectRepositoryRow | null {
         const db = getConnection();
         const row = db.prepare(`
-            SELECT project_id, project_path, custom_project_name, isStarred, isArchived
+            SELECT project_id, project_path, custom_project_name, isStarred, isArchived, isUserAdded
             FROM projects
             WHERE project_id = ?
         `).get(projectId) as ProjectRepositoryRow | undefined;
@@ -89,7 +91,7 @@ export const projectsDb = {
     getProjectPaths(): ProjectRepositoryRow[] {
         const db = getConnection();
         return db.prepare(`
-            SELECT project_id, project_path, custom_project_name, isStarred, isArchived
+            SELECT project_id, project_path, custom_project_name, isStarred, isArchived, isUserAdded
             FROM projects
             WHERE isArchived = 0
         `).all() as ProjectRepositoryRow[];
@@ -102,7 +104,7 @@ export const projectsDb = {
     getArchivedProjectPaths(): ProjectRepositoryRow[] {
         const db = getConnection();
         return db.prepare(`
-            SELECT project_id, project_path, custom_project_name, isStarred, isArchived
+            SELECT project_id, project_path, custom_project_name, isStarred, isArchived, isUserAdded
             FROM projects
             WHERE isArchived = 1
         `).all() as ProjectRepositoryRow[];

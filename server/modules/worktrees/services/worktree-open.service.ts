@@ -20,6 +20,7 @@ function mapRowToProjectView(row: ProjectRepositoryRow): WorktreeProjectView {
     fullPath: row.project_path,
     displayName: row.custom_project_name || path.basename(row.project_path),
     isStarred: Boolean(row.isStarred),
+    isUserAdded: Boolean(row.isUserAdded),
     sessions: [],
     sessionMeta: { hasMore: false, total: 0 },
   };
@@ -54,7 +55,7 @@ export async function openWorktreeAsProject(
   const displayName = entry.branch ? `${repoName} · ${entry.branch}` : repoName;
 
   const existingRow = projects.getProjectByPath(normalizedWorktreePath);
-  if (existingRow) {
+  if (existingRow && existingRow.isUserAdded !== 0) {
     if (existingRow.isArchived) {
       await projects.restoreProject(existingRow.project_id);
     }
@@ -67,8 +68,7 @@ export async function openWorktreeAsProject(
     customName: displayName,
   });
 
-  // `createProject` intentionally keeps reactivated archived rows archived;
-  // an opened worktree must be active so it shows up in the sidebar.
+  // An opened worktree must be active so it shows up in the sidebar.
   if (created.outcome === 'reactivated_archived') {
     await projects.restoreProject(created.project.projectId);
   }
