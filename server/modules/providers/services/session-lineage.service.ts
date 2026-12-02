@@ -16,6 +16,7 @@ const GRAM = 40;
 const WINDOW = 16;
 const HASH_BASE = 31;
 const HASH_POWER = Array.from({ length: GRAM - 1 }, () => 0).reduce((power) => Math.imul(power, HASH_BASE), 1);
+const CODEX_CONTEXT_PREFIXES = ['# AGENTS.md instructions for', '<environment_context>', '<user_instructions>', '<INSTRUCTIONS>'];
 
 type ToolCall = {
   provider: LLMProvider;
@@ -130,10 +131,15 @@ function firstPrompt(provider: LLMProvider, row: Record<string, unknown>): strin
   }
   if (provider === 'codex') {
     const payload = record(row.payload);
+    const isPromptText = (value: string) => !CODEX_CONTEXT_PREFIXES.some((prefix) => value.trimStart().startsWith(prefix));
     if (row.type === 'response_item' && payload?.type === 'message' && payload.role === 'user') {
-      return (Array.isArray(payload.content) ? payload.content : []).map((item) => text(record(item)?.text) ?? '').join(' ');
+      return text((Array.isArray(payload.content) ? payload.content : [])
+        .map((item) => text(record(item)?.text) ?? '').filter(isPromptText).join(' '));
     }
-    if (row.type === 'event_msg' && payload?.type === 'user_message') return text(payload.message);
+    if (row.type === 'event_msg' && payload?.type === 'user_message') {
+      const message = text(payload.message);
+      return message && isPromptText(message) ? message : null;
+    }
   }
   return null;
 }

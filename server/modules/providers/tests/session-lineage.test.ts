@@ -71,6 +71,37 @@ test('Claude sidecar owner wins across projects/providers and later call cannot 
   });
 });
 
+test('Codex exec skips injected repo guidance and matches the real prompt to its Claude parent', async () => {
+  await fixture(async (root) => {
+    const now = Date.now() - 10_000;
+    const parent = path.join(root, 'parent.jsonl');
+    await transcript(parent, [tool(now - 1_000, `codex exec "${PROMPT}"`, 'claude-parent')]);
+    await indexLineageJsonl('claude', parent);
+    const uuid = '12345678-1234-4234-8234-123456789abc';
+    const file = path.join(root, `rollout-2026-01-01T00-00-00-${uuid}.jsonl`);
+    const guidance = '# AGENTS.md instructions for /repo\n\n<INSTRUCTIONS>\n'
+      + 'Keep changes focused on the requested task and follow the repository conventions. '
+      + 'Read the relevant module before editing, preserve existing public interfaces, and verify changes with targeted tests. '
+      + 'Use clear names, keep implementation details private, and avoid unrelated refactors.\n</INSTRUCTIONS>';
+    await transcript(file, [
+      { type: 'session_meta', timestamp: new Date(now - 500).toISOString(), payload: { id: uuid } },
+      { type: 'response_item', timestamp: new Date(now - 400).toISOString(), payload: {
+        type: 'message', role: 'user', content: [{ type: 'input_text', text: guidance }],
+      } },
+      { type: 'response_item', timestamp: new Date(now).toISOString(), payload: {
+        type: 'message', role: 'user', content: [{ type: 'input_text', text: PROMPT }],
+      } },
+    ]);
+    sessionsDb.createSession(uuid, 'codex', '/fixture/child');
+    await indexLineageJsonl('codex', file);
+    const stored = getConnection().prepare('SELECT prompt FROM session_lineage_prompts WHERE provider = ? AND provider_session_id = ?')
+      .get('codex', uuid) as { prompt: string };
+    assert.equal(stored.prompt, PROMPT);
+    assert.equal(resolveSessionLineage('codex', uuid), true);
+    assert.equal(sessionsDb.getSessionByProviderSessionId(uuid, 'codex')?.parent_provider_session_id, 'claude-parent');
+  });
+});
+
 test('low similarity stays unlinked and retry resolves child created before parent file', async () => {
   await fixture(async (root) => {
     const now = Date.now() - 10_000;
