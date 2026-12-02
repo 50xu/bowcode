@@ -299,6 +299,7 @@ export type SessionUpsertedProject = {
   fullPath: string;
   displayName: string;
   isStarred: boolean;
+  isUserAdded?: boolean;
 };
 
 /**
@@ -1136,6 +1137,7 @@ export type ProjectRepositoryRow = {
   custom_project_name: string | null;
   isStarred: number;
   isArchived: number;
+  isUserAdded: number;
 };
 
 /**
@@ -1143,11 +1145,13 @@ export type ProjectRepositoryRow = {
  *
  * `created` means a fresh row was inserted, `reactivated_archived` means an
  * existing archived path was accepted and updated, and `active_conflict` means
- * an already-active path blocked project creation.
+ * an already-active path blocked project creation. `promoted_discovered` means
+ * an active discovered row was explicitly added by the user.
  */
 export type CreateProjectPathOutcome =
   | 'created'
   | 'reactivated_archived'
+  | 'promoted_discovered'
   | 'active_conflict';
 
 /**
@@ -1333,6 +1337,7 @@ export type WorktreeProjectView = {
   fullPath: string;
   displayName: string;
   isStarred: boolean;
+  isUserAdded?: boolean;
   sessions: [];
   sessionMeta: { hasMore: false; total: 0 };
 };

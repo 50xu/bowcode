@@ -29,6 +29,7 @@ type ProjectApiView = {
   customName: string | null;
   isArchived: boolean;
   isStarred: boolean;
+  isUserAdded: boolean;
   sessions: [];
   sessionMeta: {
     hasMore: false;
@@ -54,7 +55,7 @@ const defaultDependencies: CreateProjectDependencies = {
     }
   },
   persistProjectPath: (projectPath: string, customName: string | null): CreateProjectPathResult =>
-    projectsDb.createProjectPath(projectPath, customName),
+    projectsDb.createProjectPath(projectPath, customName, { userAdded: true }),
   getProjectByPath: (projectPath: string): ProjectRepositoryRow | null =>
     projectsDb.getProjectPath(projectPath),
 };
@@ -77,6 +78,7 @@ function mapProjectRowToApiView(projectRow: ProjectRepositoryRow): ProjectApiVie
     customName: projectRow.custom_project_name,
     isArchived: Boolean(projectRow.isArchived),
     isStarred: Boolean(projectRow.isStarred),
+    isUserAdded: Boolean(projectRow.isUserAdded),
     sessions: [],
     sessionMeta: {
       hasMore: false,
@@ -85,6 +87,7 @@ function mapProjectRowToApiView(projectRow: ProjectRepositoryRow): ProjectApiVie
   };
 }
 
+/** Used by Projects, cloning, and Worktrees to explicitly add a project. */
 export async function createProject(
   input: CreateProjectInput,
   dependencies: CreateProjectDependencies = defaultDependencies,
@@ -128,9 +131,8 @@ export async function createProject(
     });
   }
 
-  // Archived rows intentionally remain archived when reused, as requested.
   return {
-    outcome: persistedProject.outcome,
+    outcome: persistedProject.outcome === 'promoted_discovered' ? 'created' : persistedProject.outcome,
     project: mapProjectRowToApiView(projectRow),
   };
 }

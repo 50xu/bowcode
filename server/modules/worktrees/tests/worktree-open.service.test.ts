@@ -34,6 +34,7 @@ function createProjectRow(isArchived = false): ProjectRepositoryRow {
     project_path: WORKTREE_PATH,
     custom_project_name: 'repo · feature/login',
     isStarred: 0,
+    isUserAdded: 1,
     isArchived: isArchived ? 1 : 0,
   };
 }
@@ -119,4 +120,26 @@ test('openWorktreeAsProject registers a worktree that has no project record', as
     projectPath: WORKTREE_PATH,
     customName: 'repo · feature/login',
   }]);
+});
+
+test('openWorktreeAsProject promotes an existing discovered project', async () => {
+  const row = { ...createProjectRow(), isUserAdded: 0 };
+  let createCalls = 0;
+  const result = await openWorktreeAsProject(
+    { projectPath: MAIN_PATH, worktreePath: WORKTREE_PATH },
+    {
+      runGit: createFakeRunner(),
+      projects: {
+        getProjectByPath: () => row,
+        createProject: async () => {
+          createCalls += 1;
+          row.isUserAdded = 1;
+          return { outcome: 'created', project: { projectId: row.project_id } };
+        },
+        restoreProject: () => undefined,
+      },
+    },
+  );
+  assert.equal(createCalls, 1);
+  assert.equal(result.isUserAdded, true);
 });

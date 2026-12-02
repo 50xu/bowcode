@@ -95,6 +95,7 @@ type SessionDetails = {
     fullPath: string;
     displayName: string;
     isStarred: boolean;
+    isUserAdded: boolean;
     isArchived: boolean;
   } | null;
 };
@@ -656,6 +657,7 @@ export const sessionsService = {
             fullPath: projectPath,
             displayName: resolveProjectDisplayName(projectPath, project.custom_project_name),
             isStarred: Boolean(project.isStarred),
+            isUserAdded: Boolean(project.isUserAdded),
             isArchived: Boolean(project.isArchived),
           }
         : null,

@@ -4,6 +4,7 @@ import type { SidebarProjectListProps } from '@/shared/types';
 import { getPageTitle } from '@/shared/utils';
 import SidebarProjectItem from '@/modules/sidebar/SidebarProjectItem';
 import SidebarProjectsState from '@/modules/sidebar/SidebarProjectsState';
+import { isProjectListed } from '@/modules/sidebar/utils/sidebarProjectFormatting';
 
 
 /** Rendered by SidebarContent to list the filtered projects, delegating each row to SidebarProjectItem. */
@@ -56,7 +57,7 @@ export default function SidebarProjectList({
     <SidebarProjectsState
       isLoading={isLoading}
       loadingProgress={loadingProgress}
-      projectsCount={projects.length}
+      projectsCount={projects.filter((project) => isProjectListed(project, selectedProject?.projectId)).length}
       filteredProjectsCount={filteredProjects.length}
       t={t}
     />

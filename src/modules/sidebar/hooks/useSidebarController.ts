@@ -8,6 +8,7 @@ import type { ArchivedProjectListItem, ArchivedSessionListItem, ConversationProj
 import {
   filterProjects,
   getAllSessions,
+  isProjectListed,
   sortProjects,
 } from '@/modules/sidebar/utils/sidebarProjectFormatting';
 import {
@@ -809,9 +810,14 @@ export function useSidebarController({
     }, []);
   }, [activeSessionIds, sortedProjects]);
 
+  const visibleProjects = useMemo(
+    () => sortedProjects.filter((project) => isProjectListed(project, selectedProject?.projectId)),
+    [selectedProject?.projectId, sortedProjects],
+  );
+
   const filteredProjects = useMemo(
-    () => filterProjects(searchMode === 'running' ? runningProjects : sortedProjects, debouncedSearchQuery),
-    [debouncedSearchQuery, runningProjects, searchMode, sortedProjects],
+    () => filterProjects(searchMode === 'running' ? runningProjects : searchMode === 'projects' ? visibleProjects : sortedProjects, debouncedSearchQuery),
+    [debouncedSearchQuery, runningProjects, searchMode, sortedProjects, visibleProjects],
   );
 
   const filteredArchivedSessions = useMemo(() => {

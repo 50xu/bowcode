@@ -10,6 +10,7 @@ const projectRow = {
   custom_project_name: 'my-project',
   isStarred: 0,
   isArchived: 0,
+  isUserAdded: 1,
 };
 
 test('createProject throws when project path is missing', async () => {
@@ -114,4 +115,18 @@ test('createProject returns archived reuse outcome when archived row is reused',
 
   assert.equal(result.outcome, 'reactivated_archived');
   assert.equal(result.project.isArchived, true);
+});
+
+test('createProject accepts promotion of a discovered project as created', async () => {
+  const result = await createProject(
+    { projectPath: projectRow.project_path },
+    {
+      validatePath: async () => ({ valid: true, resolvedPath: projectRow.project_path }),
+      ensureWorkspaceDirectory: async () => undefined,
+      persistProjectPath: () => ({ outcome: 'promoted_discovered', project: projectRow }),
+      getProjectByPath: () => projectRow,
+    },
+  );
+  assert.equal(result.outcome, 'created');
+  assert.equal(result.project.isUserAdded, true);
 });

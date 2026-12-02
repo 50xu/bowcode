@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import { StrictMode } from 'react';
 import type { ReactNode } from 'react';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, test, vi } from 'vitest';
 
 import type { Project } from '@/shared/types';
@@ -111,4 +111,15 @@ test('an explicit refresh still reaches the server after the mount fetch', async
   await result.current.refreshProjectsSilently();
 
   assert.equal(projectsResponse.mock.calls.length, 2);
+});
+
+test('refreshing a promoted discovered project updates the existing project entry', async () => {
+  projectsResponse.mockResolvedValue({ ok: true, json: async () => [{ ...buildProject(), isUserAdded: false }] });
+  const { result } = await renderProjectsState();
+  await waitFor(() => assert.equal(result.current.isLoadingProjects, false));
+  assert.equal(result.current.projects[0]?.isUserAdded, false);
+  projectsResponse.mockResolvedValue({ ok: true, json: async () => [{ ...buildProject(), isUserAdded: true }] });
+  await act(async () => result.current.refreshProjectsSilently());
+  assert.equal(result.current.projects.length, 1);
+  assert.equal(result.current.projects[0]?.isUserAdded, true);
 });

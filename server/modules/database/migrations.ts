@@ -158,6 +158,8 @@ const rebuildProjectsTableWithPrimaryKeySchema = (db: Database): void => {
 
   const isStarredExpression = columnNames.includes('isStarred') ? 'COALESCE(isStarred, 0)' : '0';
 
+  const isUserAddedExpression = columnNames.includes('isUserAdded') ? 'COALESCE(isUserAdded, 0)' : '0';
+
   const isArchivedExpression = columnNames.includes('isArchived') ? 'COALESCE(isArchived, 0)' : '0';
 
   const projectIdExpression = columnNames.includes('project_id')
@@ -178,7 +180,8 @@ const rebuildProjectsTableWithPrimaryKeySchema = (db: Database): void => {
         project_path TEXT NOT NULL UNIQUE,
         custom_project_name TEXT DEFAULT NULL,
         isStarred BOOLEAN DEFAULT 0,
-        isArchived BOOLEAN DEFAULT 0
+        isArchived BOOLEAN DEFAULT 0,
+        isUserAdded BOOLEAN DEFAULT 0
       )
     `);
     db.exec(`
@@ -188,6 +191,7 @@ const rebuildProjectsTableWithPrimaryKeySchema = (db: Database): void => {
           ${customProjectNameExpression} AS custom_project_name,
           ${isStarredExpression} AS isStarred,
           ${isArchivedExpression} AS isArchived,
+          ${isUserAddedExpression} AS isUserAdded,
           ${projectIdExpression} AS candidate_project_id,
           rowid AS source_rowid
         FROM projects
@@ -199,6 +203,7 @@ const rebuildProjectsTableWithPrimaryKeySchema = (db: Database): void => {
           custom_project_name,
           isStarred,
           isArchived,
+          isUserAdded,
           candidate_project_id,
           source_rowid,
           ROW_NUMBER() OVER (PARTITION BY project_path ORDER BY source_rowid) AS project_path_rank
@@ -214,7 +219,8 @@ const rebuildProjectsTableWithPrimaryKeySchema = (db: Database): void => {
           project_path,
           custom_project_name,
           isStarred,
-          isArchived
+          isArchived,
+          isUserAdded
         FROM deduped_paths
         WHERE project_path_rank = 1
       )
@@ -223,14 +229,16 @@ const rebuildProjectsTableWithPrimaryKeySchema = (db: Database): void => {
         project_path,
         custom_project_name,
         isStarred,
-        isArchived
+        isArchived,
+        isUserAdded
       )
       SELECT
         project_id,
         project_path,
         custom_project_name,
         isStarred,
-        isArchived
+        isArchived,
+        isUserAdded
       FROM prepared_rows
     `);
     db.exec('DROP TABLE projects');
@@ -527,11 +535,28 @@ export const runMigrations = (db: Database) => {
     addSupersededTranscriptPathColumn(db);
 
     db.exec(PROJECTS_TABLE_SCHEMA_SQL);
+    const projectColumnNames = getTableInfo(db, 'projects').map((column) => column.name);
+    const addedUserAddedColumn = !projectColumnNames.includes('isUserAdded');
+    addColumnToTableIfNotExists(db, 'projects', projectColumnNames, 'isUserAdded', 'BOOLEAN DEFAULT 0');
     rebuildProjectsTableWithPrimaryKeySchema(db);
 
     migrateLegacyWorkspaceTableIntoProjects(db);
     rebuildSessionsTableWithProjectSchema(db);
     migrateLegacySessionNames(db);
+    addColumnToTableIfNotExists(db, 'sessions', getTableInfo(db, 'sessions').map((column) => column.name), 'provider_session_id', 'TEXT');
+    // Preserve NULL app-session mappings before the legacy mapping migration normalizes them.
+    // Classify only pre-existing projects, before session discovery creates missing rows.
+    if (addedUserAddedColumn) {
+      db.exec(`
+        UPDATE projects SET isUserAdded = 1
+        WHERE isStarred = 1
+          OR NOT EXISTS (SELECT 1 FROM sessions WHERE sessions.project_path = projects.project_path)
+          OR EXISTS (
+            SELECT 1 FROM sessions WHERE sessions.project_path = projects.project_path
+              AND (provider_session_id IS NULL OR session_id <> provider_session_id)
+          )
+      `);
+    }
     addProviderSessionIdMapping(db);
     addSessionModelColumn(db);
     addSessionEffortColumn(db);

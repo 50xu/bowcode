@@ -61,6 +61,7 @@ async function buildSessionUpsertedEvent(
         fullPath: project.project_path,
         displayName,
         isStarred: Boolean(project.isStarred),
+        isUserAdded: Boolean(project.isUserAdded),
       }
       : null,
     timestamp: new Date().toISOString(),
