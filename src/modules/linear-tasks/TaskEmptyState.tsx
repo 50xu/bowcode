@@ -1,12 +1,21 @@
-import { FileText, Link2, Settings } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { useLinearOAuthConnect } from "@/modules/linear-tasks/hooks/useLinearOAuthConnect";
+import { FileText, Link2, Settings } from 'lucide-react';
+import { Button } from '@/shared/ui';
+import { useTasksSettings } from '@/modules/linear-tasks/context/TasksSettingsContext';
+import { useTranslation } from 'react-i18next';
+import { LinearConnectPanel } from '@/modules/linear-tasks/LinearConnectPanel';
 
 type Props = {
-  reason: "notConfigured" | "notConnected" | "notLinked" | "noIssues";
+  reason:
+    | 'disabled'
+    | 'needsReconnect'
+    | 'notConfigured'
+    | 'notConnected'
+    | 'notLinked'
+    | 'noIssues';
   onLink?: () => void;
   onCreate?: () => void;
   onWritePrd?: () => void;
+  onOpenSettings?: () => void;
 };
 
 /** Used by TaskBoard to explain the current Linear setup or empty issue state. */
@@ -15,13 +24,14 @@ export default function TaskEmptyState({
   onLink,
   onCreate,
   onWritePrd,
+  onOpenSettings,
 }: Props) {
-  const { t } = useTranslation("tasks");
-  const { connect, connecting, error } = useLinearOAuthConnect();
+  const { t } = useTranslation('tasks');
+  const { isProviderEnabled } = useTasksSettings();
   const Icon =
-    reason === "notLinked"
+    reason === 'notLinked'
       ? Link2
-      : reason === "noIssues"
+      : reason === 'noIssues'
         ? FileText
         : Settings;
   return (
@@ -34,46 +44,31 @@ export default function TaskEmptyState({
         <p className="mb-6 text-sm text-gray-600 dark:text-gray-400">
           {t(`empty.${reason}.description`)}
         </p>
-        <div className="flex justify-center gap-2">
-          {reason === "notConnected" && (
-            <button
-              disabled={connecting}
-              onClick={() => void connect()}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
-            >
-              {t("connection.connect")}
-            </button>
+        <div className="flex flex-wrap justify-center gap-2">
+          {(reason === 'disabled' || reason === 'notConfigured') && (
+            <Button size="sm" variant="outline" onClick={onOpenSettings}>
+              {t('empty.openSettings')}
+            </Button>
           )}
-          {reason === "notLinked" && (
-            <button
-              onClick={onLink}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-white"
-            >
-              {t("connection.linkProject")}
-            </button>
+          {(reason === 'notConnected' || reason === 'needsReconnect') && (
+            <LinearConnectPanel disabled={!isProviderEnabled('linear')} reconnect={reason === 'needsReconnect'} />
           )}
-          {reason === "noIssues" && (
+          {reason === 'notLinked' && (
+            <Button size="sm" onClick={onLink}>
+              {t('connection.linkProject')}
+            </Button>
+          )}
+          {reason === 'noIssues' && (
             <>
-              <button
-                onClick={onCreate}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-white"
-              >
-                {t("board.createIssue")}
-              </button>
-              <button
-                onClick={onWritePrd}
-                className="rounded-lg bg-purple-600 px-4 py-2 text-white"
-              >
-                {t("board.writePrd")}
-              </button>
+              <Button size="sm" onClick={onCreate}>
+                {t('board.createIssue')}
+              </Button>
+              <Button size="sm" variant="outline" onClick={onWritePrd}>
+                {t('board.writePrd')}
+              </Button>
             </>
           )}
         </div>
-        {error && (
-          <p role="alert" className="mt-3 text-sm text-red-600">
-            {error}
-          </p>
-        )}
       </div>
     </div>
   );

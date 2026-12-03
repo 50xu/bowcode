@@ -405,16 +405,10 @@
     "loading": "Loading..."
   },
   "tasks": {
-    "settings": {
-      "enableLabel": "Enable Tasks",
-      "enableDescription": "Linear integration for planning work as issues."
-    },
-    "oauthApp": "Linear OAuth",
     "connect": "Connect Linear",
     "redirectUri": "Redirect URI",
     "clientId": "Client ID",
     "clientSecret": "Client Secret",
-    "oauthDescription": "Create an OAuth app and register this redirect URI.",
     "linearSettings": "Linear settings",
     "copy": "Copy",
     "envProvided": "OAuth credentials are provided by the server environment.",
@@ -424,7 +418,22 @@
     "connectedAs": "Connected to {{organization}} as {{user}}",
     "user": "user",
     "notConnected": "Linear is not connected",
-    "disconnect": "Disconnect"
+    "disconnect": "Disconnect",
+    "providersTitle": "Task providers",
+    "providerDescription": "Plan work as Linear issues",
+    "enableProvider": "Enable {{provider}}",
+    "expandProvider": "Show {{provider}} setup",
+    "advanced": "Use your own OAuth app (advanced)",
+    "defaultUnavailable": "The shared app is not available yet. Add your own OAuth app to connect Linear.",
+    "secretOptional": "Optional with PKCE",
+    "resetDefault": "Reset to default app",
+    "resetDone": "Default app restored",
+    "reconnect": "Reconnect",
+    "needsReconnect": "Needs reconnect",
+    "notAvailable": "Not available",
+    "connected": "Connected",
+    "copied": "Copied",
+    "enableHint": "Enable Linear to connect your account."
   },
   "agents": {
     "authStatus": {

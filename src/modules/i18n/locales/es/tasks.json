@@ -40,7 +40,16 @@
     "noIssues": {
       "title": "Elige un equipo y, opcionalmente, un proyecto.",
       "description": "Aún no hay incidencias"
-    }
+    },
+    "disabled": {
+      "title": "Lineal está desactivado",
+      "description": "Habilite Lineal en Configuración → Tareas para usar el tablero."
+    },
+    "needsReconnect": {
+      "title": "Reconectar lineal",
+      "description": "Su aplicación OAuth cambió. Vuelva a conectarse para seguir usando Linear."
+    },
+    "openSettings": "Abrir configuración de tareas"
   },
   "link": {
     "title": "Vincular proyecto con Linear",
@@ -69,7 +78,14 @@
     "linkProject": "Vincular proyecto",
     "popupBlocked": "Ventana emergente bloqueada",
     "failed": "Error de conexión",
-    "timedOut": "Tiempo de conexión agotado"
+    "timedOut": "Tiempo de conexión agotado",
+    "reconnect": "Reconectar lineal",
+    "finishInPopup": "Termine de iniciar sesión en Linear en la ventana emergente.",
+    "openSignIn": "Abrir inicio de sesión de Linear",
+    "pageDidNotLoad": "¿La página no se cargó después de aprobarla?",
+    "pasteExplanation": "Si Bowcode está en otra máquina o puerto, su navegador no puede acceder a localhost. Pegue aquí la URL de su barra de direcciones.",
+    "callbackUrl": "URL de la barra de direcciones del navegador",
+    "completeSignIn": "Iniciar sesión completo"
   },
   "banner": {
     "start": "Iniciar",

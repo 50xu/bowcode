@@ -40,7 +40,16 @@
     "noIssues": {
       "title": "Choisissez une équipe et éventuellement un projet.",
       "description": "Aucun ticket pour le moment"
-    }
+    },
+    "disabled": {
+      "title": "Le linéaire est désactivé",
+      "description": "Activez Linéaire dans Paramètres → Tâches pour utiliser le tableau."
+    },
+    "needsReconnect": {
+      "title": "Reconnecter le linéaire",
+      "description": "Votre application OAuth a changé. Reconnectez-vous pour continuer à utiliser Linear."
+    },
+    "openSettings": "Ouvrir les paramètres des tâches"
   },
   "link": {
     "title": "Lier le projet à Linear",
@@ -69,7 +78,14 @@
     "linkProject": "Lier le projet",
     "popupBlocked": "Fenêtre bloquée",
     "failed": "Échec de la connexion",
-    "timedOut": "Délai de connexion dépassé"
+    "timedOut": "Délai de connexion dépassé",
+    "reconnect": "Reconnecter le linéaire",
+    "finishInPopup": "Terminez de vous connecter à Linear dans la fenêtre contextuelle.",
+    "openSignIn": "Ouvrir la connexion à Linear",
+    "pageDidNotLoad": "La page ne s'est pas chargée après approbation ?",
+    "pasteExplanation": "Si Bowcode est sur une autre machine ou un autre port, votre navigateur ne peut pas atteindre localhost. Collez ici l'URL de sa barre d'adresse.",
+    "callbackUrl": "URL de la barre d'adresse du navigateur",
+    "completeSignIn": "Connexion complète"
   },
   "banner": {
     "start": "Démarrer",

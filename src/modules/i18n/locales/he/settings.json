@@ -361,16 +361,10 @@
     "loading": "טוען…"
   },
   "tasks": {
-    "settings": {
-      "enableLabel": "הפעלת משימות",
-      "enableDescription": "שילוב Linear לתכנון עבודה באמצעות סוגיות."
-    },
-    "oauthApp": "Linear OAuth",
     "connect": "התחברות ל-Linear",
-    "redirectUri": "Redirect URI",
-    "clientId": "Client ID",
-    "clientSecret": "Client Secret",
-    "oauthDescription": "צרו יישום OAuth ורשמו את כתובת ההפניה הזו.",
+    "redirectUri": "כתובת URL להפניה מחדש",
+    "clientId": "מזהה לקוח",
+    "clientSecret": "סוד הלקוח",
     "linearSettings": "הגדרות Linear",
     "copy": "העתקה",
     "envProvided": "פרטי OAuth מסופקים על ידי סביבת השרת.",
@@ -380,7 +374,22 @@
     "connectedAs": "מחובר אל {{organization}} בתור {{user}}",
     "user": "משתמש",
     "notConnected": "Linear אינו מחובר",
-    "disconnect": "ניתוק"
+    "disconnect": "ניתוק",
+    "providersTitle": "ספקי משימות",
+    "providerDescription": "תכנן עבודה כבעיות ליניאריות",
+    "enableProvider": "הפעל את {{provider}}",
+    "expandProvider": "הצג את הגדרות {{provider}}",
+    "advanced": "השתמש באפליקציית OAuth משלך (מתקדם)",
+    "defaultUnavailable": "האפליקציה המשותפת עדיין לא זמינה. הוסף אפליקציית OAuth משלך כדי לחבר ליניארי.",
+    "secretOptional": "אופציונלי עם PKCE",
+    "resetDefault": "אפס לאפליקציית ברירת המחדל",
+    "resetDone": "אפליקציית ברירת המחדל שוחזרה",
+    "reconnect": "התחבר מחדש",
+    "needsReconnect": "צריך להתחבר מחדש",
+    "notAvailable": "לא זמין",
+    "connected": "מְחוּבָּר",
+    "copied": "מוּעֲתָק",
+    "enableHint": "אפשר Linear כדי לחבר את החשבון שלך."
   },
   "agents": {
     "authStatus": {

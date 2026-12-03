@@ -40,7 +40,16 @@
     "noIssues": {
       "title": "Pilih tim dan, jika perlu, proyek.",
       "description": "Belum ada isu"
-    }
+    },
+    "disabled": {
+      "title": "Linier dimatikan",
+      "description": "Aktifkan Linear di Pengaturan → Tugas untuk menggunakan papan."
+    },
+    "needsReconnect": {
+      "title": "Hubungkan kembali Linier",
+      "description": "Aplikasi OAuth Anda berubah. Hubungkan kembali untuk tetap menggunakan Linear."
+    },
+    "openSettings": "Buka pengaturan Tugas"
   },
   "link": {
     "title": "Tautkan proyek ke Linear",
@@ -69,7 +78,14 @@
     "linkProject": "Tautkan proyek",
     "popupBlocked": "Pop-up diblokir",
     "failed": "Koneksi gagal",
-    "timedOut": "Waktu koneksi habis"
+    "timedOut": "Waktu koneksi habis",
+    "reconnect": "Hubungkan kembali Linier",
+    "finishInPopup": "Selesaikan masuk ke Linear di popup.",
+    "openSignIn": "Buka masuk ke Linear",
+    "pageDidNotLoad": "Halaman tidak dimuat setelah disetujui?",
+    "pasteExplanation": "Jika Bowcode ada di komputer atau port lain, browser Anda tidak dapat menjangkau localhost. Rekatkan URL dari bilah alamatnya di sini.",
+    "callbackUrl": "URL dari bilah alamat browser",
+    "completeSignIn": "Selesaikan proses masuk"
   },
   "banner": {
     "start": "Mulai",

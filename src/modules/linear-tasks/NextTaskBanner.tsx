@@ -1,24 +1,24 @@
-import { List, Play, Target } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { useLinearTasks } from "@/modules/linear-tasks/context/LinearTasksContext";
-import { useTasksSettings } from "@/modules/linear-tasks/context/TasksSettingsContext";
-import { selectNextIssue } from "@/modules/linear-tasks/utils/nextIssue";
+import { List, Play, Target } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useLinearTasks } from '@/modules/linear-tasks/context/LinearTasksContext';
+import { useTasksSettings } from '@/modules/linear-tasks/context/TasksSettingsContext';
+import { selectNextIssue } from '@/modules/linear-tasks/utils/nextIssue';
 
 /** Used by chat to surface the next Linear issue and send its prompt. */
 export default function NextTaskBanner({
   onShowAllTasks,
   onStartTask,
-  className = "",
+  className = '',
 }: {
   onShowAllTasks?: (() => void) | null;
   onStartTask?: ((prompt?: string) => void) | null;
   className?: string;
 }) {
-  const { t } = useTranslation("tasks");
+  const { t } = useTranslation('tasks');
   const { issues, link } = useLinearTasks();
-  const { status } = useTasksSettings();
+  const { status, isProviderEnabled } = useTasksSettings();
   const issue = selectNextIssue(issues, status?.userName);
-  if (!link || !issue) return null;
+  if (!isProviderEnabled('linear') || !link || !issue) return null;
   return (
     <div
       className={`mb-4 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/30 ${className}`}
@@ -41,7 +41,7 @@ export default function NextTaskBanner({
           <button
             onClick={() =>
               onStartTask?.(
-                t("banner.startPrompt", {
+                t('banner.startPrompt', {
                   identifier: issue.identifier,
                   title: issue.title,
                   url: issue.url,
@@ -51,12 +51,12 @@ export default function NextTaskBanner({
             className="flex items-center gap-1 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
           >
             <Play className="h-3 w-3" />
-            {t("banner.start")}
+            {t('banner.start')}
           </button>
           {onShowAllTasks && (
             <button
               onClick={onShowAllTasks}
-              title={t("banner.showTasks")}
+              title={t('banner.showTasks')}
               className="rounded-md border border-slate-300 px-2 py-1.5 dark:border-slate-600"
             >
               <List className="h-3 w-3" />

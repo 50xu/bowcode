@@ -40,7 +40,16 @@
     "noIssues": {
       "title": "チームと必要に応じてプロジェクトを選択してください。",
       "description": "課題はまだありません"
-    }
+    },
+    "disabled": {
+      "title": "リニアがオフになっています",
+      "description": "ボードを使用するには、[設定] → [タスク] で Linear を有効にします。"
+    },
+    "needsReconnect": {
+      "title": "リコネクトリニア",
+      "description": "OAuth アプリが変更されました。 Linear を引き続き使用するには、再接続します。"
+    },
+    "openSettings": "タスク設定を開く"
   },
   "link": {
     "title": "プロジェクトを Linear に連携",
@@ -69,7 +78,14 @@
     "linkProject": "プロジェクトを連携",
     "popupBlocked": "ポップアップがブロックされました",
     "failed": "接続に失敗しました",
-    "timedOut": "接続がタイムアウトしました"
+    "timedOut": "接続がタイムアウトしました",
+    "reconnect": "リコネクトリニア",
+    "finishInPopup": "ポップアップで Linear へのサインインを完了します。",
+    "openSignIn": "Linear のサインインを開く",
+    "pageDidNotLoad": "承認後にページが読み込まれませんでしたか?",
+    "pasteExplanation": "Bowcode が別のマシンまたはポート上にある場合、ブラウザはローカルホストにアクセスできません。アドレスバーから URL をここに貼り付けます。",
+    "callbackUrl": "ブラウザのアドレスバーからの URL",
+    "completeSignIn": "サインインを完了する"
   },
   "banner": {
     "start": "開始",

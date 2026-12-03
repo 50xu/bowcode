@@ -40,7 +40,16 @@
     "noIssues": {
       "title": "Vyberte tým a případně projekt.",
       "description": "Zatím žádné úkoly"
-    }
+    },
+    "disabled": {
+      "title": "Lineární je vypnuto",
+      "description": "Chcete-li desku používat, povolte Lineární v Nastavení → Úkoly."
+    },
+    "needsReconnect": {
+      "title": "Znovu připojte lineární",
+      "description": "Vaše aplikace OAuth se změnila. Chcete-li pokračovat v používání Linear, znovu se připojte."
+    },
+    "openSettings": "Otevřete nastavení Úkolů"
   },
   "link": {
     "title": "Propojit projekt s Linear",
@@ -69,7 +78,14 @@
     "linkProject": "Propojit projekt",
     "popupBlocked": "Vyskakovací okno blokováno",
     "failed": "Připojení se nezdařilo",
-    "timedOut": "Vypršel čas připojení"
+    "timedOut": "Vypršel čas připojení",
+    "reconnect": "Znovu připojte lineární",
+    "finishInPopup": "Ve vyskakovacím okně dokončete přihlašování do Linear.",
+    "openSignIn": "Otevřít přihlášení k Linear",
+    "pageDidNotLoad": "Stránka se po schválení nenačetla?",
+    "pasteExplanation": "Pokud je Bowcode na jiném počítači nebo portu, váš prohlížeč nemůže dosáhnout localhost. Sem vložte adresu URL z adresního řádku.",
+    "callbackUrl": "URL z adresního řádku prohlížeče",
+    "completeSignIn": "Dokončete přihlášení"
   },
   "banner": {
     "start": "Začít",

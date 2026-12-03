@@ -6,15 +6,16 @@ import {
   useMemo,
   useRef,
   useState,
-} from "react";
-import type { ReactNode } from "react";
-import { api, readApiJson, formatApiError } from "@/shared/api";
+} from 'react';
+import type { ReactNode } from 'react';
+import { api, readApiJson, formatApiError } from '@/shared/api';
+import { useTasksSettings } from '@/modules/linear-tasks/context/TasksSettingsContext';
 import type {
   LinearIssue,
   LinearProjectLink,
   LinearWorkflowState,
   Project,
-} from "@/shared/types";
+} from '@/shared/types';
 
 type LinearTasksValue = {
   currentProject: Project | null;
@@ -37,12 +38,14 @@ const LinearTasksContext = createContext<LinearTasksValue | null>(null);
 /** Used by the task board, banner, and workspace to access Linear issues. */
 export function useLinearTasks() {
   const context = useContext(LinearTasksContext);
-  if (!context) throw new Error("LinearTasksProvider is required");
+  if (!context) throw new Error('LinearTasksProvider is required');
   return context;
 }
 
 /** Mounted by App to hold the current project's Linear issue state. */
 export function LinearTasksProvider({ children }: { children: ReactNode }) {
+  const { isProviderEnabled } = useTasksSettings();
+  const linearEnabled = isProviderEnabled('linear');
   // The selected project drives all link and issue requests.
   const [currentProject, setCurrentProjectState] = useState<Project | null>(
     null,
@@ -68,7 +71,7 @@ export function LinearTasksProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshLink = useCallback(async () => {
-    if (!currentProject) {
+    if (!currentProject || !linearEnabled) {
       setLink(null);
       return;
     }
@@ -83,10 +86,10 @@ export function LinearTasksProvider({ children }: { children: ReactNode }) {
     } catch (caught) {
       setError(formatApiError(caught));
     }
-  }, [currentProject?.projectId]);
+  }, [currentProject?.projectId, linearEnabled]);
 
   const refreshIssues = useCallback(async () => {
-    if (!currentProject || !link) {
+    if (!currentProject || !link || !linearEnabled) {
       setIssues([]);
       setStates([]);
       return;
@@ -109,7 +112,7 @@ export function LinearTasksProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [currentProject?.projectId, link?.teamId]);
+  }, [currentProject?.projectId, link?.teamId, linearEnabled]);
 
   useEffect(() => {
     void refreshLink();
@@ -118,17 +121,17 @@ export function LinearTasksProvider({ children }: { children: ReactNode }) {
     void refreshIssues();
   }, [refreshIssues]);
   useEffect(() => {
-    if (!currentProject || !link) return;
+    if (!currentProject || !link || !linearEnabled) return;
     const interval = window.setInterval(() => {
       if (
-        document.visibilityState === "visible" &&
+        document.visibilityState === 'visible' &&
         document.querySelector('[data-linear-board="visible"]')
       ) {
         void refreshIssues();
       }
     }, 60_000);
     return () => window.clearInterval(interval);
-  }, [currentProject?.projectId, link?.teamId, refreshIssues]);
+  }, [currentProject?.projectId, link?.teamId, linearEnabled, refreshIssues]);
 
   const createIssue = useCallback(
     async (input: Record<string, unknown>) => {

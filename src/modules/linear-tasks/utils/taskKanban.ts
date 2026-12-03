@@ -1,6 +1,6 @@
-import type { LinearWorkflowState } from "@/shared/types";
+import type { LinearWorkflowState } from '@/shared/types';
 
-const WORKFLOW_ORDER: Record<LinearWorkflowState["type"], number> = {
+const WORKFLOW_ORDER: Record<LinearWorkflowState['type'], number> = {
   triage: 0,
   backlog: 1,
   unstarted: 2,

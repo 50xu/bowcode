@@ -343,16 +343,10 @@
     "loading": "加载中..."
   },
   "tasks": {
-    "settings": {
-      "enableLabel": "启用任务",
-      "enableDescription": "通过议题规划工作的 Linear 集成。"
-    },
-    "oauthApp": "Linear OAuth",
     "connect": "连接 Linear",
-    "redirectUri": "Redirect URI",
-    "clientId": "Client ID",
-    "clientSecret": "Client Secret",
-    "oauthDescription": "创建 OAuth 应用并注册此重定向 URI。",
+    "redirectUri": "重定向URI",
+    "clientId": "客户ID",
+    "clientSecret": "客户秘密",
     "linearSettings": "Linear 设置",
     "copy": "复制",
     "envProvided": "OAuth 凭据由服务器环境提供。",
@@ -362,7 +356,22 @@
     "connectedAs": "已以 {{user}} 身份连接到 {{organization}}",
     "user": "用户",
     "notConnected": "Linear 未连接",
-    "disconnect": "断开连接"
+    "disconnect": "断开连接",
+    "providersTitle": "任务提供者",
+    "providerDescription": "将工作计划为线性问题",
+    "enableProvider": "启用 {{provider}}",
+    "expandProvider": "显示 {{provider}} 设置",
+    "advanced": "使用您自己的 OAuth 应用程序（高级）",
+    "defaultUnavailable": "共享应用程序尚不可用。添加您自己的 OAuth 应用程序以连接 Linear。",
+    "secretOptional": "可选配 PKCE",
+    "resetDefault": "重置为默认应用程序",
+    "resetDone": "恢复默认应用程序",
+    "reconnect": "重新连接",
+    "needsReconnect": "需要重新连接",
+    "notAvailable": "无法使用",
+    "connected": "已连接",
+    "copied": "已复制",
+    "enableHint": "启用 Linear 以连接您的帐户。"
   },
   "agents": {
     "authStatus": {

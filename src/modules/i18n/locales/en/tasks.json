@@ -40,7 +40,16 @@
     "noIssues": {
       "title": "No issues yet",
       "description": "Create an issue or write a PRD to plan this work."
-    }
+    },
+    "disabled": {
+      "title": "Linear is turned off",
+      "description": "Enable Linear in Settings → Tasks to use the board."
+    },
+    "needsReconnect": {
+      "title": "Reconnect Linear",
+      "description": "Your OAuth app changed. Reconnect to keep using Linear."
+    },
+    "openSettings": "Open Tasks settings"
   },
   "link": {
     "title": "Link project to Linear",
@@ -69,7 +78,14 @@
     "linkProject": "Link project",
     "popupBlocked": "Popup blocked",
     "failed": "Connection failed",
-    "timedOut": "Connection timed out"
+    "timedOut": "Connection timed out",
+    "reconnect": "Reconnect Linear",
+    "finishInPopup": "Finish signing in to Linear in the popup.",
+    "openSignIn": "Open Linear sign-in",
+    "pageDidNotLoad": "Page didn't load after approving?",
+    "pasteExplanation": "If Bowcode is on another machine or port, your browser cannot reach localhost. Paste the URL from its address bar here.",
+    "callbackUrl": "URL from the browser address bar",
+    "completeSignIn": "Complete sign-in"
   },
   "banner": {
     "start": "Start",

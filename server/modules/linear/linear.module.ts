@@ -1,19 +1,19 @@
-import * as fs from "node:fs/promises";
+import * as fs from 'node:fs/promises';
 import {
   projectLinearLinksDb,
   projectsDb,
   appConfigDb,
   credentialsDb,
-} from "@/modules/database/index.js";
-import { createLinearOauthService } from "./linear-oauth.service.js";
-import { createLinearClient } from "./linear-client.service.js";
-import { createLinearIssuesService } from "./linear-issues.service.js";
-import { createLinearPrdService } from "./linear-prd.service.js";
+} from '@/modules/database/index.js';
+import { createLinearOauthService } from './linear-oauth.service.js';
+import { createLinearClient } from './linear-client.service.js';
+import { createLinearIssuesService } from './linear-issues.service.js';
+import { createLinearPrdService } from './linear-prd.service.js';
 import {
   createLinearRoutes,
   createLinearOauthCallbackRoutes,
-} from "./linear.routes.js";
-import { LinearError } from "./linear-error.js";
+} from './linear.routes.js';
+import { LinearError } from './linear-error.js';
 
 const oauth = createLinearOauthService({
   fetch,
@@ -33,9 +33,9 @@ const prd = createLinearPrdService({
   ensureLinked: (projectId) => {
     if (!issues.getLink(projectId)) {
       throw new LinearError(
-        "Project is not linked to Linear",
+        'Project is not linked to Linear',
         409,
-        "PROJECT_NOT_LINKED",
+        'PROJECT_NOT_LINKED',
       );
     }
   },

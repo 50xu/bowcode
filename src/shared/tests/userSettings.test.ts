@@ -126,6 +126,7 @@ test('hydrate seeds a preference the server has never seen from its legacy key',
 
   assert.equal(store.readUserPreference('theme', 'light'), 'dark');
   assert.equal(store.readUserPreference('tasksEnabled', false), true);
+  assert.deepEqual(store.readUserPreference('taskProviders', {}), { linear: { enabled: true } });
   assert.equal(store.readUserPreference('selectedProvider', 'claude'), 'codex');
   assert.deepEqual(store.readUserPreference('uiPreferences', {}), { showThinking: false });
 

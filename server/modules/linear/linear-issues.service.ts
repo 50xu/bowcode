@@ -1,11 +1,11 @@
-import type { ProjectLinearLink } from "@/modules/database/index.js";
-import type { createLinearClient } from "./linear-client.service.js";
-import { LinearError } from "./linear-error.js";
+import type { ProjectLinearLink } from '@/modules/database/index.js';
+import type { createLinearClient } from './linear-client.service.js';
+import { LinearError } from './linear-error.js';
 
 type Query = ReturnType<typeof createLinearClient>;
 type Links = {
   get(projectId: string): ProjectLinearLink | null;
-  upsert(input: Omit<ProjectLinearLink, "updatedAt">): ProjectLinearLink;
+  upsert(input: Omit<ProjectLinearLink, 'updatedAt'>): ProjectLinearLink;
   delete(projectId: string): void;
 };
 type IssueNode = {
@@ -92,16 +92,16 @@ export function createLinearIssuesService(deps: {
 }) {
   function link(projectId: string) {
     if (!deps.projectExists(projectId))
-      throw new LinearError("Project not found", 404);
+      throw new LinearError('Project not found', 404);
     return deps.links.get(projectId);
   }
   function requiredLink(projectId: string) {
     const value = link(projectId);
     if (!value)
       throw new LinearError(
-        "Project is not linked to Linear",
+        'Project is not linked to Linear',
         409,
-        "PROJECT_NOT_LINKED",
+        'PROJECT_NOT_LINKED',
       );
     return value;
   }
@@ -168,14 +168,14 @@ export function createLinearIssuesService(deps: {
       const team = (await this.teams(userId)).find(
         (item) => item.id === teamId,
       );
-      if (!team) throw new LinearError("Linear team not found", 404);
+      if (!team) throw new LinearError('Linear team not found', 404);
       const project = linearProjectId
         ? (await this.projects(userId, teamId)).find(
             (item) => item.id === linearProjectId,
           )
         : null;
       if (linearProjectId && !project)
-        throw new LinearError("Linear project not found in team", 404);
+        throw new LinearError('Linear project not found in team', 404);
       return deps.links.upsert({
         projectId,
         teamId: team.id,
@@ -208,11 +208,11 @@ export function createLinearIssuesService(deps: {
         fetched += data.issues.nodes.length;
         const cutoff = Date.now() - 14 * 86400_000;
         for (const issue of data.issues.nodes) {
-          const completedOrCanceled = ["completed", "canceled"].includes(
+          const completedOrCanceled = ['completed', 'canceled'].includes(
             issue.state?.type,
           );
           const closedAt =
-            issue.state?.type === "completed"
+            issue.state?.type === 'completed'
               ? (issue.completedAt ?? issue.updatedAt)
               : (issue.canceledAt ?? issue.updatedAt);
           if (
@@ -266,9 +266,9 @@ export function createLinearIssuesService(deps: {
       });
       if (!data.issueCreate.success)
         throw new LinearError(
-          "Linear issue creation failed",
+          'Linear issue creation failed',
           502,
-          "LINEAR_API_ERROR",
+          'LINEAR_API_ERROR',
         );
       return data.issueCreate.issue;
     },
@@ -284,9 +284,9 @@ export function createLinearIssuesService(deps: {
       }>(userId, UPDATE_ISSUE_MUTATION, { id: issueId, input });
       if (!data.issueUpdate.success)
         throw new LinearError(
-          "Linear issue update failed",
+          'Linear issue update failed',
           502,
-          "LINEAR_API_ERROR",
+          'LINEAR_API_ERROR',
         );
       return data.issueUpdate.issue;
     },

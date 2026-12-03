@@ -40,7 +40,16 @@
     "noIssues": {
       "title": "팀과 선택적으로 프로젝트를 선택하세요.",
       "description": "아직 이슈가 없습니다"
-    }
+    },
+    "disabled": {
+      "title": "선형이 꺼졌습니다.",
+      "description": "보드를 사용하려면 설정 → 작업에서 선형을 활성화하세요."
+    },
+    "needsReconnect": {
+      "title": "선형 다시 연결",
+      "description": "OAuth 앱이 변경되었습니다. Linear를 계속 사용하려면 다시 연결하세요."
+    },
+    "openSettings": "할 일 목록 설정 열기"
   },
   "link": {
     "title": "프로젝트를 Linear에 연결",
@@ -69,7 +78,14 @@
     "linkProject": "프로젝트 연결",
     "popupBlocked": "팝업이 차단되었습니다",
     "failed": "연결 실패",
-    "timedOut": "연결 시간 초과"
+    "timedOut": "연결 시간 초과",
+    "reconnect": "선형 다시 연결",
+    "finishInPopup": "팝업에서 Linear 로그인을 완료합니다.",
+    "openSignIn": "Linear 로그인 열기",
+    "pageDidNotLoad": "승인 후 페이지가 로드되지 않았나요?",
+    "pasteExplanation": "Bowcode가 다른 시스템이나 포트에 있는 경우 브라우저는 localhost에 연결할 수 없습니다. 주소 표시줄의 URL을 여기에 붙여넣으세요.",
+    "callbackUrl": "브라우저 주소 표시줄의 URL",
+    "completeSignIn": "로그인 완료"
   },
   "banner": {
     "start": "시작",

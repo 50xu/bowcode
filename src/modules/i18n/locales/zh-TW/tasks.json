@@ -40,7 +40,16 @@
     "noIssues": {
       "title": "選擇團隊，也可選擇專案。",
       "description": "尚無問題"
-    }
+    },
+    "disabled": {
+      "title": "線性已關閉",
+      "description": "在「設定」→「任務」中啟用「線性」以使用該板。"
+    },
+    "needsReconnect": {
+      "title": "重新連接線性",
+      "description": "您的 OAuth 應用程式已變更。重新連線以繼續使用 Linear。"
+    },
+    "openSettings": "開啟任務設定"
   },
   "link": {
     "title": "將專案連結至 Linear",
@@ -69,7 +78,14 @@
     "linkProject": "連結專案",
     "popupBlocked": "彈出視窗遭封鎖",
     "failed": "連線失敗",
-    "timedOut": "連線逾時"
+    "timedOut": "連線逾時",
+    "reconnect": "重新連接線性",
+    "finishInPopup": "在彈出視窗中完成登入 Linear。",
+    "openSignIn": "開啟 Linear 登入頁面",
+    "pageDidNotLoad": "批准後頁面未載入？",
+    "pasteExplanation": "如果 Bowcode 在另一台電腦或連接埠上，您的瀏覽器將無法存取本機。將網址列中的 URL 貼到此處。",
+    "callbackUrl": "來自瀏覽器網址列的 URL",
+    "completeSignIn": "完成登入"
   },
   "banner": {
     "start": "開始",

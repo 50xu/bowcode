@@ -1,5 +1,5 @@
-import { Flag } from "lucide-react";
-import type { LinearIssue } from "@/shared/types";
+import { Flag } from 'lucide-react';
+import type { LinearIssue } from '@/shared/types';
 
 /** Used by TaskBoardContent to show one Linear issue in board and list views. */
 export default function TaskCard({

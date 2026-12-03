@@ -324,16 +324,10 @@
     "loading": "Caricamento..."
   },
   "tasks": {
-    "settings": {
-      "enableLabel": "Abilita attività",
-      "enableDescription": "Integrazione Linear per pianificare il lavoro tramite issue."
-    },
-    "oauthApp": "Linear OAuth",
     "connect": "Connetti Linear",
-    "redirectUri": "Redirect URI",
-    "clientId": "Client ID",
-    "clientSecret": "Client Secret",
-    "oauthDescription": "Crea un’app OAuth e registra questo URI di reindirizzamento.",
+    "redirectUri": "Reindirizzare l'URI",
+    "clientId": "ID cliente",
+    "clientSecret": "Segreto del cliente",
     "linearSettings": "Impostazioni Linear",
     "copy": "Copia",
     "envProvided": "Le credenziali OAuth sono fornite dall’ambiente del server.",
@@ -343,7 +337,22 @@
     "connectedAs": "Connesso a {{organization}} come {{user}}",
     "user": "utente",
     "notConnected": "Linear non è connesso",
-    "disconnect": "Disconnetti"
+    "disconnect": "Disconnetti",
+    "providersTitle": "Fornitori di attività",
+    "providerDescription": "Pianificare il lavoro come problemi lineari",
+    "enableProvider": "Abilita {{provider}}",
+    "expandProvider": "Mostra la configurazione {{provider}}",
+    "advanced": "Utilizza la tua app OAuth (avanzata)",
+    "defaultUnavailable": "L'app condivisa non è ancora disponibile. Aggiungi la tua app OAuth per connettere Linear.",
+    "secretOptional": "Opzionale con PKCE",
+    "resetDefault": "Ripristina l'app predefinita",
+    "resetDone": "App predefinita ripristinata",
+    "reconnect": "Riconnettiti",
+    "needsReconnect": "È necessario riconnettersi",
+    "notAvailable": "Non disponibile",
+    "connected": "Collegato",
+    "copied": "Copiato",
+    "enableHint": "Abilita Linear per connettere il tuo account."
   },
   "agents": {
     "authStatus": {

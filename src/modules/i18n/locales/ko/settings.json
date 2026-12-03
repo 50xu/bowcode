@@ -343,16 +343,10 @@
     "loading": "로딩 중..."
   },
   "tasks": {
-    "settings": {
-      "enableLabel": "작업 활성화",
-      "enableDescription": "이슈로 작업을 계획하기 위한 Linear 연동."
-    },
-    "oauthApp": "Linear OAuth",
     "connect": "Linear 연결",
-    "redirectUri": "Redirect URI",
-    "clientId": "Client ID",
-    "clientSecret": "Client Secret",
-    "oauthDescription": "OAuth 앱을 만들고 이 리디렉션 URI를 등록하세요.",
+    "redirectUri": "리디렉션 URI",
+    "clientId": "클라이언트 ID",
+    "clientSecret": "클라이언트 비밀번호",
     "linearSettings": "Linear 설정",
     "copy": "복사",
     "envProvided": "OAuth 자격 증명은 서버 환경에서 제공됩니다.",
@@ -362,7 +356,22 @@
     "connectedAs": "{{organization}}에 {{user}}(으)로 연결됨",
     "user": "사용자",
     "notConnected": "Linear가 연결되지 않았습니다",
-    "disconnect": "연결 해제"
+    "disconnect": "연결 해제",
+    "providersTitle": "작업 제공자",
+    "providerDescription": "작업을 선형 문제로 계획",
+    "enableProvider": "{{provider}} 활성화",
+    "expandProvider": "{{provider}} 설정 표시",
+    "advanced": "자체 OAuth 앱 사용(고급)",
+    "defaultUnavailable": "공유 앱은 아직 사용할 수 없습니다. Linear를 연결하려면 자체 OAuth 앱을 추가하세요.",
+    "secretOptional": "PKCE의 경우 선택 사항",
+    "resetDefault": "기본 앱으로 재설정",
+    "resetDone": "기본 앱이 복원되었습니다.",
+    "reconnect": "다시 연결",
+    "needsReconnect": "다시 연결해야 함",
+    "notAvailable": "사용할 수 없음",
+    "connected": "연결됨",
+    "copied": "복사됨",
+    "enableHint": "계정을 연결하려면 Linear를 활성화하세요."
   },
   "agents": {
     "authStatus": {

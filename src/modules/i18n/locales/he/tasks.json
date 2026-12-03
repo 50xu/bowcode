@@ -40,7 +40,16 @@
     "noIssues": {
       "title": "בחרו צוות ואפשר גם פרויקט.",
       "description": "אין עדיין משימות"
-    }
+    },
+    "disabled": {
+      "title": "ליניארי כבוי",
+      "description": "אפשר ליניארי בהגדרות ← משימות כדי להשתמש בלוח."
+    },
+    "needsReconnect": {
+      "title": "התחבר מחדש ליניארי",
+      "description": "אפליקציית OAuth שלך השתנתה. התחבר מחדש כדי להמשיך להשתמש ב-Linear."
+    },
+    "openSettings": "פתח את הגדרות המשימות"
   },
   "link": {
     "title": "קישור הפרויקט ל-Linear",
@@ -69,7 +78,14 @@
     "linkProject": "קישור פרויקט",
     "popupBlocked": "החלון הקופץ נחסם",
     "failed": "החיבור נכשל",
-    "timedOut": "זמן החיבור אזל"
+    "timedOut": "זמן החיבור אזל",
+    "reconnect": "התחבר מחדש ליניארי",
+    "finishInPopup": "סיים את הכניסה ל-Linear בחלון הקופץ.",
+    "openSignIn": "פתח את ההתחברות ל-Linear",
+    "pageDidNotLoad": "הדף לא נטען לאחר האישור?",
+    "pasteExplanation": "אם Bowcode נמצא במחשב או ביציאה אחרת, הדפדפן שלך לא יכול להגיע ל-localhost. הדבק כאן את כתובת האתר משורת הכתובת שלה.",
+    "callbackUrl": "כתובת URL משורת הכתובת של הדפדפן",
+    "completeSignIn": "השלם את הכניסה"
   },
   "banner": {
     "start": "התחלה",

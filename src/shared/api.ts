@@ -580,9 +580,11 @@ export const api = {
   // Linear OAuth, project links, issues and PRDs.
   linear: {
     config: () => get('/api/linear/config'),
-    saveConfig: (clientId: string, clientSecret: string) => put('/api/linear/config', { clientId, clientSecret }),
+    saveConfig: (clientId: string, clientSecret?: string) => put('/api/linear/config', { clientId, clientSecret }),
+    deleteConfig: () => del('/api/linear/config'),
     status: () => get('/api/linear/status'),
     start: () => post('/api/linear/oauth/start'),
+    complete: (callbackUrl: string) => post('/api/linear/oauth/complete', { callbackUrl }),
     disconnect: () => post('/api/linear/disconnect'),
     teams: () => get('/api/linear/teams'),
     projects: (teamId: string) => get(`/api/linear/teams/${encodeURIComponent(teamId)}/projects`),

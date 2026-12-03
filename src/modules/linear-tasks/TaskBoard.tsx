@@ -1,17 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { PRDEditor } from "@/modules/prd-editor";
-import { api, readApiJson } from "@/shared/api";
-import type { LinearIssue } from "@/shared/types";
-import { useLinearTasks } from "@/modules/linear-tasks/context/LinearTasksContext";
-import { useTasksSettings } from "@/modules/linear-tasks/context/TasksSettingsContext";
-import { orderedStates } from "@/modules/linear-tasks/utils/taskKanban";
-import TaskBoardToolbar from "@/modules/linear-tasks/TaskBoardToolbar";
-import TaskBoardContent from "@/modules/linear-tasks/TaskBoardContent";
-import TaskEmptyState from "@/modules/linear-tasks/TaskEmptyState";
-import CreateIssueModal from "@/modules/linear-tasks/modals/CreateIssueModal";
-import IssueDetailModal from "@/modules/linear-tasks/modals/IssueDetailModal";
-import LinkProjectModal from "@/modules/linear-tasks/modals/LinkProjectModal";
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { PRDEditor } from '@/modules/prd-editor';
+import { api, readApiJson } from '@/shared/api';
+import type { LinearIssue } from '@/shared/types';
+import { useLinearTasks } from '@/modules/linear-tasks/context/LinearTasksContext';
+import { useTasksSettings } from '@/modules/linear-tasks/context/TasksSettingsContext';
+import { orderedStates } from '@/modules/linear-tasks/utils/taskKanban';
+import TaskBoardToolbar from '@/modules/linear-tasks/TaskBoardToolbar';
+import TaskBoardContent from '@/modules/linear-tasks/TaskBoardContent';
+import TaskEmptyState from '@/modules/linear-tasks/TaskEmptyState';
+import CreateIssueModal from '@/modules/linear-tasks/modals/CreateIssueModal';
+import IssueDetailModal from '@/modules/linear-tasks/modals/IssueDetailModal';
+import LinkProjectModal from '@/modules/linear-tasks/modals/LinkProjectModal';
 
 type Member = {
   id: string;
@@ -21,25 +21,31 @@ type Member = {
 };
 
 /** Used by project-workspace to show the current project's Linear issue board. */
-export function TaskBoard({ isVisible }: { isVisible: boolean }) {
-  const { t } = useTranslation("tasks");
+export function TaskBoard({
+  isVisible,
+  onOpenSettings,
+}: {
+  isVisible: boolean;
+  onOpenSettings?: () => void;
+}) {
+  const { t } = useTranslation('tasks');
   const { currentProject, link, issues, states, loading, error, refreshLink } =
     useLinearTasks();
-  const { status } = useTasksSettings();
+  const { status, isProviderEnabled } = useTasksSettings();
   // Search text narrows issues by identifier or title.
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState('');
   // Users can choose workflow columns or a compact list.
-  const [view, setView] = useState<"kanban" | "list">("kanban");
+  const [view, setView] = useState<'kanban' | 'list'>('kanban');
   // Filters stay collapsed until requested.
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Workflow selection narrows the board to one state.
-  const [stateFilter, setStateFilter] = useState("");
+  const [stateFilter, setStateFilter] = useState('');
   // Priority selection narrows the board to one value.
-  const [priorityFilter, setPriorityFilter] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState('');
   // Assignee selection narrows the board to one person.
-  const [assigneeFilter, setAssigneeFilter] = useState("");
+  const [assigneeFilter, setAssigneeFilter] = useState('');
   // Sort order controls the filtered issue order.
-  const [sort, setSort] = useState<"updated" | "priority" | "title">("updated");
+  const [sort, setSort] = useState<'updated' | 'priority' | 'title'>('updated');
   // The selected issue opens the detail dialog.
   const [selected, setSelected] = useState<LinearIssue | null>(null);
   // Dialog flags keep independent project linking, creation, and PRD flows.
@@ -71,9 +77,9 @@ export function TaskBoard({ isVisible }: { isVisible: boolean }) {
             (!assigneeFilter || issue.assignee?.id === assigneeFilter),
         )
         .sort((first, second) => {
-          if (sort === "priority")
+          if (sort === 'priority')
             return (first.priority || 5) - (second.priority || 5);
-          if (sort === "title") return first.title.localeCompare(second.title);
+          if (sort === 'title') return first.title.localeCompare(second.title);
           return second.updatedAt.localeCompare(first.updatedAt);
         }),
     [issues, search, stateFilter, priorityFilter, assigneeFilter, sort],
@@ -83,7 +89,15 @@ export function TaskBoard({ isVisible }: { isVisible: boolean }) {
     : null;
 
   if (!isVisible || !currentProject) return null;
-  if (!status?.configured) return <TaskEmptyState reason="notConfigured" />;
+  if (!isProviderEnabled('linear')) {
+    return <TaskEmptyState reason="disabled" onOpenSettings={onOpenSettings} />;
+  }
+  if (!status?.configured) {
+    return (
+      <TaskEmptyState reason="notConfigured" onOpenSettings={onOpenSettings} />
+    );
+  }
+  if (status.needsReconnect) return <TaskEmptyState reason="needsReconnect" />;
   if (!status.connected) return <TaskEmptyState reason="notConnected" />;
   if (!link) {
     return (
@@ -105,7 +119,7 @@ export function TaskBoard({ isVisible }: { isVisible: boolean }) {
       className="flex h-full flex-col space-y-4 p-4"
     >
       <div className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-        {t("board.teamIssues", { team: link.teamKey })}
+        {t('board.teamIssues', { team: link.teamKey })}
       </div>
       <TaskBoardToolbar
         search={search}
@@ -131,7 +145,7 @@ export function TaskBoard({ isVisible }: { isVisible: boolean }) {
           {error}
         </p>
       )}
-      {loading && <p className="text-sm text-gray-500">{t("board.loading")}</p>}
+      {loading && <p className="text-sm text-gray-500">{t('board.loading')}</p>}
       {!loading && issues.length === 0 ? (
         <TaskEmptyState
           reason="noIssues"

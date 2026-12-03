@@ -333,16 +333,10 @@
     "loading": "Načítání..."
   },
   "tasks": {
-    "settings": {
-      "enableLabel": "Povolit úkoly",
-      "enableDescription": "Integrace Linearu pro plánování práce pomocí úkolů."
-    },
-    "oauthApp": "Linear OAuth",
     "connect": "Připojit Linear",
-    "redirectUri": "Redirect URI",
-    "clientId": "Client ID",
-    "clientSecret": "Client Secret",
-    "oauthDescription": "Vytvořte aplikaci OAuth a zaregistrujte tuto URI přesměrování.",
+    "redirectUri": "Přesměrování URI",
+    "clientId": "ID klienta",
+    "clientSecret": "Tajemství klienta",
     "linearSettings": "Nastavení Linear",
     "copy": "Kopírovat",
     "envProvided": "Přihlašovací údaje OAuth poskytuje prostředí serveru.",
@@ -352,7 +346,22 @@
     "connectedAs": "Připojeno k {{organization}} jako {{user}}",
     "user": "uživatel",
     "notConnected": "Linear není připojen",
-    "disconnect": "Odpojit"
+    "disconnect": "Odpojit",
+    "providersTitle": "Poskytovatelé úkolů",
+    "providerDescription": "Plánujte práci jako lineární problémy",
+    "enableProvider": "Povolit {{provider}}",
+    "expandProvider": "Zobrazit nastavení {{provider}}",
+    "advanced": "Použijte svou vlastní aplikaci OAuth (pokročilé)",
+    "defaultUnavailable": "Sdílená aplikace zatím není k dispozici. Přidejte si vlastní aplikaci OAuth pro připojení Linear.",
+    "secretOptional": "Volitelně s PKCE",
+    "resetDefault": "Obnovit výchozí aplikaci",
+    "resetDone": "Výchozí aplikace byla obnovena",
+    "reconnect": "Znovu se připojte",
+    "needsReconnect": "Je třeba znovu připojit",
+    "notAvailable": "Není k dispozici",
+    "connected": "Připojeno",
+    "copied": "Zkopírováno",
+    "enableHint": "Chcete-li připojit svůj účet, povolte lineární."
   },
   "agents": {
     "authStatus": {

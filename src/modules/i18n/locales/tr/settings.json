@@ -325,16 +325,10 @@
     "loading": "Yükleniyor..."
   },
   "tasks": {
-    "settings": {
-      "enableLabel": "Görevleri etkinleştir",
-      "enableDescription": "İşleri görevler olarak planlamak için Linear entegrasyonu."
-    },
-    "oauthApp": "Linear OAuth",
     "connect": "Linear’a bağlan",
-    "redirectUri": "Redirect URI",
-    "clientId": "Client ID",
-    "clientSecret": "Client Secret",
-    "oauthDescription": "Bir OAuth uygulaması oluşturun ve bu yönlendirme URI’sini kaydedin.",
+    "redirectUri": "URI'yi yönlendir",
+    "clientId": "Müşteri Kimliği",
+    "clientSecret": "Müşteri Sırrı",
     "linearSettings": "Linear ayarları",
     "copy": "Kopyala",
     "envProvided": "OAuth kimlik bilgileri sunucu ortamı tarafından sağlanır.",
@@ -344,7 +338,22 @@
     "connectedAs": "{{organization}} kuruluşuna {{user}} olarak bağlandı",
     "user": "kullanıcı",
     "notConnected": "Linear bağlı değil",
-    "disconnect": "Bağlantıyı kes"
+    "disconnect": "Bağlantıyı kes",
+    "providersTitle": "Görev sağlayıcılar",
+    "providerDescription": "Çalışmayı Doğrusal konular olarak planlayın",
+    "enableProvider": "{{provider}}'yu etkinleştir",
+    "expandProvider": "{{provider}} kurulumunu göster",
+    "advanced": "Kendi OAuth uygulamanızı kullanın (gelişmiş)",
+    "defaultUnavailable": "Paylaşılan uygulama henüz kullanılamıyor. Doğrusal'a bağlanmak için kendi OAuth uygulamanızı ekleyin.",
+    "secretOptional": "PKCE ile isteğe bağlı",
+    "resetDefault": "Varsayılan uygulamaya sıfırla",
+    "resetDone": "Varsayılan uygulama geri yüklendi",
+    "reconnect": "Yeniden bağlan",
+    "needsReconnect": "Yeniden bağlanma gerekiyor",
+    "notAvailable": "Müsait değil",
+    "connected": "Bağlı",
+    "copied": "Kopyalandı",
+    "enableHint": "Hesabınıza bağlanmak için Doğrusal'ı etkinleştirin."
   },
   "agents": {
     "authStatus": {

@@ -360,16 +360,10 @@
     "loading": "Memuat..."
   },
   "tasks": {
-    "settings": {
-      "enableLabel": "Aktifkan tugas",
-      "enableDescription": "Integrasi Linear untuk merencanakan pekerjaan sebagai isu."
-    },
-    "oauthApp": "Linear OAuth",
     "connect": "Hubungkan Linear",
-    "redirectUri": "Redirect URI",
-    "clientId": "Client ID",
-    "clientSecret": "Client Secret",
-    "oauthDescription": "Buat aplikasi OAuth dan daftarkan URI pengalihan ini.",
+    "redirectUri": "Arahkan ulang URI",
+    "clientId": "ID Klien",
+    "clientSecret": "Rahasia Klien",
     "linearSettings": "Pengaturan Linear",
     "copy": "Salin",
     "envProvided": "Kredensial OAuth disediakan oleh lingkungan server.",
@@ -379,7 +373,22 @@
     "connectedAs": "Terhubung ke {{organization}} sebagai {{user}}",
     "user": "pengguna",
     "notConnected": "Linear belum terhubung",
-    "disconnect": "Putuskan"
+    "disconnect": "Putuskan",
+    "providersTitle": "Penyedia tugas",
+    "providerDescription": "Rencanakan pekerjaan sebagai masalah linier",
+    "enableProvider": "Aktifkan {{provider}}",
+    "expandProvider": "Tampilkan pengaturan {{provider}}",
+    "advanced": "Gunakan aplikasi OAuth Anda sendiri (lanjutan)",
+    "defaultUnavailable": "Aplikasi bersama belum tersedia. Tambahkan aplikasi OAuth Anda sendiri untuk menghubungkan Linear.",
+    "secretOptional": "Opsional dengan PKCE",
+    "resetDefault": "Setel ulang ke aplikasi default",
+    "resetDone": "Aplikasi default dipulihkan",
+    "reconnect": "Hubungkan kembali",
+    "needsReconnect": "Perlu disambungkan kembali",
+    "notAvailable": "Tidak tersedia",
+    "connected": "Terhubung",
+    "copied": "Disalin",
+    "enableHint": "Aktifkan Linear untuk menghubungkan akun Anda."
   },
   "agents": {
     "authStatus": {

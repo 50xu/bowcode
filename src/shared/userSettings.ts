@@ -20,6 +20,7 @@ export type UserPreferences = {
   theme: 'light' | 'dark';
   userLanguage: string;
   tasksEnabled: boolean;
+  taskProviders: Record<string, { enabled: boolean }>;
   projectSortOrder: 'name' | 'date';
   claudePermissions: unknown;
   codexPermissions: unknown;
@@ -56,6 +57,7 @@ const LEGACY_STORAGE_KEYS: Record<UserPreferenceKey, string> = {
   theme: 'theme',
   userLanguage: 'userLanguage',
   tasksEnabled: 'tasks-enabled',
+  taskProviders: '',
   projectSortOrder: 'claude-settings',
   claudePermissions: 'claude-settings',
   codexPermissions: 'codex-settings',
@@ -202,6 +204,7 @@ export function subscribeToUserPreferences(listener: () => void): () => void {
  */
 function readLegacyPreference(key: UserPreferenceKey): unknown {
   let raw: string | null = null;
+  if (!LEGACY_STORAGE_KEYS[key]) return undefined;
   try {
     raw = localStorage.getItem(LEGACY_STORAGE_KEYS[key]);
   } catch {
@@ -306,6 +309,10 @@ export async function hydrateUserPreferences(): Promise<void> {
     if (legacyValue !== undefined) {
       migrated[key] = legacyValue;
     }
+  }
+
+  if (serverPreferences.taskProviders === undefined && (serverPreferences.tasksEnabled === true || migrated.tasksEnabled === true)) {
+    migrated.taskProviders = { linear: { enabled: true } };
   }
 
   // Anything still queued for a key the server just answered for was computed

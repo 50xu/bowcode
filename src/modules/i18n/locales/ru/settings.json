@@ -324,16 +324,10 @@
     "loading": "Загрузка..."
   },
   "tasks": {
-    "settings": {
-      "enableLabel": "Включить задачи",
-      "enableDescription": "Интеграция Linear для планирования работы через задачи."
-    },
-    "oauthApp": "Linear OAuth",
     "connect": "Подключить Linear",
-    "redirectUri": "Redirect URI",
-    "clientId": "Client ID",
-    "clientSecret": "Client Secret",
-    "oauthDescription": "Создайте OAuth-приложение и зарегистрируйте этот URI перенаправления.",
+    "redirectUri": "URI перенаправления",
+    "clientId": "Идентификатор клиента",
+    "clientSecret": "Секрет клиента",
     "linearSettings": "Настройки Linear",
     "copy": "Копировать",
     "envProvided": "Данные OAuth предоставляются окружением сервера.",
@@ -343,7 +337,22 @@
     "connectedAs": "Подключено к {{organization}} как {{user}}",
     "user": "пользователь",
     "notConnected": "Linear не подключен",
-    "disconnect": "Отключить"
+    "disconnect": "Отключить",
+    "providersTitle": "Поставщики задач",
+    "providerDescription": "Планируйте работу как линейные задачи",
+    "enableProvider": "Включить {{provider}}",
+    "expandProvider": "Показать настройку {{provider}}",
+    "advanced": "Используйте собственное приложение OAuth (расширенное)",
+    "defaultUnavailable": "Общее приложение пока недоступно. Добавьте собственное приложение OAuth для подключения Linear.",
+    "secretOptional": "Опционально с PKCE",
+    "resetDefault": "Сбросить настройки приложения по умолчанию",
+    "resetDone": "Приложение по умолчанию восстановлено",
+    "reconnect": "Восстановить соединение",
+    "needsReconnect": "Требуется повторное подключение",
+    "notAvailable": "Нет в наличии",
+    "connected": "Подключено",
+    "copied": "Скопировано",
+    "enableHint": "Включите Linear, чтобы подключить свою учетную запись."
   },
   "agents": {
     "authStatus": {

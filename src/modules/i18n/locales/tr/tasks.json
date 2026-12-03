@@ -40,7 +40,16 @@
     "noIssues": {
       "title": "Bir ekip ve isteğe bağlı bir proje seçin.",
       "description": "Henüz sorun yok"
-    }
+    },
+    "disabled": {
+      "title": "Doğrusal kapatıldı",
+      "description": "Panoyu kullanmak için Ayarlar → Görevler bölümünde Doğrusal'ı etkinleştirin."
+    },
+    "needsReconnect": {
+      "title": "Doğrusal'ı Yeniden Bağla",
+      "description": "OAuth uygulamanız değişti. Doğrusal'ı kullanmaya devam etmek için yeniden bağlanın."
+    },
+    "openSettings": "Görevler ayarlarını aç"
   },
   "link": {
     "title": "Projeyi Linear’a bağla",
@@ -69,7 +78,14 @@
     "linkProject": "Projeyi bağla",
     "popupBlocked": "Açılır pencere engellendi",
     "failed": "Bağlantı başarısız",
-    "timedOut": "Bağlantı zaman aşımına uğradı"
+    "timedOut": "Bağlantı zaman aşımına uğradı",
+    "reconnect": "Doğrusal'ı Yeniden Bağla",
+    "finishInPopup": "Açılır pencerede Linear'da oturum açmayı tamamlayın.",
+    "openSignIn": "Linear oturum açma sayfasını aç",
+    "pageDidNotLoad": "Onayladıktan sonra sayfa yüklenmedi mi?",
+    "pasteExplanation": "Bowcode başka bir makinede veya bağlantı noktasındaysa tarayıcınız localhost'a erişemez. Adres çubuğundaki URL'yi buraya yapıştırın.",
+    "callbackUrl": "Tarayıcı adres çubuğundaki URL",
+    "completeSignIn": "Oturum açma işlemini tamamlayın"
   },
   "banner": {
     "start": "Başlat",

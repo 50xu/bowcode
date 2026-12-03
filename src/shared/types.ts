@@ -1923,12 +1923,18 @@ export type LinearStatus = {
   organizationName?: string;
   userName?: string;
   scope?: string;
+  needsReconnect: boolean;
+  source: 'env' | 'custom' | 'default' | null;
 };
 /** Public OAuth app configuration, without the client secret. */
 export type LinearConfig = {
   configured: boolean;
-  clientIdSource: 'env' | 'settings' | null;
+  source: 'env' | 'custom' | 'default' | null;
+  defaultAvailable: boolean;
+  hasCustomApp: boolean;
+  customClientId?: string;
   redirectUri: string;
+  installRedirectUri: string;
 };
 /** A PRD in the new directory or the legacy read directory. */
 export type PrdFile = { name: string; content?: string; modified?: string; created?: string; path?: string; size?: number; legacy?: boolean };

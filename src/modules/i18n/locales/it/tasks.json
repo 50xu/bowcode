@@ -40,11 +40,20 @@
     "noIssues": {
       "title": "Scegli un team e, facoltativamente, un progetto.",
       "description": "Ancora nessun problema"
-    }
+    },
+    "disabled": {
+      "title": "Lineare è disattivato",
+      "description": "Abilita Lineare in Impostazioni → Attività per utilizzare la scheda."
+    },
+    "needsReconnect": {
+      "title": "Riconnetti lineare",
+      "description": "La tua app OAuth è cambiata. Riconnettiti per continuare a utilizzare Linear."
+    },
+    "openSettings": "Apri le impostazioni di Attività"
   },
   "link": {
     "title": "Collega progetto a Linear",
-    "team": "Team",
+    "team": "Squadra",
     "selectTeam": "Seleziona team",
     "project": "Progetto Linear",
     "allTeamIssues": "Tutti i problemi del team",
@@ -69,7 +78,14 @@
     "linkProject": "Collega progetto",
     "popupBlocked": "Popup bloccato",
     "failed": "Connessione non riuscita",
-    "timedOut": "Tempo di connessione scaduto"
+    "timedOut": "Tempo di connessione scaduto",
+    "reconnect": "Riconnetti lineare",
+    "finishInPopup": "Completa l'accesso a Linear nel popup.",
+    "openSignIn": "Apri accesso a Linear",
+    "pageDidNotLoad": "La pagina non è stata caricata dopo l'approvazione?",
+    "pasteExplanation": "Se Bowcode si trova su un'altra macchina o porta, il tuo browser non può raggiungere localhost. Incolla qui l'URL dalla barra degli indirizzi.",
+    "callbackUrl": "URL dalla barra degli indirizzi del browser",
+    "completeSignIn": "Completa l'accesso"
   },
   "banner": {
     "start": "Avvia",

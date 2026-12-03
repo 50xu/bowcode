@@ -184,7 +184,7 @@ function WorkspaceMain({
       );
     }
     if (tab === 'tasks') {
-      return shouldShowTasksTab ? <TaskBoard isVisible /> : null;
+      return shouldShowTasksTab ? <TaskBoard isVisible onOpenSettings={() => onShowSettings('tasks')} /> : null;
     }
     if (tab === 'browser') {
       return shouldShowBrowserTab ? (

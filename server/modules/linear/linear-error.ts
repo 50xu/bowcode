@@ -6,6 +6,6 @@ export class LinearError extends Error {
     public readonly code?: string,
   ) {
     super(message);
-    this.name = "LinearError";
+    this.name = 'LinearError';
   }
 }

@@ -1,5 +1,5 @@
-import { randomBytes } from "node:crypto";
-import { LinearError } from "./linear-error.js";
+import { createHash, randomBytes } from 'node:crypto';
+import { LinearError } from './linear-error.js';
 
 type Token = {
   accessToken: string;
@@ -8,6 +8,7 @@ type Token = {
   scope: string;
   organizationName: string;
   userName: string;
+  clientId: string;
 };
 type ConfigStore = {
   get(key: string): string | null;
@@ -23,11 +24,20 @@ type TokenStore = {
   ): void;
   deleteCredentialsByType(userId: number, type: string): void;
 };
-const TOKEN_TYPE = "linear_oauth";
-const states = new Map<
-  string,
-  { userId: number; redirectOrigin: string; expiresAt: number }
->();
+// Public client ID of the Bowcode-owned Linear OAuth app. No secret ships: the shared app signs in with PKCE.
+const DEFAULT_LINEAR_CLIENT_ID = 'a92b48ce057827a06b9bdc31c50b396c';
+const DEFAULT_LINEAR_REDIRECT_URI = 'http://localhost:3001/api/linear/oauth/callback';
+const TOKEN_TYPE = 'linear_oauth';
+type OAuthState = {
+  userId: number;
+  redirectOrigin: string;
+  redirectUri: string;
+  codeVerifier: string;
+  clientId: string;
+  clientSecret: string | null;
+  expiresAt: number;
+};
+const states = new Map<string, OAuthState>();
 const PROFILE_QUERY = `
   query {
     viewer { name }
@@ -41,25 +51,54 @@ export function createLinearOauthService(deps: {
   config: ConfigStore;
   tokens: TokenStore;
   now?: () => number;
+  defaultClientId?: string;
 }) {
   const now = deps.now ?? Date.now;
   // Linear rotates refresh tokens, so concurrent refreshes for one user must share a single exchange.
   const refreshesInFlight = new Map<number, Promise<Token>>();
-  function credentials() {
-    return {
-      clientId:
-        process.env.LINEAR_CLIENT_ID || deps.config.get("linear_client_id"),
-      clientSecret:
-        process.env.LINEAR_CLIENT_SECRET ||
-        deps.config.get("linear_client_secret"),
-    };
-  }
-  function configured() {
-    const app = credentials();
-    return Boolean(app.clientId && app.clientSecret);
-  }
   function redirectUri(origin: string) {
     return `${origin}/api/linear/oauth/callback`;
+  }
+  function app(origin: string) {
+    if (process.env.LINEAR_CLIENT_ID) {
+      return {
+        clientId: process.env.LINEAR_CLIENT_ID,
+        clientSecret: process.env.LINEAR_CLIENT_SECRET || null,
+        source: 'env' as const,
+        redirectUri: redirectUri(origin),
+      };
+    }
+    const customClientId = deps.config.get('linear_client_id');
+    if (customClientId) {
+      return {
+        clientId: customClientId,
+        clientSecret: deps.config.get('linear_client_secret') || null,
+        source: 'custom' as const,
+        redirectUri: redirectUri(origin),
+      };
+    }
+    const defaultClientId = deps.defaultClientId ?? DEFAULT_LINEAR_CLIENT_ID;
+    if (defaultClientId) {
+      return {
+        clientId: defaultClientId,
+        clientSecret: null,
+        source: 'default' as const,
+        redirectUri: process.env.LINEAR_DEFAULT_REDIRECT_URI || DEFAULT_LINEAR_REDIRECT_URI,
+      };
+    }
+    return null;
+  }
+  function tokenParams(
+    grantType: string,
+    clientId: string,
+    clientSecret: string | null,
+  ) {
+    const params = new URLSearchParams({
+      client_id: clientId,
+      grant_type: grantType,
+    });
+    if (clientSecret) params.set('client_secret', clientSecret);
+    return params;
   }
   function read(userId: number): Token | null {
     const raw = deps.tokens.getActiveCredential(userId, TOKEN_TYPE);
@@ -69,17 +108,17 @@ export function createLinearOauthService(deps: {
     deps.tokens.replaceCredential(
       userId,
       TOKEN_TYPE,
-      "Linear",
+      'Linear',
       JSON.stringify(token),
     );
   }
   async function exchange(params: URLSearchParams) {
-    const response = await deps.fetch("https://api.linear.app/oauth/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    const response = await deps.fetch('https://api.linear.app/oauth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: params,
     });
-    if (!response.ok) throw new Error("Linear token exchange failed");
+    if (!response.ok) throw new Error('Linear token exchange failed');
     return (await response.json()) as {
       access_token: string;
       refresh_token?: string;
@@ -87,28 +126,23 @@ export function createLinearOauthService(deps: {
       scope?: string;
     };
   }
-  function tokenParams(grantType: string, redirectOrigin?: string) {
-    const app = credentials();
-    if (!app.clientId || !app.clientSecret) {
-      throw new LinearError(
-        "Linear OAuth is not configured",
-        409,
-        "LINEAR_NOT_CONFIGURED",
-      );
-    }
-    const params = new URLSearchParams({
-      client_id: app.clientId,
-      client_secret: app.clientSecret,
-      grant_type: grantType,
-    });
-    if (redirectOrigin) params.set("redirect_uri", redirectUri(redirectOrigin));
-    return params;
-  }
   async function refresh(userId: number, oldToken: Token): Promise<Token> {
-    if (!oldToken.refreshToken) throw new Error("No refresh token");
+    if (!oldToken.refreshToken) throw new Error('No refresh token');
     try {
-      const params = tokenParams("refresh_token");
-      params.set("refresh_token", oldToken.refreshToken);
+      const currentApp = app('');
+      if (!currentApp || currentApp.clientId !== oldToken.clientId) {
+        throw new LinearError(
+          'Reconnect Linear with the current OAuth app',
+          409,
+          'LINEAR_RECONNECT_REQUIRED',
+        );
+      }
+      const params = tokenParams(
+        'refresh_token',
+        currentApp.clientId,
+        currentApp.clientSecret,
+      );
+      params.set('refresh_token', oldToken.refreshToken);
       const data = await exchange(params);
       const updated = {
         ...oldToken,
@@ -119,52 +153,72 @@ export function createLinearOauthService(deps: {
       };
       save(userId, updated);
       return updated;
-    } catch {
+    } catch (error) {
+      if (
+        error instanceof LinearError &&
+        error.code === 'LINEAR_RECONNECT_REQUIRED'
+      ) {
+        throw error;
+      }
       deps.tokens.deleteCredentialsByType(userId, TOKEN_TYPE);
       throw new LinearError(
-        "Linear connection expired",
+        'Linear connection expired',
         401,
-        "LINEAR_NOT_CONNECTED",
+        'LINEAR_NOT_CONNECTED',
       );
     }
   }
   return {
     config(origin: string) {
-      const app = credentials();
+      const resolved = app(origin);
+      const customClientId = deps.config.get('linear_client_id');
       return {
-        configured: configured(),
-        clientIdSource:
-          process.env.LINEAR_CLIENT_ID || process.env.LINEAR_CLIENT_SECRET
-            ? "env"
-            : app.clientId
-              ? "settings"
-              : null,
-        redirectUri: redirectUri(origin),
+        configured: Boolean(resolved),
+        source: resolved?.source ?? null,
+        defaultAvailable: Boolean(
+          deps.defaultClientId ?? DEFAULT_LINEAR_CLIENT_ID,
+        ),
+        hasCustomApp: Boolean(customClientId),
+        ...(customClientId ? { customClientId } : {}),
+        redirectUri: resolved?.redirectUri ?? redirectUri(origin),
+        installRedirectUri: redirectUri(origin),
       };
     },
-    setConfig(clientId: string, clientSecret: string) {
-      if (process.env.LINEAR_CLIENT_ID || process.env.LINEAR_CLIENT_SECRET) {
+    setConfig(clientId: string, clientSecret?: string) {
+      if (process.env.LINEAR_CLIENT_ID) {
         throw new LinearError(
-          "Linear OAuth is configured through environment variables",
+          'Linear OAuth is configured through environment variables',
           409,
         );
       }
       if (
-        typeof clientId !== "string" ||
-        typeof clientSecret !== "string" ||
+        typeof clientId !== 'string' ||
         !clientId.trim() ||
-        !clientSecret.trim()
+        (clientSecret !== undefined && typeof clientSecret !== 'string')
       ) {
-        throw new LinearError("Client ID and secret are required", 400);
+        throw new LinearError('Client ID is required', 400);
       }
-      deps.config.set("linear_client_id", clientId.trim());
-      deps.config.set("linear_client_secret", clientSecret.trim());
+      deps.config.set('linear_client_id', clientId.trim());
+      deps.config.set('linear_client_secret', clientSecret?.trim() ?? '');
+    },
+    deleteConfig() {
+      if (process.env.LINEAR_CLIENT_ID) {
+        throw new LinearError(
+          'Linear OAuth is configured through environment variables',
+          409,
+        );
+      }
+      deps.config.set('linear_client_id', '');
+      deps.config.set('linear_client_secret', '');
     },
     status(userId: number) {
       const token = read(userId);
+      const resolved = app('');
       return {
-        configured: configured(),
+        configured: Boolean(resolved),
         connected: Boolean(token),
+        needsReconnect: Boolean(token && token.clientId !== resolved?.clientId),
+        source: resolved?.source ?? null,
         ...(token
           ? {
               organizationName: token.organizationName,
@@ -175,57 +229,80 @@ export function createLinearOauthService(deps: {
       };
     },
     start(userId: number, origin: string) {
-      const app = credentials();
-      if (!configured())
+      const resolved = app(origin);
+      if (!resolved) {
         throw new LinearError(
-          "Linear OAuth is not configured",
+          'Linear OAuth is not configured',
           409,
-          "LINEAR_NOT_CONFIGURED",
+          'LINEAR_NOT_CONFIGURED',
         );
-      // Drop abandoned OAuth attempts so the state map cannot grow without bound.
+      }
       for (const [key, entry] of states) {
         if (entry.expiresAt < now()) states.delete(key);
       }
-      const state = randomBytes(32).toString("hex");
-      states.set(state, {
+      const codeVerifier = randomBytes(32).toString('base64url');
+      const codeChallenge = createHash('sha256')
+        .update(codeVerifier)
+        .digest('base64url');
+      const nonce = randomBytes(32).toString('hex');
+      states.set(nonce, {
         userId,
         redirectOrigin: origin,
+        redirectUri: resolved.redirectUri,
+        codeVerifier,
+        clientId: resolved.clientId,
+        clientSecret: resolved.clientSecret,
         expiresAt: now() + 600_000,
       });
-      const url = new URL("https://linear.app/oauth/authorize");
+      const url = new URL('https://linear.app/oauth/authorize');
       for (const [key, value] of Object.entries({
-        client_id: app.clientId!,
-        redirect_uri: redirectUri(origin),
-        response_type: "code",
-        scope: "read,write",
-        state,
-        prompt: "consent",
+        client_id: resolved.clientId,
+        redirect_uri: resolved.redirectUri,
+        response_type: 'code',
+        scope: 'read,write',
+        state: nonce,
+        prompt: 'consent',
+        code_challenge: codeChallenge,
+        code_challenge_method: 'S256',
       })) {
         url.searchParams.set(key, value);
       }
       return { authorizeUrl: url.toString() };
     },
-    consumeState(state: string) {
+    consumeState(state: string, userId?: number) {
       const value = states.get(state);
+      if (!/^[a-f0-9]{64}$/.test(state) || !value || value.expiresAt < now()) {
+        states.delete(state);
+        throw new LinearError('Invalid or expired OAuth state', 400);
+      }
+      if (userId !== undefined && value.userId !== userId) {
+        throw new LinearError('This link belongs to a different sign-in', 400);
+      }
       states.delete(state);
-      if (!value || value.expiresAt < now())
-        throw new LinearError("Invalid or expired OAuth state", 400);
       return value;
     },
-    async finishCallback(
-      code: string,
-      entry: { userId: number; redirectOrigin: string },
-    ) {
-      const params = tokenParams("authorization_code", entry.redirectOrigin);
-      params.set("code", code);
-      const data = await exchange(params);
+    async finishCallback(code: string, entry: OAuthState) {
+      const params = tokenParams(
+        'authorization_code',
+        entry.clientId,
+        entry.clientSecret,
+      );
+      params.set('redirect_uri', entry.redirectUri);
+      params.set('code_verifier', entry.codeVerifier);
+      params.set('code', code);
+      let data: Awaited<ReturnType<typeof exchange>>;
+      try {
+        data = await exchange(params);
+      } catch {
+        throw new LinearError('Linear token exchange failed', 502);
+      }
       const profileResponse = await deps.fetch(
-        "https://api.linear.app/graphql",
+        'https://api.linear.app/graphql',
         {
-          method: "POST",
+          method: 'POST',
           headers: {
             Authorization: `Bearer ${data.access_token}`,
-            "Content-Type": "application/json",
+            'Content-Type': 'application/json',
           },
           body: JSON.stringify({ query: PROFILE_QUERY }),
         },
@@ -242,9 +319,10 @@ export function createLinearOauthService(deps: {
         accessToken: data.access_token,
         refreshToken: data.refresh_token ?? null,
         expiresAt: data.expires_in ? now() + data.expires_in * 1000 : null,
-        scope: data.scope ?? "read,write",
-        organizationName: profile.data?.organization?.name ?? "",
-        userName: profile.data?.viewer?.name ?? "",
+        scope: data.scope ?? 'read,write',
+        organizationName: profile.data?.organization?.name ?? '',
+        userName: profile.data?.viewer?.name ?? '',
+        clientId: entry.clientId,
       };
       save(entry.userId, token);
       return entry.redirectOrigin;
@@ -253,16 +331,23 @@ export function createLinearOauthService(deps: {
       let token = read(userId);
       if (!token)
         throw new LinearError(
-          "Connect Linear first",
+          'Connect Linear first',
           401,
-          "LINEAR_NOT_CONNECTED",
+          'LINEAR_NOT_CONNECTED',
         );
+      if (token.clientId !== app('')?.clientId) {
+        throw new LinearError(
+          'Reconnect Linear with the current OAuth app',
+          409,
+          'LINEAR_RECONNECT_REQUIRED',
+        );
+      }
       if (forceRefresh && !token.refreshToken) {
         deps.tokens.deleteCredentialsByType(userId, TOKEN_TYPE);
         throw new LinearError(
-          "Linear connection expired",
+          'Linear connection expired',
           401,
-          "LINEAR_NOT_CONNECTED",
+          'LINEAR_NOT_CONNECTED',
         );
       }
       if (
@@ -286,13 +371,17 @@ export function createLinearOauthService(deps: {
       const token = read(userId);
       if (token) {
         try {
-          await deps.fetch("https://api.linear.app/oauth/revoke", {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          const currentApp = app('');
+          await deps.fetch('https://api.linear.app/oauth/revoke', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams({
               token: token.accessToken,
-              client_id: credentials().clientId ?? "",
-              client_secret: credentials().clientSecret ?? "",
+              client_id: token.clientId,
+              ...(currentApp?.clientId === token.clientId &&
+              currentApp.clientSecret
+                ? { client_secret: currentApp.clientSecret }
+                : {}),
             }),
           });
         } catch {

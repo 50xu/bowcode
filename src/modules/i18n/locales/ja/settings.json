@@ -324,16 +324,10 @@
     "loading": "読み込み中..."
   },
   "tasks": {
-    "settings": {
-      "enableLabel": "タスクを有効にする",
-      "enableDescription": "課題で作業を計画するための Linear 連携。"
-    },
-    "oauthApp": "Linear OAuth",
     "connect": "Linear に接続",
-    "redirectUri": "Redirect URI",
-    "clientId": "Client ID",
-    "clientSecret": "Client Secret",
-    "oauthDescription": "OAuth アプリを作成し、このリダイレクト URI を登録してください。",
+    "redirectUri": "リダイレクトURI",
+    "clientId": "クライアントID",
+    "clientSecret": "クライアントシークレット",
     "linearSettings": "Linear の設定",
     "copy": "コピー",
     "envProvided": "OAuth 認証情報はサーバー環境から提供されます。",
@@ -343,7 +337,22 @@
     "connectedAs": "{{organization}} に {{user}} として接続中",
     "user": "ユーザー",
     "notConnected": "Linear に接続されていません",
-    "disconnect": "切断"
+    "disconnect": "切断",
+    "providersTitle": "タスクプロバイダー",
+    "providerDescription": "作業を線形問題として計画する",
+    "enableProvider": "{{provider}} を有効にする",
+    "expandProvider": "{{provider}} セットアップを表示",
+    "advanced": "独自の OAuth アプリを使用する (上級)",
+    "defaultUnavailable": "共有アプリはまだ利用できません。独自の OAuth アプリを追加して Linear に接続します。",
+    "secretOptional": "PKCE ではオプション",
+    "resetDefault": "デフォルトのアプリにリセットする",
+    "resetDone": "デフォルトのアプリが復元されました",
+    "reconnect": "再接続",
+    "needsReconnect": "再接続が必要です",
+    "notAvailable": "利用不可",
+    "connected": "接続済み",
+    "copied": "コピーされました",
+    "enableHint": "Linear を有効にしてアカウントに接続します。"
   },
   "agents": {
     "authStatus": {

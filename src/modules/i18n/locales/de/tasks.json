@@ -40,7 +40,16 @@
     "noIssues": {
       "title": "Wählen Sie ein Team und optional ein Projekt aus.",
       "description": "Noch keine Vorgänge"
-    }
+    },
+    "disabled": {
+      "title": "Linear ist ausgeschaltet",
+      "description": "Aktivieren Sie Linear unter Einstellungen → Aufgaben, um das Board zu verwenden."
+    },
+    "needsReconnect": {
+      "title": "Linear wieder verbinden",
+      "description": "Ihre OAuth-App hat sich geändert. Stellen Sie die Verbindung wieder her, um Linear weiterhin zu verwenden."
+    },
+    "openSettings": "Öffnen Sie die Aufgabeneinstellungen"
   },
   "link": {
     "title": "Projekt mit Linear verknüpfen",
@@ -69,7 +78,14 @@
     "linkProject": "Projekt verknüpfen",
     "popupBlocked": "Popup blockiert",
     "failed": "Verbindung fehlgeschlagen",
-    "timedOut": "Zeitüberschreitung bei der Verbindung"
+    "timedOut": "Zeitüberschreitung bei der Verbindung",
+    "reconnect": "Linear wieder verbinden",
+    "finishInPopup": "Schließen Sie die Anmeldung bei Linear im Popup ab.",
+    "openSignIn": "Linear-Anmeldung öffnen",
+    "pageDidNotLoad": "Seite wurde nach der Genehmigung nicht geladen?",
+    "pasteExplanation": "Wenn sich Bowcode auf einem anderen Computer oder Port befindet, kann Ihr Browser localhost nicht erreichen. Fügen Sie hier die URL aus der Adressleiste ein.",
+    "callbackUrl": "URL aus der Adressleiste des Browsers",
+    "completeSignIn": "Vollständige Anmeldung"
   },
   "banner": {
     "start": "Starten",

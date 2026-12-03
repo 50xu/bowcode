@@ -1,12 +1,12 @@
-import { Search } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import type { LinearIssue, LinearWorkflowState } from "@/shared/types";
-import TaskCard from "@/modules/linear-tasks/TaskCard";
+import { Search } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import type { LinearIssue, LinearWorkflowState } from '@/shared/types';
+import TaskCard from '@/modules/linear-tasks/TaskCard';
 
 type Props = {
   issues: LinearIssue[];
   states: LinearWorkflowState[];
-  view: "kanban" | "list";
+  view: 'kanban' | 'list';
   onSelect: (issue: LinearIssue) => void;
 };
 
@@ -17,17 +17,17 @@ export default function TaskBoardContent({
   view,
   onSelect,
 }: Props) {
-  const { t } = useTranslation("tasks");
+  const { t } = useTranslation('tasks');
   if (issues.length === 0) {
     return (
       <div className="py-12 text-center text-gray-500 dark:text-gray-400">
         <Search className="mx-auto mb-4 h-12 w-12 opacity-50" />
-        <h3 className="mb-2 text-lg font-medium">{t("board.noMatches")}</h3>
-        <p className="text-sm">{t("board.adjustFilters")}</p>
+        <h3 className="mb-2 text-lg font-medium">{t('board.noMatches')}</h3>
+        <p className="text-sm">{t('board.adjustFilters')}</p>
       </div>
     );
   }
-  if (view === "list") {
+  if (view === 'list') {
     return (
       <div className="space-y-4">
         {issues.map((issue) => (
@@ -65,7 +65,7 @@ export default function TaskBoardContent({
             <div className="max-h-[calc(100vh-300px)] min-h-[200px] space-y-3 overflow-y-auto p-3">
               {columnIssues.length === 0 ? (
                 <p className="py-8 text-center text-xs text-gray-400">
-                  {t("board.noIssuesInState")}
+                  {t('board.noIssuesInState')}
                 </p>
               ) : (
                 columnIssues.map((issue) => (

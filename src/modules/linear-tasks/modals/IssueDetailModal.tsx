@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import { useTranslation } from "react-i18next";
-import { formatApiError } from "@/shared/api";
-import type { LinearIssue, LinearWorkflowState } from "@/shared/types";
-import { useLinearTasks } from "@/modules/linear-tasks/context/LinearTasksContext";
+import { useEffect, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import { useTranslation } from 'react-i18next';
+import { formatApiError } from '@/shared/api';
+import type { LinearIssue, LinearWorkflowState } from '@/shared/types';
+import { useLinearTasks } from '@/modules/linear-tasks/context/LinearTasksContext';
 
 type Member = {
   id: string;
@@ -27,20 +27,20 @@ export default function IssueDetailModal({
   members,
   onClose,
 }: Props) {
-  const { t } = useTranslation("tasks");
+  const { t } = useTranslation('tasks');
   const { updateIssue } = useLinearTasks();
   // Local title edits remain available when a save fails.
   const [title, setTitle] = useState(issue.title);
   // Markdown source can be edited while the rendered preview stays visible.
-  const [description, setDescription] = useState(issue.description ?? "");
+  const [description, setDescription] = useState(issue.description ?? '');
   // Mutation failures are displayed inline without closing the issue.
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   useEffect(() => {
     setTitle(issue.title);
-    setDescription(issue.description ?? "");
+    setDescription(issue.description ?? '');
   }, [issue.id, issue.title, issue.description]);
   async function save(input: Record<string, unknown>) {
-    setError("");
+    setError('');
     try {
       await updateIssue(issue.id, input);
     } catch (caught) {
@@ -60,11 +60,11 @@ export default function IssueDetailModal({
             {issue.identifier}
           </span>
           <button onClick={onClose} className="rounded border px-3 py-1">
-            {t("common.close")}
+            {t('common.close')}
           </button>
         </div>
         <input
-          aria-label={t("board.title")}
+          aria-label={t('board.title')}
           className="w-full rounded border p-2 text-xl font-semibold dark:bg-gray-900"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
@@ -78,20 +78,20 @@ export default function IssueDetailModal({
           </div>
         )}
         <label className="block text-sm">
-          {t("create.description")}
+          {t('create.description')}
           <textarea
             className="mt-1 min-h-32 w-full rounded border p-2 dark:bg-gray-900"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             onBlur={() => {
-              if (description !== (issue.description ?? ""))
+              if (description !== (issue.description ?? ''))
                 void save({ description });
             }}
           />
         </label>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="text-sm">
-            {t("board.state")}
+            {t('board.state')}
             <select
               className="mt-1 w-full rounded border p-2 dark:bg-gray-900"
               value={issue.state.id}
@@ -105,7 +105,7 @@ export default function IssueDetailModal({
             </select>
           </label>
           <label className="text-sm">
-            {t("board.priority")}
+            {t('board.priority')}
             <select
               className="mt-1 w-full rounded border p-2 dark:bg-gray-900"
               value={issue.priority}
@@ -115,21 +115,21 @@ export default function IssueDetailModal({
             >
               {[0, 1, 2, 3, 4].map((value) => (
                 <option key={value} value={value}>
-                  {t("board.priorityValue", { priority: value })}
+                  {t('board.priorityValue', { priority: value })}
                 </option>
               ))}
             </select>
           </label>
           <label className="text-sm">
-            {t("board.assignee")}
+            {t('board.assignee')}
             <select
               className="mt-1 w-full rounded border p-2 dark:bg-gray-900"
-              value={issue.assignee?.id ?? ""}
+              value={issue.assignee?.id ?? ''}
               onChange={(event) =>
                 void save({ assigneeId: event.target.value || null })
               }
             >
-              <option value="">{t("detail.unassigned")}</option>
+              <option value="">{t('detail.unassigned')}</option>
               {members.map((member) => (
                 <option key={member.id} value={member.id}>
                   {member.displayName || member.name}
@@ -139,9 +139,9 @@ export default function IssueDetailModal({
           </label>
         </div>
         <div>
-          <h3 className="text-sm font-semibold">{t("detail.subIssues")}</h3>
+          <h3 className="text-sm font-semibold">{t('detail.subIssues')}</h3>
           {issue.children.length === 0 ? (
-            <p className="text-sm text-gray-500">{t("detail.none")}</p>
+            <p className="text-sm text-gray-500">{t('detail.none')}</p>
           ) : (
             <ul className="list-inside list-disc text-sm">
               {issue.children.map((id) => {
@@ -166,7 +166,7 @@ export default function IssueDetailModal({
           rel="noopener noreferrer"
           className="text-blue-600 underline"
         >
-          {t("board.openInLinear")}
+          {t('board.openInLinear')}
         </a>
       </div>
     </div>
