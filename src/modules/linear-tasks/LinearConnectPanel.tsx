@@ -65,9 +65,10 @@ export function LinearConnectPanel({
             <div className="mt-0.5 text-sm text-muted-foreground">{statusText}</div>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
-            {!awaitingCallback && connectButton}
+            {/* A healthy connection only needs Disconnect; Reconnect appears when the app changed. */}
+            {!awaitingCallback && (!connected || reconnect) && connectButton}
             {connected && onDisconnect && (
-              <Button size="sm" variant="ghost" onClick={onDisconnect}>
+              <Button size="sm" variant="outline" onClick={onDisconnect}>
                 {settingsT('tasks.disconnect')}
               </Button>
             )}

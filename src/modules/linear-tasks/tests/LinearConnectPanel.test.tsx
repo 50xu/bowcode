@@ -89,12 +89,18 @@ describe('LinearConnectPanel', () => {
     expect(screen.queryByRole('button', { name: 'Connect Linear' })).toBeNull();
   });
 
-  it('keeps reconnect and disconnect actions beside the connected settings status', () => {
+  it('shows only Disconnect for a healthy connection', () => {
     const onDisconnect = vi.fn();
     render(<LinearConnectPanel connected statusText="Connected to Acme as Alice" onDisconnect={onDisconnect} />);
     expect(screen.getByText('Connected to Acme as Alice')).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Reconnect' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Reconnect' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
     expect(onDisconnect).toHaveBeenCalledOnce();
+  });
+
+  it('offers Reconnect beside Disconnect when the connection needs it', () => {
+    render(<LinearConnectPanel connected reconnect statusText="Connected to Acme as Alice" onDisconnect={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Reconnect' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeDefined();
   });
 });
