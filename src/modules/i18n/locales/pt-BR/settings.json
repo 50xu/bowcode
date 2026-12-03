@@ -360,23 +360,26 @@
     "loading": "Carregando..."
   },
   "tasks": {
-    "checking": "Verificando instalação do TaskMaster...",
-    "notInstalled": {
-      "title": "TaskMaster AI CLI não instalado",
-      "description": "O CLI do TaskMaster é necessário para usar recursos de gerenciamento de tarefas. Instale-o para começar:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "Ver no GitHub",
-      "afterInstallation": "Após a instalação:",
-      "steps": {
-        "restart": "Reinicie este aplicativo",
-        "autoAvailable": "Os recursos do TaskMaster ficarão disponíveis automaticamente",
-        "initCommand": "Use task-master init no diretório do seu projeto"
-      }
-    },
     "settings": {
-      "enableLabel": "Ativar integração com TaskMaster",
-      "enableDescription": "Mostrar tarefas, banners e indicadores da barra lateral do TaskMaster em toda a interface"
-    }
+      "enableLabel": "Ativar tarefas",
+      "enableDescription": "Integração com Linear para planejar o trabalho em questões."
+    },
+    "oauthApp": "Linear OAuth",
+    "connect": "Conectar Linear",
+    "redirectUri": "Redirect URI",
+    "clientId": "Client ID",
+    "clientSecret": "Client Secret",
+    "oauthDescription": "Crie um aplicativo OAuth e registre este URI de redirecionamento.",
+    "linearSettings": "Configurações do Linear",
+    "copy": "Copiar",
+    "envProvided": "As credenciais OAuth são fornecidas pelo ambiente do servidor.",
+    "save": "Salvar",
+    "saved": "Aplicativo OAuth salvo",
+    "connection": "Conexão",
+    "connectedAs": "Conectado a {{organization}} como {{user}}",
+    "user": "usuário",
+    "notConnected": "Linear não está conectado",
+    "disconnect": "Desconectar"
   },
   "agents": {
     "authStatus": {
@@ -779,5 +782,8 @@
   "about": {
     "tagline": "Interface de assistente de codificação com IA de código aberto",
     "licensed": "Licenciado sob AGPL-3.0"
+  },
+  "pageDescriptions": {
+    "tasks": "Integração com Linear para planejar o trabalho em questões."
   }
 }

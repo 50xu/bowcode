@@ -43,8 +43,8 @@ vi.mock('@/shared/context/SessionProtectionContext', () => ({
     markSessionTakenOver: () => {},
   }),
 }));
-vi.mock('@/modules/task-master', () => ({
-  useTasksSettings: () => ({ tasksEnabled: false, isTaskMasterInstalled: false }),
+vi.mock('@/modules/linear-tasks', () => ({
+  useTasksSettings: () => ({ tasksEnabled: false, status: { configured: false, connected: false } }),
 }));
 vi.mock('@/modules/command-palette', () => ({ usePaletteOpsRegister: () => {} }));
 vi.mock('@/modules/chat/hooks/useChatProviderState', () => ({

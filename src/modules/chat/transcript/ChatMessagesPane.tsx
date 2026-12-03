@@ -48,7 +48,7 @@ type ChatMessagesPaneProps = {
   providerModelActions: ProviderModelActions;
   providerModelsLoading: boolean;
   tasksEnabled: boolean;
-  isTaskMasterInstalled: boolean | null;
+  isLinearConnected: boolean | null;
   onShowAllTasks?: (() => void) | null;
   setInput: Dispatch<SetStateAction<string>>;
   isLoadingMoreMessages: boolean;
@@ -117,7 +117,7 @@ function ChatMessagesPane({
   providerModelActions,
   providerModelsLoading,
   tasksEnabled,
-  isTaskMasterInstalled,
+  isLinearConnected,
   onShowAllTasks,
   setInput,
   isLoadingMoreMessages,
@@ -243,7 +243,7 @@ function ChatMessagesPane({
           providerModelActions={providerModelActions}
           providerModelsLoading={providerModelsLoading}
           tasksEnabled={tasksEnabled}
-          isTaskMasterInstalled={isTaskMasterInstalled}
+          isLinearConnected={isLinearConnected}
           onShowAllTasks={onShowAllTasks}
           setInput={setInput}
         />

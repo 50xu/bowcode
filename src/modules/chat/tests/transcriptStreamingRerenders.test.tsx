@@ -85,7 +85,7 @@ function paneProps(chatMessages: ChatMessage[]) {
     setProviderModel: noop,
     providerModelsLoading: false,
     tasksEnabled: false,
-    isTaskMasterInstalled: false,
+    isLinearConnected: false,
     onShowAllTasks: null,
     setInput: noop,
     isLoadingMoreMessages: false,

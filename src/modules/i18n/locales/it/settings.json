@@ -324,23 +324,26 @@
     "loading": "Caricamento..."
   },
   "tasks": {
-    "checking": "Verifica installazione TaskMaster...",
-    "notInstalled": {
-      "title": "TaskMaster AI CLI non installato",
-      "description": "TaskMaster CLI è necessario per usare le funzionalità di gestione attività. Installalo per iniziare:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "Vedi su GitHub",
-      "afterInstallation": "Dopo l'installazione:",
-      "steps": {
-        "restart": "Riavvia questa applicazione",
-        "autoAvailable": "Le funzionalità TaskMaster saranno automaticamente disponibili",
-        "initCommand": "Usa task-master init nella directory del tuo progetto"
-      }
-    },
     "settings": {
-      "enableLabel": "Abilita integrazione TaskMaster",
-      "enableDescription": "Mostra attività TaskMaster, banner e indicatori nella barra laterale nell'interfaccia"
-    }
+      "enableLabel": "Abilita attività",
+      "enableDescription": "Integrazione Linear per pianificare il lavoro tramite issue."
+    },
+    "oauthApp": "Linear OAuth",
+    "connect": "Connetti Linear",
+    "redirectUri": "Redirect URI",
+    "clientId": "Client ID",
+    "clientSecret": "Client Secret",
+    "oauthDescription": "Crea un’app OAuth e registra questo URI di reindirizzamento.",
+    "linearSettings": "Impostazioni Linear",
+    "copy": "Copia",
+    "envProvided": "Le credenziali OAuth sono fornite dall’ambiente del server.",
+    "save": "Salva",
+    "saved": "App OAuth salvata",
+    "connection": "Connessione",
+    "connectedAs": "Connesso a {{organization}} come {{user}}",
+    "user": "utente",
+    "notConnected": "Linear non è connesso",
+    "disconnect": "Disconnetti"
   },
   "agents": {
     "authStatus": {
@@ -551,5 +554,8 @@
     "disable": "Disabilita",
     "installAriaLabel": "URL repository git del plugin",
     "runningStatus": "in esecuzione"
+  },
+  "pageDescriptions": {
+    "tasks": "Integrazione Linear per pianificare il lavoro tramite issue."
   }
 }

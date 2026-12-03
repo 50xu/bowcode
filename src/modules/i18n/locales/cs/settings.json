@@ -333,23 +333,26 @@
     "loading": "Načítání..."
   },
   "tasks": {
-    "checking": "Kontrola instalace TaskMaster...",
-    "notInstalled": {
-      "title": "Nástroj TaskMaster AI CLI není nainstalován",
-      "description": "Ke správě úkolů je potřeba nástroj TaskMaster CLI. Začněte jeho instalací:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "Zobrazit na GitHubu",
-      "afterInstallation": "Po instalaci:",
-      "steps": {
-        "restart": "Restartujte tuto aplikaci",
-        "autoAvailable": "Funkce TaskMaster budou automaticky k dispozici",
-        "initCommand": "V adresáři projektu spusťte task-master init"
-      }
-    },
     "settings": {
-      "enableLabel": "Zapnout integraci TaskMaster",
-      "enableDescription": "Zobrazovat v celém rozhraní úkoly TaskMaster, bannery a indikátory v postranním panelu"
-    }
+      "enableLabel": "Povolit úkoly",
+      "enableDescription": "Integrace Linearu pro plánování práce pomocí úkolů."
+    },
+    "oauthApp": "Linear OAuth",
+    "connect": "Připojit Linear",
+    "redirectUri": "Redirect URI",
+    "clientId": "Client ID",
+    "clientSecret": "Client Secret",
+    "oauthDescription": "Vytvořte aplikaci OAuth a zaregistrujte tuto URI přesměrování.",
+    "linearSettings": "Nastavení Linear",
+    "copy": "Kopírovat",
+    "envProvided": "Přihlašovací údaje OAuth poskytuje prostředí serveru.",
+    "save": "Uložit",
+    "saved": "Aplikace OAuth uložena",
+    "connection": "Připojení",
+    "connectedAs": "Připojeno k {{organization}} jako {{user}}",
+    "user": "uživatel",
+    "notConnected": "Linear není připojen",
+    "disconnect": "Odpojit"
   },
   "agents": {
     "authStatus": {
@@ -748,5 +751,8 @@
   "about": {
     "tagline": "Open-source rozhraní pro AI asistenty programování",
     "licensed": "Šířeno pod licencí AGPL-3.0"
+  },
+  "pageDescriptions": {
+    "tasks": "Integrace Linearu pro plánování práce pomocí úkolů."
   }
 }

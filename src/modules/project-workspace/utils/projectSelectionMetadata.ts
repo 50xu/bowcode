@@ -2,7 +2,7 @@ import type { Project } from '@/shared/types';
 
 export type ProjectSelectionMetadata = Pick<
   Project,
-  'projectId' | 'displayName' | 'fullPath' | 'path' | 'isStarred' | 'taskmaster'
+  'projectId' | 'displayName' | 'fullPath' | 'path' | 'isStarred' | 'linear'
 >;
 
 const valuesMatch = (left: unknown, right: unknown): boolean => (
@@ -24,14 +24,14 @@ export function mergeProjectSelectionMetadata(
 
   const nextPath = incoming.path ?? current.path;
   const nextIsStarred = incoming.isStarred ?? current.isStarred;
-  const nextTaskmaster = incoming.taskmaster ?? current.taskmaster;
+  const nextLinear = incoming.linear ?? current.linear;
 
   if (
     current.displayName === incoming.displayName
     && current.fullPath === incoming.fullPath
     && current.path === nextPath
     && current.isStarred === nextIsStarred
-    && valuesMatch(current.taskmaster, nextTaskmaster)
+    && valuesMatch(current.linear, nextLinear)
   ) {
     return current;
   }
@@ -42,6 +42,6 @@ export function mergeProjectSelectionMetadata(
     fullPath: incoming.fullPath,
     path: nextPath,
     isStarred: nextIsStarred,
-    taskmaster: nextTaskmaster,
+    linear: nextLinear,
   };
 }

@@ -329,23 +329,26 @@
     "loading": "Chargement..."
   },
   "tasks": {
-    "checking": "Vérification de l'installation TaskMaster...",
-    "notInstalled": {
-      "title": "CLI TaskMaster AI non installé",
-      "description": "Le CLI TaskMaster est requis pour utiliser les fonctionnalités de gestion des tâches. Installez-le pour commencer :",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "Voir sur GitHub",
-      "afterInstallation": "Après l'installation :",
-      "steps": {
-        "restart": "Redémarrez cette application",
-        "autoAvailable": "Les fonctionnalités TaskMaster deviendront automatiquement disponibles",
-        "initCommand": "Utilisez task-master init dans votre répertoire de projet"
-      }
-    },
     "settings": {
-      "enableLabel": "Activer l'intégration TaskMaster",
-      "enableDescription": "Afficher les tâches TaskMaster, les bannières et les indicateurs dans la barre latérale"
-    }
+      "enableLabel": "Activer les tâches",
+      "enableDescription": "Intégration Linear pour planifier le travail avec des tickets."
+    },
+    "oauthApp": "Linear OAuth",
+    "connect": "Connecter Linear",
+    "redirectUri": "Redirect URI",
+    "clientId": "Client ID",
+    "clientSecret": "Client Secret",
+    "oauthDescription": "Créez une application OAuth et enregistrez cette URI de redirection.",
+    "linearSettings": "Paramètres Linear",
+    "copy": "Copier",
+    "envProvided": "Les identifiants OAuth sont fournis par le serveur.",
+    "save": "Enregistrer",
+    "saved": "Application OAuth enregistrée",
+    "connection": "Connexion",
+    "connectedAs": "Connecté à {{organization}} en tant que {{user}}",
+    "user": "utilisateur",
+    "notConnected": "Linear n’est pas connecté",
+    "disconnect": "Déconnecter"
   },
   "agents": {
     "authStatus": {
@@ -560,5 +563,8 @@
     "disable": "Désactiver",
     "installAriaLabel": "URL du dépôt git du plugin",
     "runningStatus": "en cours"
+  },
+  "pageDescriptions": {
+    "tasks": "Intégration Linear pour planifier le travail avec des tickets."
   }
 }

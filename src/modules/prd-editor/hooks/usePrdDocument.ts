@@ -135,7 +135,7 @@ export function usePrdDocument({
         return;
       }
 
-      if (!file?.projectId || !file?.path) {
+      if (!file?.projectId || !file?.name) {
         if (!isMounted) {
           return;
         }
@@ -150,7 +150,7 @@ export function usePrdDocument({
         setLoading(true);
 
         // readFile uses the DB projectId to resolve the project's path server-side.
-        const response = await api.readFile(file.projectId, file.path);
+        const response = await api.linear.prdFile(file.projectId, file.name);
         if (!response.ok) {
           throw new Error(`Failed to load file: ${response.status} ${response.statusText}`);
         }

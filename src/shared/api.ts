@@ -101,6 +101,14 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** Formats an API error for inline display, retaining its machine-readable code when present. */
+export function formatApiError(error: unknown): string {
+  if (error instanceof ApiRequestError && error.code) {
+    return `${error.message} (${error.code})`;
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
 /**
  * Reads a `{ success, error, details }` envelope response, throwing an
  * ApiRequestError carrying the server's machine-readable error code when one
@@ -122,7 +130,9 @@ export async function readApiJson<T>(response: Response): Promise<T> {
     const payload = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
     const message = (typeof raw === 'string' ? raw : payload.message) || data.details || `Request failed (${response.status})`;
     throw new ApiRequestError(typeof message === 'string' ? message : `Request failed (${response.status})`, {
-      code: typeof payload.code === 'string' ? payload.code : undefined,
+      code: typeof payload.code === 'string'
+        ? payload.code
+        : typeof data.code === 'string' ? data.code : undefined,
       details: payload.details ?? data.details,
       status: response.status,
     });
@@ -250,8 +260,6 @@ export const api = {
       `/api/projects/${encodeURIComponent(projectId)}/sessions${query({ limit, offset })}`,
       options,
     ),
-  projectTaskmaster: (projectId: string) =>
-    get(`/api/projects/${encodeURIComponent(projectId)}/taskmaster`),
   renameProject: (projectId: string, displayName: string) =>
     put(`/api/projects/${projectId}/rename`, { displayName }),
   restoreProject: (projectId: string) =>
@@ -569,21 +577,27 @@ export const api = {
       get(`/api/assets/images/${encodeURIComponent(filename)}`, options),
   },
 
-  // TaskMaster endpoints — all addressed by DB projectId post-migration.
-  taskmaster: {
-    // Update a task
-    updateTask: (projectId: string, taskId: string | number, updates: unknown) =>
-      put(`/api/taskmaster/update-task/${projectId}/${taskId}`, updates),
-
-    tasks: (projectId: string) => get(`/api/taskmaster/tasks/${encodeURIComponent(projectId)}`),
-    mcpStatus: () => get('/api/taskmaster/mcp-status'),
-    installationStatus: () => get('/api/taskmaster/installation-status'),
-
-    prdFiles: (projectId: string) => get(`/api/taskmaster/prd/${encodeURIComponent(projectId)}`),
-    prdFile: (projectId: string, fileName: string) =>
-      get(`/api/taskmaster/prd/${encodeURIComponent(projectId)}/${encodeURIComponent(fileName)}`),
-    savePrd: (projectId: string, { fileName, content }: { fileName: string; content: string }) =>
-      post(`/api/taskmaster/prd/${encodeURIComponent(projectId)}`, { fileName, content }),
+  // Linear OAuth, project links, issues and PRDs.
+  linear: {
+    config: () => get('/api/linear/config'),
+    saveConfig: (clientId: string, clientSecret: string) => put('/api/linear/config', { clientId, clientSecret }),
+    status: () => get('/api/linear/status'),
+    start: () => post('/api/linear/oauth/start'),
+    disconnect: () => post('/api/linear/disconnect'),
+    teams: () => get('/api/linear/teams'),
+    projects: (teamId: string) => get(`/api/linear/teams/${encodeURIComponent(teamId)}/projects`),
+    states: (teamId: string) => get(`/api/linear/teams/${encodeURIComponent(teamId)}/states`),
+    members: (teamId: string) => get(`/api/linear/teams/${encodeURIComponent(teamId)}/members`),
+    link: (projectId: string) => get(`/api/linear/projects/${encodeURIComponent(projectId)}/link`),
+    saveLink: (projectId: string, teamId: string, linearProjectId?: string) => put(`/api/linear/projects/${encodeURIComponent(projectId)}/link`, { teamId, linearProjectId }),
+    deleteLink: (projectId: string) => del(`/api/linear/projects/${encodeURIComponent(projectId)}/link`),
+    issues: (projectId: string) => get(`/api/linear/projects/${encodeURIComponent(projectId)}/issues`),
+    createIssue: (projectId: string, input: unknown) => post(`/api/linear/projects/${encodeURIComponent(projectId)}/issues`, input),
+    updateIssue: (projectId: string, issueId: string, input: unknown) => patch(`/api/linear/projects/${encodeURIComponent(projectId)}/issues/${encodeURIComponent(issueId)}`, input),
+    prdFiles: (projectId: string) => get(`/api/linear/projects/${encodeURIComponent(projectId)}/prd`),
+    prdFile: (projectId: string, fileName: string) => get(`/api/linear/projects/${encodeURIComponent(projectId)}/prd/${encodeURIComponent(fileName)}`),
+    savePrd: (projectId: string, input: { fileName: string; content: string }) => post(`/api/linear/projects/${encodeURIComponent(projectId)}/prd`, input),
+    importIssues: (projectId: string, fileName: string) => post(`/api/linear/projects/${encodeURIComponent(projectId)}/prd/${encodeURIComponent(fileName)}/import-issues`),
   },
 
   // User endpoints

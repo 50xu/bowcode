@@ -72,7 +72,7 @@ export function usePrdSave({
       setSaving(true);
 
       try {
-        const response = await api.taskmaster.savePrd(projectId, {
+        const response = await api.linear.savePrd(projectId, {
           fileName: finalFileName,
           content,
         });

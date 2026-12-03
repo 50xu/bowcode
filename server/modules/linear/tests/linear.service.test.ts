@@ -1,0 +1,228 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createLinearOauthService } from "../linear-oauth.service.js";
+import { createLinearIssuesService } from "../linear-issues.service.js";
+import { createLinearPrdService } from "../linear-prd.service.js";
+
+function oauth(fetchImpl: typeof fetch, now = () => Date.now()) {
+  const values = new Map<string, string>();
+  let raw: string | null = null;
+  const service = createLinearOauthService({
+    fetch: fetchImpl,
+    now,
+    config: {
+      get: (key) => values.get(key) ?? null,
+      set: (key, value) => {
+        values.set(key, value);
+      },
+    },
+    tokens: {
+      getActiveCredential: () => raw,
+      replaceCredential: (_userId, _type, _name, value) => {
+        raw = value;
+      },
+      deleteCredentialsByType: () => {
+        raw = null;
+      },
+    },
+  });
+  service.setConfig("client", "secret");
+  return { service, token: () => raw };
+}
+
+test("OAuth state is single use and expires", () => {
+  const now = () => 1000;
+  const { service } = oauth(fetch, now);
+  const url = new URL(service.start(1, "http://localhost:3000").authorizeUrl);
+  const state = url.searchParams.get("state")!;
+  assert.equal(service.consumeState(state).userId, 1);
+  assert.throws(() => service.consumeState(state));
+  assert.throws(() => service.consumeState("unknown"));
+  const second = new URL(
+    service.start(1, "http://localhost:3000").authorizeUrl,
+  ).searchParams.get("state")!;
+  // Independent service instances share the state map.
+  const expired = oauth(fetch, () => 700_000);
+  assert.throws(() => expired.service.consumeState(second));
+});
+
+test("exchanges a code and refreshes an expiring token", async () => {
+  let calls = 0;
+  const mocked = (async (url: string) => {
+    if (url.endsWith("/oauth/token")) {
+      calls += 1;
+      return Response.json(
+        calls === 1
+          ? {
+              access_token: "first",
+              refresh_token: "refresh",
+              expires_in: 200,
+              scope: "read,write",
+            }
+          : {
+              access_token: "second",
+              refresh_token: "refresh2",
+              expires_in: 3600,
+              scope: "read,write",
+            },
+      );
+    }
+    return Response.json({
+      data: { viewer: { name: "Alice" }, organization: { name: "Acme" } },
+    });
+  }) as typeof fetch;
+  const { service, token } = oauth(mocked);
+  const state = new URL(
+    service.start(2, "https://bowcode.example").authorizeUrl,
+  ).searchParams.get("state")!;
+  await service.finishCallback("code", service.consumeState(state));
+  assert.equal(service.status(2).organizationName, "Acme");
+  assert.equal(await service.accessToken(2), "second");
+  assert.equal(JSON.parse(token()!).refreshToken, "refresh2");
+});
+
+test("concurrent requests share one refresh of an expiring token", async () => {
+  let refreshCalls = 0;
+  const mocked = (async (url: string, init?: RequestInit) => {
+    if (url.endsWith("/oauth/token")) {
+      const grant = new URLSearchParams(String(init?.body)).get("grant_type");
+      if (grant === "authorization_code") {
+        return Response.json({ access_token: "first", refresh_token: "refresh", expires_in: 60 });
+      }
+      refreshCalls += 1;
+      // Linear rotates refresh tokens: a second use of the same token fails.
+      if (refreshCalls > 1) return new Response("invalid_grant", { status: 400 });
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return Response.json({ access_token: "second", refresh_token: "refresh2", expires_in: 3600 });
+    }
+    return Response.json({ data: { viewer: { name: "Bob" }, organization: { name: "Acme" } } });
+  }) as typeof fetch;
+  const { service } = oauth(mocked);
+  const state = new URL(service.start(3, "https://bowcode.example").authorizeUrl).searchParams.get("state")!;
+  await service.finishCallback("code", service.consumeState(state));
+  const tokens = await Promise.all([service.accessToken(3), service.accessToken(3)]);
+  assert.deepEqual(tokens, ["second", "second"]);
+  assert.equal(refreshCalls, 1);
+  assert.equal(service.status(3).connected, true);
+});
+
+test("paginates issues and maps nested data", async () => {
+  let page = 0;
+  const query = (async () => {
+    page += 1;
+    return {
+      issues: {
+        nodes: [
+          {
+            id: String(page),
+            identifier: `ENG-${page}`,
+            title: "Issue",
+            state: { id: "state", type: "started" },
+            labels: { nodes: [{ id: "label", name: "Bug", color: "#f00" }] },
+            children: { nodes: [{ id: "child" }] },
+            updatedAt: new Date().toISOString(),
+          },
+        ],
+        pageInfo: {
+          hasNextPage: page === 1,
+          endCursor: page === 1 ? "cursor" : null,
+        },
+      },
+    };
+  }) as never;
+  const service = createLinearIssuesService({
+    query,
+    links: {
+      get: () => ({
+        projectId: "p",
+        teamId: "t",
+        teamKey: "ENG",
+        teamName: "Engineering",
+        linearProjectId: null,
+        linearProjectName: null,
+        updatedAt: "",
+      }),
+      upsert: (input) => ({ ...input, updatedAt: "" }),
+      delete: () => {},
+    },
+    projectExists: () => true,
+  });
+  const result = await service.issues(1, "p");
+  assert.equal(result.length, 2);
+  assert.deepEqual(result[0].children, ["child"]);
+  assert.deepEqual(result[0].labels, [
+    { id: "label", name: "Bug", color: "#f00" },
+  ]);
+});
+
+test("resolves and upserts a project link", async () => {
+  let saved: unknown;
+  const query = (async (_userId: number, document: string) =>
+    document.includes("teams {")
+      ? { teams: { nodes: [{ id: "t", key: "ENG", name: "Engineering" }] } }
+      : {
+          team: {
+            projects: {
+              nodes: [{ id: "lp", name: "Roadmap", state: "planned" }],
+            },
+          },
+        }) as never;
+  const service = createLinearIssuesService({
+    query,
+    links: {
+      get: () => null,
+      upsert: (input) => {
+        saved = input;
+        return { ...input, updatedAt: "" };
+      },
+      delete: () => {},
+    },
+    projectExists: () => true,
+  });
+  const link = await service.putLink(1, "p", "t", "lp");
+  assert.equal(link.linearProjectName, "Roadmap");
+  assert.ok(saved);
+});
+
+test("PRD rejects traversal, reads legacy, and imports parents before children", async () => {
+  const reads: string[] = [];
+  const made: Array<Record<string, unknown>> = [];
+  const fs = {
+    readFile: async (file: string) => {
+      reads.push(file);
+      if (file.endsWith("prd.md")) {
+        if (file.includes(".bowcode")) {
+          const missing = new Error("missing") as NodeJS.ErrnoException;
+          missing.code = "ENOENT";
+          throw missing;
+        }
+        return "# Legacy";
+      }
+      return JSON.stringify({
+        issues: [{ title: "Parent", children: [{ title: "Child" }] }],
+      });
+    },
+    writeFile: async () => {},
+    mkdir: async () => {},
+    readdir: async () => [],
+    stat: async () => ({ isFile: () => true, size: 1, mtime: new Date() }),
+  } as never;
+  const service = createLinearPrdService({
+    fs,
+    projectPath: () => "/project",
+    createIssue: async (_userId, _projectId, input) => {
+      made.push(input);
+      return {
+        id: `id-${made.length}`,
+        identifier: `ENG-${made.length}`,
+        title: String(input.title),
+        url: "https://linear.app",
+      };
+    },
+  });
+  assert.equal((await service.read("p", "prd.md")).legacy, true);
+  await assert.rejects(service.read("p", "../secret.md"));
+  const result = await service.importIssues(1, "p", "prd.md");
+  assert.equal(result.created.length, 2);
+  assert.equal(made[1].parentId, "id-1");
+});

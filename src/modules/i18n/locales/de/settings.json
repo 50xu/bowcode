@@ -324,23 +324,26 @@
     "loading": "Lädt..."
   },
   "tasks": {
-    "checking": "TaskMaster-Installation wird überprüft...",
-    "notInstalled": {
-      "title": "TaskMaster AI CLI nicht installiert",
-      "description": "TaskMaster CLI ist erforderlich, um Aufgabenverwaltungsfunktionen zu nutzen. Installiere es, um loszulegen:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "Auf GitHub anzeigen",
-      "afterInstallation": "Nach der Installation:",
-      "steps": {
-        "restart": "Diese Anwendung neu starten",
-        "autoAvailable": "TaskMaster-Funktionen werden automatisch verfügbar",
-        "initCommand": "task-master init in deinem Projektverzeichnis verwenden"
-      }
-    },
     "settings": {
-      "enableLabel": "TaskMaster-Integration aktivieren",
-      "enableDescription": "TaskMaster-Aufgaben, Banner und Seitenleisten-Indikatoren in der gesamten Oberfläche anzeigen"
-    }
+      "enableLabel": "Aufgaben aktivieren",
+      "enableDescription": "Linear-Integration zur Arbeitsplanung mit Vorgängen."
+    },
+    "oauthApp": "Linear OAuth",
+    "connect": "Linear verbinden",
+    "redirectUri": "Redirect URI",
+    "clientId": "Client ID",
+    "clientSecret": "Client Secret",
+    "oauthDescription": "Erstellen Sie eine OAuth-App und registrieren Sie diese Weiterleitungs-URI.",
+    "linearSettings": "Linear-Einstellungen",
+    "copy": "Kopieren",
+    "envProvided": "OAuth-Zugangsdaten werden durch die Serverumgebung bereitgestellt.",
+    "save": "Speichern",
+    "saved": "OAuth-App gespeichert",
+    "connection": "Verbindung",
+    "connectedAs": "Verbunden mit {{organization}} als {{user}}",
+    "user": "Benutzer",
+    "notConnected": "Linear ist nicht verbunden",
+    "disconnect": "Trennen"
   },
   "agents": {
     "authStatus": {
@@ -552,5 +555,8 @@
     "disable": "Deaktivieren",
     "installAriaLabel": "Git-Repository-URL des Plugins",
     "runningStatus": "läuft"
+  },
+  "pageDescriptions": {
+    "tasks": "Linear-Integration zur Arbeitsplanung mit Vorgängen."
   }
 }

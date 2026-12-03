@@ -360,23 +360,26 @@
     "loading": "Memuat..."
   },
   "tasks": {
-    "checking": "Memeriksa instalasi TaskMaster...",
-    "notInstalled": {
-      "title": "TaskMaster AI CLI Belum Terpasang",
-      "description": "TaskMaster CLI diperlukan untuk menggunakan fitur manajemen tugas. Instal untuk memulai:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "Lihat di GitHub",
-      "afterInstallation": "Setelah instalasi:",
-      "steps": {
-        "restart": "Mulai ulang aplikasi ini",
-        "autoAvailable": "Fitur TaskMaster akan otomatis tersedia",
-        "initCommand": "Gunakan task-master init di direktori proyek"
-      }
-    },
     "settings": {
-      "enableLabel": "Aktifkan Integrasi TaskMaster",
-      "enableDescription": "Tampilkan tugas, banner, dan indikator sidebar TaskMaster di seluruh antarmuka"
-    }
+      "enableLabel": "Aktifkan tugas",
+      "enableDescription": "Integrasi Linear untuk merencanakan pekerjaan sebagai isu."
+    },
+    "oauthApp": "Linear OAuth",
+    "connect": "Hubungkan Linear",
+    "redirectUri": "Redirect URI",
+    "clientId": "Client ID",
+    "clientSecret": "Client Secret",
+    "oauthDescription": "Buat aplikasi OAuth dan daftarkan URI pengalihan ini.",
+    "linearSettings": "Pengaturan Linear",
+    "copy": "Salin",
+    "envProvided": "Kredensial OAuth disediakan oleh lingkungan server.",
+    "save": "Simpan",
+    "saved": "Aplikasi OAuth disimpan",
+    "connection": "Koneksi",
+    "connectedAs": "Terhubung ke {{organization}} sebagai {{user}}",
+    "user": "pengguna",
+    "notConnected": "Linear belum terhubung",
+    "disconnect": "Putuskan"
   },
   "agents": {
     "authStatus": {
@@ -763,5 +766,8 @@
   "about": {
     "tagline": "Antarmuka asisten coding AI open source",
     "licensed": "Dilisensikan di bawah AGPL-3.0"
+  },
+  "pageDescriptions": {
+    "tasks": "Integrasi Linear untuk merencanakan pekerjaan sebagai isu."
   }
 }

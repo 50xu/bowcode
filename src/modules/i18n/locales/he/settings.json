@@ -361,23 +361,26 @@
     "loading": "טוען…"
   },
   "tasks": {
-    "checking": "בודק את התקנת TaskMaster…",
-    "notInstalled": {
-      "title": "TaskMaster AI CLI לא מותקן",
-      "description": "צריך את TaskMaster CLI כדי להשתמש בניהול משימות. כדי להתחיל, יש להתקין אותו:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "צפייה ב-GitHub",
-      "afterInstallation": "אחרי ההתקנה:",
-      "steps": {
-        "restart": "הפעלה מחדש של האפליקציה",
-        "autoAvailable": "יכולות TaskMaster יהיו זמינות אוטומטית",
-        "initCommand": "הרצת task-master init בתיקיית הפרויקט"
-      }
-    },
     "settings": {
-      "enableLabel": "הפעלת השילוב עם TaskMaster",
-      "enableDescription": "הצגת משימות, באנרים וסימונים בסרגל הצד של TaskMaster בכל הממשק"
-    }
+      "enableLabel": "הפעלת משימות",
+      "enableDescription": "שילוב Linear לתכנון עבודה באמצעות סוגיות."
+    },
+    "oauthApp": "Linear OAuth",
+    "connect": "התחברות ל-Linear",
+    "redirectUri": "Redirect URI",
+    "clientId": "Client ID",
+    "clientSecret": "Client Secret",
+    "oauthDescription": "צרו יישום OAuth ורשמו את כתובת ההפניה הזו.",
+    "linearSettings": "הגדרות Linear",
+    "copy": "העתקה",
+    "envProvided": "פרטי OAuth מסופקים על ידי סביבת השרת.",
+    "save": "שמירה",
+    "saved": "יישום OAuth נשמר",
+    "connection": "חיבור",
+    "connectedAs": "מחובר אל {{organization}} בתור {{user}}",
+    "user": "משתמש",
+    "notConnected": "Linear אינו מחובר",
+    "disconnect": "ניתוק"
   },
   "agents": {
     "authStatus": {
@@ -765,5 +768,8 @@
   "about": {
     "tagline": "ממשק קוד פתוח לעוזר תכנות מבוסס AI",
     "licensed": "ברישיון AGPL-3.0"
+  },
+  "pageDescriptions": {
+    "tasks": "שילוב Linear לתכנון עבודה באמצעות סוגיות."
   }
 }

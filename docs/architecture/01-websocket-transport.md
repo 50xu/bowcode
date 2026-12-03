@@ -33,8 +33,7 @@ does.
    running, the connection is authenticated. No handler re-checks a token, and no frame
    carries credentials.
 3. **`kind` goes down, `type` goes up.** Every server-to-client chat frame is discriminated
-   by `kind`; every client-to-server message is discriminated by `type`. Task Master's
-   broadcasts are the single exception — they travel down the same socket keyed by `type`.
+   by `kind`; every client-to-server message is discriminated by `type`.
 4. **The client is trusted for the session id and the prompt. Nothing else.** Provider,
    working directory and the provider-native resume id come from the `sessions` row.
    Attachment paths are re-validated against the upload store before any runtime sees them.
@@ -70,7 +69,6 @@ every open `/ws` socket in the process. A run's writer holds only the sockets wa
 | `server/modules/websocket/services/session-upsert-broadcast.service.ts` | The only builder of `session_upserted`, and the batched broadcast helper |
 | `server/modules/projects/services/projects-with-sessions-fetch.service.ts` | `broadcastProgress` — the `loading_progress` frames |
 | `server/modules/scheduled-messages/services/scheduled-messages.service.ts` | `announceScheduledMessagesChanged` — the `scheduled_messages_changed` frames |
-| `server/modules/taskmaster/taskmaster.routes.ts` | `broadcastTaskMasterUpdate` — the `type`-keyed exception |
 | `server/modules/websocket/services/shell-websocket.service.ts` | The `/shell` protocol, the PTY registry, output buffering and reattachment |
 | `server/modules/websocket/services/plugin-websocket-proxy.service.ts` | `/plugin-ws/:name` passthrough to a plugin's own websocket |
 | `server/shared/types.ts` | `MessageKind`, `GatewayEventKind`, `ServerEventKind`, `NormalizedMessage.seq` |
@@ -153,7 +151,7 @@ Put frames in state instead and two frames arriving in the same tick collapse in
 render carrying only the later one. A listener that throws is caught individually
 (`:63-67`) so it cannot take the others down with it.
 
-There are exactly three `useWebSocket()` call sites, and two of them immediately hand
+There are two `useWebSocket()` call sites, and both immediately hand
 `subscribe` to the hooks that do the real work:
 
 | Call site | Handler | Frames it acts on | State it owns |
@@ -161,12 +159,10 @@ There are exactly three `useWebSocket()` call sites, and two of them immediately
 | `ChatInterface.tsx:72` | `useChatRealtimeHandlers` | every provider `kind`, `chat_subscribed`, `history_truncated`, `protocol_error`, `websocket_reconnected` | session store, processing state, pending permissions, token budget |
 | `ChatInterface.tsx` | `useScheduledMessages` | `scheduled_messages_changed` for the open session, `websocket_reconnected` | the composer's scheduled-message banner |
 | `ProjectWorkspaceRoute.tsx:32` | `useProjectsState` | `session_upserted`, `loading_progress`, `websocket_reconnected`, plus a sessionId-keyed "attention" marker for background sessions | project list, sidebar rows, session aliasing, selection |
-| `TaskMasterContext.tsx:102` | itself | `taskmaster-project-updated`, `taskmaster-tasks-updated` (`type`-keyed) | task board data |
 
 Ownership is deliberately disjoint: the chat handler returns early on `session_upserted`,
 `loading_progress` and `scheduled_messages_changed` (`useChatRealtimeHandlers.ts:175-178`),
-and returns immediately on any frame with no `kind` at all (`:96-98`), which is how the Task
-Master frames pass it by.
+and returns immediately on any frame with no `kind` at all (`:96-98`).
 
 ## The chat protocol going up
 
@@ -260,9 +256,7 @@ in `server/shared/types.ts`.**
 `chat_subscribed`, `session_upserted`, `loading_progress`, `protocol_error`,
 `scheduled_messages_changed`.
 
-`ServerEventKind` (`:217`) is their union, and its doc comment claims every server-to-client
-frame carries a `kind` from it. That is true of everything the *chat gateway* sends and not
-quite true of the socket as a whole — see the Task Master exception below.
+`ServerEventKind` (`:217`) is their union. Every server-to-client chat frame carries a `kind` from it.
 
 Two kinds in those unions never appear where you would look for them:
 
@@ -287,21 +281,6 @@ Two kinds in those unions never appear where you would look for them:
 | `session_upserted` | `session-upsert-broadcast.service.ts:81-105` | `useProjectsState` — sidebar rows and alias folding |
 | `loading_progress` | `projects-with-sessions-fetch.service.ts:164-175` | `useProjectsState` — project scan progress (`:720-736`) |
 | `scheduled_messages_changed` | `scheduled-messages.service.ts` (`announceScheduledMessagesChanged`), on schedule, cancel, claim and failure | `useScheduledMessages` — reads the open session's scheduled list again |
-
-### The one exception
-
-Task Master broadcasts are `type`-keyed, not `kind`-keyed
-(`taskmaster.routes.ts:39-50`): `taskmaster-project-updated` and `taskmaster-tasks-updated`,
-consumed by `TaskMasterContext` (`:315`, `:328`). They ride the same `/ws` socket, and the
-chat handler ignores them only because it bails on frames with no `kind`.
-
-They are broadcast over `connectedClients` rather than the raw `wss.clients` set, and the
-comment above them explains why that distinction is not cosmetic:
-
-> Broadcasting over the raw `wss.clients` set instead delivered them to `/shell` and
-> `/plugin-ws` sockets as well — and, on `/plugin-ws`, handed to third-party plugin
-> frontends that have no business seeing them.
-> — `taskmaster.routes.ts:32-37`
 
 ## The happy path
 
@@ -515,7 +494,6 @@ flowchart TD
     SET["connectedClients"]
     SET --> E1["loading_progress"]
     SET --> E2["session_upserted"]
-    SET --> E3["taskmaster frames"]
     SET --> E5["scheduled_messages_changed"]
   end
   subgraph PerRun["Per-run, this run's audience only"]
@@ -592,7 +570,6 @@ interpretation.
 
 | The odd thing | Why |
 | --- | --- |
-| `kind` down, `type` up — and Task Master both ways | Task Master's broadcasts predate the unified envelope and were never migrated. A handler keying off the wrong field silently sees nothing at all |
 | `error` does not end a run | Providers emit it for mid-run stderr. Treating it as terminal clears the spinner while frames keep arriving |
 | `session_created` is in `MessageKind` but no client can receive it | Runtimes still emit it; the writer turns it into the provider-id mapping and returns. If you are looking for the frontend handler, there isn't one |
 | `attachConnection` adds instead of replacing | It used to replace, so opening a session in a second tab froze the first one mid-answer (`48c8f647`) |

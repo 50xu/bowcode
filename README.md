@@ -70,6 +70,12 @@ Two agents never edit one session at once. Bowcode takes over from the terminal 
 
 You need at least one of them installed and signed in on the machine.
 
+## Linear Tasks setup
+
+Enable **Tasks** in Settings → Tasks. Create an OAuth app at [Linear settings](https://linear.app/settings/api/applications) with read and write scopes, and register the redirect URI shown in Bowcode. Enter the app's Client ID and Client Secret in Settings, or set `LINEAR_CLIENT_ID` and `LINEAR_CLIENT_SECRET` on the server. If Bowcode is behind a reverse proxy, set `LINEAR_REDIRECT_ORIGIN` to its public origin when the displayed URI does not match the public address. Connect your Linear account, then choose a Linear team and optional Linear project for each Bowcode project.
+
+The PRD editor saves new documents to `.bowcode/prd/`. To generate issues, copy the prompt from **Generate tasks**, let your agent write the companion `.issues.json` file, then import it into Linear.
+
 ## 🚀 Features
 
 <table>

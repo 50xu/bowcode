@@ -7,7 +7,7 @@ import { GitPanel } from '@/modules/git-panel';
 import { PluginTabContent } from '@/modules/plugins';
 import { BrowserUsePanel, useBrowserUseEnabled } from '@/modules/browser-use';
 import { usePaletteOpsRegister } from '@/modules/command-palette';
-import { TaskMasterPanel, useTaskMasterProjectSync, useTasksSettings } from '@/modules/task-master';
+import { TaskBoard, useLinearProjectSync, useTasksSettings } from '@/modules/linear-tasks';
 import type { AppTab, DirectoryRevealRequest, Project, ProjectSession, SessionEstablishedContext, SessionNavigationOptions, SettingsMainTab } from '@/shared/types';
 import { useUiPreferences } from '@/shared/context/UiPreferencesContext';
 import { useFileOpenResolver } from '@/modules/project-workspace/hooks/useFileOpenResolver';
@@ -63,16 +63,16 @@ function WorkspaceMain({
   const preferences = useUiPreferences();
   const { showRawParameters, showThinking, sendByCtrlEnter } = preferences;
 
-  const { tasksEnabled, isTaskMasterInstalled } = useTasksSettings();
+  const { tasksEnabled, status } = useTasksSettings();
   const browserUseEnabled = useBrowserUseEnabled();
 
-  useTaskMasterProjectSync(selectedProject);
+  useLinearProjectSync(selectedProject);
   useEffect(() => { prefetchEditorSidebar(); }, []);
   // The folder an in-chat `path/` reference asked to reveal. Held as an object
   // so that re-clicking the same folder is a new request the tree acts on.
   const [revealDirectory, setRevealDirectory] = useState<DirectoryRevealRequest | null>(null);
 
-  const shouldShowTasksTab = Boolean(tasksEnabled && isTaskMasterInstalled);
+  const shouldShowTasksTab = Boolean(tasksEnabled);
   const shouldShowBrowserTab = browserUseEnabled;
 
   const {
@@ -184,7 +184,7 @@ function WorkspaceMain({
       );
     }
     if (tab === 'tasks') {
-      return shouldShowTasksTab ? <TaskMasterPanel isVisible /> : null;
+      return shouldShowTasksTab ? <TaskBoard isVisible /> : null;
     }
     if (tab === 'browser') {
       return shouldShowBrowserTab ? (

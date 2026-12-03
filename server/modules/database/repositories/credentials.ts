@@ -80,6 +80,20 @@ export const credentialsDb = {
     return row?.credential_value ?? null;
   },
 
+  /** Replaces the active credential of a type for one user. */
+  replaceCredential(userId: number, credentialType: string, credentialName: string, value: string): void {
+    const db = getConnection();
+    db.transaction(() => {
+      db.prepare('DELETE FROM user_credentials WHERE user_id = ? AND credential_type = ?').run(userId, credentialType);
+      db.prepare('INSERT INTO user_credentials (user_id, credential_name, credential_type, credential_value) VALUES (?, ?, ?, ?)').run(userId, credentialName, credentialType, value);
+    })();
+  },
+
+  /** Removes all credentials of a type for one user. */
+  deleteCredentialsByType(userId: number, credentialType: string): void {
+    getConnection().prepare('DELETE FROM user_credentials WHERE user_id = ? AND credential_type = ?').run(userId, credentialType);
+  },
+
   /** Permanently removes a credential. Returns true if a row was deleted. */
   deleteCredential(userId: number, credentialId: number): boolean {
     const db = getConnection();

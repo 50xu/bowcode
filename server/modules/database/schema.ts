@@ -97,6 +97,18 @@ CREATE TABLE IF NOT EXISTS projects (
 );
 `;
 
+export const PROJECT_LINEAR_LINKS_TABLE_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS project_linear_links (
+    project_id TEXT PRIMARY KEY REFERENCES projects(project_id) ON DELETE CASCADE,
+    team_id TEXT NOT NULL,
+    team_key TEXT NOT NULL,
+    team_name TEXT NOT NULL,
+    linear_project_id TEXT,
+    linear_project_name TEXT,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+`;
+
 export const SCHEDULED_MESSAGES_TABLE_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS scheduled_messages (
     id TEXT PRIMARY KEY,

@@ -8,7 +8,7 @@ import type {
   ProviderModelActions,
   ProviderModelsDefinition,
 } from "@/shared/types";
-import { NextTaskBanner } from "@/modules/task-master";
+import { NextTaskBanner } from "@/modules/linear-tasks";
 import {
   Dialog,
   DialogTrigger,
@@ -59,7 +59,7 @@ type ProviderSelectionEmptyStateProps = {
   providerModelActions: ProviderModelActions;
   providerModelsLoading: boolean;
   tasksEnabled: boolean;
-  isTaskMasterInstalled: boolean | null;
+  isLinearConnected: boolean | null;
   onShowAllTasks?: (() => void) | null;
   setInput: React.Dispatch<React.SetStateAction<string>>;
 };
@@ -95,7 +95,7 @@ export default function ProviderSelectionEmptyState({
   providerModelActions,
   providerModelsLoading,
   tasksEnabled,
-  isTaskMasterInstalled,
+  isLinearConnected,
   onShowAllTasks,
   setInput,
 }: ProviderSelectionEmptyStateProps) {
@@ -145,9 +145,6 @@ export default function ProviderSelectionEmptyState({
     [providerModelCatalog],
   );
 
-  const nextTaskPrompt = t("tasks.nextTaskPrompt", {
-    defaultValue: "Start the next task",
-  });
 
   const currentModel = providerModels[provider];
 
@@ -341,10 +338,10 @@ export default function ProviderSelectionEmptyState({
             />
           </p>
 
-          {provider && tasksEnabled && isTaskMasterInstalled && (
+          {provider && tasksEnabled && isLinearConnected && (
             <div className="mt-5">
               <NextTaskBanner
-                onStartTask={() => setInput(nextTaskPrompt)}
+                onStartTask={(prompt) => setInput(prompt ?? "Start the next Linear issue")}
                 onShowAllTasks={onShowAllTasks}
               />
             </div>
@@ -365,10 +362,10 @@ export default function ProviderSelectionEmptyState({
             {t("session.continue.description")}
           </p>
 
-          {tasksEnabled && isTaskMasterInstalled && (
+          {tasksEnabled && isLinearConnected && (
             <div className="mt-5">
               <NextTaskBanner
-                onStartTask={() => setInput(nextTaskPrompt)}
+                onStartTask={(prompt) => setInput(prompt ?? "Start the next Linear issue")}
                 onShowAllTasks={onShowAllTasks}
               />
             </div>

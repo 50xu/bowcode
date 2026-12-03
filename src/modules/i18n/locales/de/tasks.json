@@ -1,142 +1,91 @@
 {
-  "notConfigured": {
-    "title": "TaskMaster AI ist nicht konfiguriert",
-    "description": "TaskMaster hilft dabei, komplexe Projekte mit KI-Unterstützung in überschaubare Aufgaben aufzuteilen",
-    "whatIsTitle": "🎯 Was ist TaskMaster?",
-    "features": {
-      "aiPowered": "KI-gestütztes Aufgabenmanagement: Komplexe Projekte in handhabbare Unteraufgaben aufteilen",
-      "prdTemplates": "PRD-Vorlagen: Aufgaben aus Produktanforderungsdokumenten generieren",
-      "dependencyTracking": "Abhängigkeitsverfolgung: Aufgabenbeziehungen und Ausführungsreihenfolge verstehen",
-      "progressVisualization": "Fortschrittsvisualisierung: Kanban-Boards und detaillierte Aufgabenanalysen",
-      "cliIntegration": "CLI-Integration: Taskmaster-Befehle für erweiterte Workflows verwenden"
-    },
-    "initializeButton": "TaskMaster AI initialisieren"
+  "board": {
+    "createIssue": "Vorgang erstellen",
+    "empty": "Keine Vorgänge",
+    "openInLinear": "In Linear öffnen",
+    "search": "Vorgänge suchen",
+    "kanban": "Tafel",
+    "list": "Liste",
+    "filters": "Filter",
+    "state": "Status",
+    "priority": "Priorität",
+    "assignee": "Zuständige Person",
+    "allStates": "Alle Status",
+    "allPriorities": "Alle Prioritäten",
+    "allAssignees": "Alle Zuständigen",
+    "sort": "Vorgänge sortieren",
+    "recentlyUpdated": "Zuletzt aktualisiert",
+    "title": "Titel",
+    "priorityValue": "Priorität {{priority}}",
+    "noMatches": "Keine passenden Vorgänge",
+    "adjustFilters": "Suche oder Filter ändern.",
+    "noIssuesInState": "Keine Vorgänge in diesem Status",
+    "teamIssues": "Vorgänge in {{team}}",
+    "loading": "Vorgänge werden geladen…",
+    "writePrd": "PRD schreiben"
   },
-  "gettingStarted": {
-    "title": "Erste Schritte mit TaskMaster",
-    "subtitle": "TaskMaster ist initialisiert! Hier ist, was du als Nächstes tun kannst:",
-    "steps": {
-      "createPRD": {
-        "title": "Produktanforderungsdokument (PRD) erstellen",
-        "description": "Besprich deine Projektidee und erstelle ein PRD, das beschreibt, was du bauen möchtest.",
-        "addButton": "PRD hinzufügen",
-        "existingPRDs": "Vorhandene PRDs:"
-      },
-      "generateTasks": {
-        "title": "Aufgaben aus PRD generieren",
-        "description": "Sobald du ein PRD hast, bitte deinen KI-Assistenten, es zu analysieren. TaskMaster wird es automatisch in überschaubare Aufgaben mit Implementierungsdetails aufteilen."
-      },
-      "analyzeTasks": {
-        "title": "Aufgaben analysieren und erweitern",
-        "description": "Bitte deinen KI-Assistenten, die Aufgabenkomplexität zu analysieren und sie in detaillierte Unteraufgaben für eine einfachere Implementierung zu erweitern."
-      },
-      "startBuilding": {
-        "title": "Mit dem Bauen beginnen",
-        "description": "Bitte deinen KI-Assistenten, mit der Bearbeitung von Aufgaben zu beginnen, deren Status zu aktualisieren und neue Aufgaben hinzuzufügen, wenn dein Projekt sich weiterentwickelt."
-      }
+  "empty": {
+    "notConfigured": {
+      "title": "PRD schreiben",
+      "description": "Linear ist nicht konfiguriert"
     },
-    "tip": "💡 Tipp: Beginne mit einem PRD, um das Beste aus TaskMasters KI-gestützter Aufgabengenerierung herauszuholen"
-  },
-  "setupModal": {
-    "title": "TaskMaster-Einrichtung",
-    "subtitle": "Interaktives CLI für {{projectName}}",
-    "willStart": "Die TaskMaster-Initialisierung startet automatisch",
-    "completed": "TaskMaster-Einrichtung abgeschlossen! Du kannst dieses Fenster jetzt schließen.",
-    "closeButton": "Schließen",
-    "closeContinueButton": "Schließen & Fortfahren"
-  },
-  "helpGuide": {
-    "title": "Erste Schritte mit TaskMaster",
-    "subtitle": "Dein Leitfaden für produktives Aufgabenmanagement",
-    "examples": {
-      "parsePRD": "💬 Beispiel:\n\"Ich habe gerade ein neues Projekt mit Claude Task Master initialisiert. Ich habe ein PRD unter .taskmaster/docs/prd.txt. Kannst du mir helfen, es zu analysieren und die ersten Aufgaben einzurichten?\"",
-      "expandTask": "💬 Beispiel:\n\"Aufgabe 5 scheint komplex. Kannst du sie in Unteraufgaben aufteilen?\"",
-      "addTask": "💬 Beispiel:\n\"Bitte füge eine neue Aufgabe hinzu, um Benutzerprofilbild-Uploads mit Cloudinary zu implementieren, und recherchiere den besten Ansatz.\""
+    "notConnected": {
+      "title": "Öffnen Sie Einstellungen → Aufgaben und fügen Sie Ihre OAuth-App hinzu.",
+      "description": "Linear verbinden"
     },
-    "moreExamples": "Weitere Beispiele und Verwendungsmuster anzeigen →",
-    "proTips": {
-      "title": "💡 Profi-Tipps",
-      "search": "Verwende die Suchleiste, um bestimmte Aufgaben schnell zu finden",
-      "views": "Wechsle mit den Ansichts-Umschaltern zwischen Kanban-, Listen- und Rasteransicht",
-      "filters": "Verwende Filter, um dich auf bestimmte Aufgabenstatus oder Prioritäten zu konzentrieren",
-      "details": "Klicke auf eine Aufgabe, um detaillierte Informationen anzuzeigen und Unteraufgaben zu verwalten"
+    "notLinked": {
+      "title": "Verbinden Sie Ihr Linear-Konto, um Vorgänge zu sehen.",
+      "description": "Projekt mit Linear verknüpfen"
     },
-    "learnMore": {
-      "title": "📚 Mehr erfahren",
-      "description": "TaskMaster AI ist ein fortschrittliches Aufgabenmanagementsystem für Entwickler:innen. Dokumentation, Beispiele und Möglichkeiten zur Mitarbeit am Projekt.",
-      "githubButton": "Auf GitHub ansehen"
+    "noIssues": {
+      "title": "Wählen Sie ein Team und optional ein Projekt aus.",
+      "description": "Noch keine Vorgänge"
     }
   },
-  "search": {
-    "placeholder": "Aufgaben suchen..."
+  "link": {
+    "title": "Projekt mit Linear verknüpfen",
+    "team": "Team",
+    "selectTeam": "Team auswählen",
+    "project": "Linear-Projekt",
+    "allTeamIssues": "Alle Teamvorgänge",
+    "save": "Projekt verknüpfen"
   },
-  "filters": {
-    "button": "Filter",
-    "status": "Status",
-    "priority": "Priorität",
-    "sortBy": "Sortieren nach",
-    "allStatuses": "Alle Status",
-    "allPriorities": "Alle Prioritäten",
-    "showing": "{{filtered}} von {{total}} Aufgaben werden angezeigt",
-    "clearFilters": "Filter zurücksetzen"
+  "create": {
+    "title": "Linear-Vorgang erstellen",
+    "description": "Beschreibung",
+    "defaultState": "Standardstatus"
   },
-  "sort": {
-    "id": "ID",
-    "status": "Status",
-    "priority": "Priorität",
-    "idAsc": "ID (aufsteigend)",
-    "idDesc": "ID (absteigend)",
-    "titleAsc": "Titel (A-Z)",
-    "titleDesc": "Titel (Z-A)",
-    "statusAsc": "Status (Ausstehend zuerst)",
-    "statusDesc": "Status (Erledigt zuerst)",
-    "priorityAsc": "Priorität (Hoch zuerst)",
-    "priorityDesc": "Priorität (Niedrig zuerst)"
+  "detail": {
+    "unassigned": "Nicht zugewiesen",
+    "subIssues": "Untervorgänge",
+    "none": "Keine"
   },
-  "views": {
-    "kanban": "Kanban-Ansicht",
-    "list": "Listenansicht",
-    "grid": "Rasteransicht"
+  "common": {
+    "cancel": "Abbrechen",
+    "close": "Schließen"
   },
-  "kanban": {
-    "pending": "📋 Ausstehend",
-    "inProgress": "🚀 In Bearbeitung",
-    "done": "✅ Erledigt",
-    "blocked": "🚫 Blockiert",
-    "deferred": "⏳ Zurückgestellt",
-    "cancelled": "❌ Abgebrochen",
-    "noTasksYet": "Noch keine Aufgaben",
-    "tasksWillAppear": "Aufgaben werden hier angezeigt",
-    "moveTasksHere": "Aufgaben hierher verschieben, wenn sie gestartet werden",
-    "completedTasksHere": "Abgeschlossene Aufgaben erscheinen hier",
-    "statusTasksHere": "Aufgaben mit diesem Status werden hier angezeigt"
+  "connection": {
+    "connect": "Linear verbinden",
+    "linkProject": "Projekt verknüpfen",
+    "popupBlocked": "Popup blockiert",
+    "failed": "Verbindung fehlgeschlagen",
+    "timedOut": "Zeitüberschreitung bei der Verbindung"
   },
-  "buttons": {
-    "help": "TaskMaster-Leitfaden für Erste Schritte",
-    "prds": "PRDs",
-    "addPRD": "PRD hinzufügen",
-    "addTask": "Aufgabe hinzufügen",
-    "createNewPRD": "Neues PRD erstellen",
-    "prdsAvailable": "{{count}} PRD(s) verfügbar"
+  "banner": {
+    "start": "Starten",
+    "showTasks": "Aufgaben anzeigen",
+    "startPrompt": "Arbeit an Linear-Vorgang {{identifier}} beginnen: {{title}}. {{url}}"
   },
-  "prd": {
-    "modified": "Geändert: {{date}}"
+  "notConfigured": {
+    "title": "Linear-Integration zur Arbeitsplanung mit Vorgängen."
   },
-  "statuses": {
-    "pending": "Ausstehend",
-    "in-progress": "In Bearbeitung",
-    "done": "Erledigt",
-    "blocked": "Blockiert",
-    "deferred": "Zurückgestellt",
-    "cancelled": "Abgebrochen"
-  },
-  "priorities": {
-    "high": "Hoch",
-    "medium": "Mittel",
-    "low": "Niedrig"
-  },
-  "noMatchingTasks": {
-    "title": "Keine Aufgaben entsprechen deinen Filtern",
-    "description": "Versuche, deine Such- oder Filterkriterien anzupassen."
+  "generate": {
+    "title": "Linear-Vorgänge generieren",
+    "stepOne": "1. Senden Sie diesen Prompt an Ihren Agenten:",
+    "copyPrompt": "Prompt kopieren",
+    "stepTwo": "2. Importieren Sie die JSON-Datei, nachdem Ihr Agent sie geschrieben hat.",
+    "import": "In Linear importieren",
+    "linkFirst": "Verknüpfen Sie dieses Projekt vor dem Import mit Linear.",
+    "prompt": "Lesen Sie das PRD unter .bowcode/prd/{{fileName}}. Teilen Sie es in Implementierungsvorgänge auf und schreiben Sie diese als JSON nach .bowcode/prd/{{baseName}}.issues.json mit genau diesem Schema: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Die Priorität liegt zwischen 0 und 4. Erstellen Sie nichts anderes."
   }
 }

@@ -324,23 +324,26 @@
     "loading": "Загрузка..."
   },
   "tasks": {
-    "checking": "Проверка установки TaskMaster...",
-    "notInstalled": {
-      "title": "TaskMaster AI CLI не установлен",
-      "description": "TaskMaster CLI требуется для использования функций управления задачами. Установите его для начала работы:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "Посмотреть на GitHub",
-      "afterInstallation": "После установки:",
-      "steps": {
-        "restart": "Перезапустите это приложение",
-        "autoAvailable": "Функции TaskMaster станут автоматически доступны",
-        "initCommand": "Используйте task-master init в каталоге вашего проекта"
-      }
-    },
     "settings": {
-      "enableLabel": "Включить интеграцию TaskMaster",
-      "enableDescription": "Показывать задачи TaskMaster, баннеры и индикаторы боковой панели в интерфейсе"
-    }
+      "enableLabel": "Включить задачи",
+      "enableDescription": "Интеграция Linear для планирования работы через задачи."
+    },
+    "oauthApp": "Linear OAuth",
+    "connect": "Подключить Linear",
+    "redirectUri": "Redirect URI",
+    "clientId": "Client ID",
+    "clientSecret": "Client Secret",
+    "oauthDescription": "Создайте OAuth-приложение и зарегистрируйте этот URI перенаправления.",
+    "linearSettings": "Настройки Linear",
+    "copy": "Копировать",
+    "envProvided": "Данные OAuth предоставляются окружением сервера.",
+    "save": "Сохранить",
+    "saved": "OAuth-приложение сохранено",
+    "connection": "Подключение",
+    "connectedAs": "Подключено к {{organization}} как {{user}}",
+    "user": "пользователь",
+    "notConnected": "Linear не подключен",
+    "disconnect": "Отключить"
   },
   "agents": {
     "authStatus": {
@@ -552,5 +555,8 @@
     "disable": "Выключить",
     "installAriaLabel": "URL git-репозитория плагина",
     "runningStatus": "запущен"
+  },
+  "pageDescriptions": {
+    "tasks": "Интеграция Linear для планирования работы через задачи."
   }
 }

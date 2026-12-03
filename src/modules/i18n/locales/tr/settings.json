@@ -325,23 +325,26 @@
     "loading": "Yükleniyor..."
   },
   "tasks": {
-    "checking": "TaskMaster kurulumu kontrol ediliyor...",
-    "notInstalled": {
-      "title": "TaskMaster AI CLI Kurulu Değil",
-      "description": "Görev yönetim özelliklerini kullanmak için TaskMaster CLI gereklidir. Başlamak için kur:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "GitHub'da Görüntüle",
-      "afterInstallation": "Kurulumdan sonra:",
-      "steps": {
-        "restart": "Bu uygulamayı yeniden başlat",
-        "autoAvailable": "TaskMaster özellikleri otomatik olarak kullanılabilir hale gelecek",
-        "initCommand": "Proje dizininde task-master init komutunu kullan"
-      }
-    },
     "settings": {
-      "enableLabel": "TaskMaster Entegrasyonunu Etkinleştir",
-      "enableDescription": "TaskMaster görevlerini, banner'larını ve kenar çubuğu göstergelerini arayüz genelinde göster"
-    }
+      "enableLabel": "Görevleri etkinleştir",
+      "enableDescription": "İşleri görevler olarak planlamak için Linear entegrasyonu."
+    },
+    "oauthApp": "Linear OAuth",
+    "connect": "Linear’a bağlan",
+    "redirectUri": "Redirect URI",
+    "clientId": "Client ID",
+    "clientSecret": "Client Secret",
+    "oauthDescription": "Bir OAuth uygulaması oluşturun ve bu yönlendirme URI’sini kaydedin.",
+    "linearSettings": "Linear ayarları",
+    "copy": "Kopyala",
+    "envProvided": "OAuth kimlik bilgileri sunucu ortamı tarafından sağlanır.",
+    "save": "Kaydet",
+    "saved": "OAuth uygulaması kaydedildi",
+    "connection": "Bağlantı",
+    "connectedAs": "{{organization}} kuruluşuna {{user}} olarak bağlandı",
+    "user": "kullanıcı",
+    "notConnected": "Linear bağlı değil",
+    "disconnect": "Bağlantıyı kes"
   },
   "agents": {
     "authStatus": {
@@ -552,5 +555,8 @@
     "disable": "Devre Dışı Bırak",
     "installAriaLabel": "Eklenti git deposu URL'si",
     "runningStatus": "çalışıyor"
+  },
+  "pageDescriptions": {
+    "tasks": "İşleri görevler olarak planlamak için Linear entegrasyonu."
   }
 }

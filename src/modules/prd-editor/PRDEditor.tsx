@@ -20,7 +20,7 @@ type PRDEditorProps = {
   onSave?: () => Promise<void> | void;
 };
 
-/** Used by the task-master module to create and edit a project's PRD documents before tasks are generated from them. */
+/** Used by the linear-tasks module to create and edit a project's PRD documents before tasks are generated from them. */
 export default function PRDEditor({
   file,
   onClose,
@@ -41,7 +41,7 @@ export default function PRDEditor({
   });
 
   // PRD hooks are now addressed by DB `projectId`; the backend resolves the
-  // `.taskmaster/docs` folder from the `projects` table.
+  // `.bowcode/prd` folder from the `projects` table.
   const { existingPrds, refreshExistingPrds } = usePrdRegistry({
     projectId: project?.projectId,
   });
@@ -112,6 +112,7 @@ export default function PRDEditor({
   return (
     <>
       <PrdEditorWorkspace
+        projectId={project?.projectId}
         content={content}
         onContentChange={setContent}
         fileName={fileName}
