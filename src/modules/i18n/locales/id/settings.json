@@ -388,7 +388,13 @@
     "notAvailable": "Tidak tersedia",
     "connected": "Terhubung",
     "copied": "Disalin",
-    "enableHint": "Aktifkan Linear untuk menghubungkan akun Anda."
+    "enableHint": "Aktifkan Linear untuk menghubungkan akun Anda.",
+    "badge": {
+      "connected": "Terhubung",
+      "notConnected": "Belum terhubung",
+      "needsReconnect": "Perlu terhubung ulang",
+      "unavailable": "Tidak tersedia"
+    }
   },
   "agents": {
     "authStatus": {

@@ -76,16 +76,16 @@
   "connection": {
     "connect": "Linear に接続",
     "linkProject": "プロジェクトを連携",
-    "popupBlocked": "ポップアップがブロックされました",
     "failed": "接続に失敗しました",
     "timedOut": "接続がタイムアウトしました",
     "reconnect": "リコネクトリニア",
-    "finishInPopup": "ポップアップで Linear へのサインインを完了します。",
     "openSignIn": "Linear のサインインを開く",
-    "pageDidNotLoad": "承認後にページが読み込まれませんでしたか?",
-    "pasteExplanation": "Bowcode が別のマシンまたはポート上にある場合、ブラウザはローカルホストにアクセスできません。アドレスバーから URL をここに貼り付けます。",
     "callbackUrl": "ブラウザのアドレスバーからの URL",
-    "completeSignIn": "サインインを完了する"
+    "completeSignIn": "接続",
+    "waitingApproval": "Linear での承認を待っています…",
+    "pasteInstructions": "承認後にページが読み込まれない場合（Bowcode が別のマシンやポートで実行されている場合）、ブラウザーのアドレスバーから URL 全体をコピーして、ここに貼り付けてください：",
+    "popupDidNotOpen": "ポップアップが開かない場合：",
+    "pastePlaceholder": "http://localhost:3001/api/linear/oauth/callback?code=…&state=…"
   },
   "banner": {
     "start": "開始",

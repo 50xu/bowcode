@@ -352,7 +352,13 @@
     "notAvailable": "Нет в наличии",
     "connected": "Подключено",
     "copied": "Скопировано",
-    "enableHint": "Включите Linear, чтобы подключить свою учетную запись."
+    "enableHint": "Включите Linear, чтобы подключить свою учетную запись.",
+    "badge": {
+      "connected": "Подключено",
+      "notConnected": "Не подключено",
+      "needsReconnect": "Нужно переподключение",
+      "unavailable": "Недоступно"
+    }
   },
   "agents": {
     "authStatus": {

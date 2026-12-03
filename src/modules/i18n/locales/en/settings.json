@@ -433,7 +433,13 @@
     "notAvailable": "Not available",
     "connected": "Connected",
     "copied": "Copied",
-    "enableHint": "Enable Linear to connect your account."
+    "enableHint": "Enable Linear to connect your account.",
+    "badge": {
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "needsReconnect": "Needs reconnect",
+      "unavailable": "Unavailable"
+    }
   },
   "agents": {
     "authStatus": {

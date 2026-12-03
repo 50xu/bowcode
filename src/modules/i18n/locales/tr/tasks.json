@@ -76,16 +76,16 @@
   "connection": {
     "connect": "Linear’a bağlan",
     "linkProject": "Projeyi bağla",
-    "popupBlocked": "Açılır pencere engellendi",
     "failed": "Bağlantı başarısız",
     "timedOut": "Bağlantı zaman aşımına uğradı",
     "reconnect": "Doğrusal'ı Yeniden Bağla",
-    "finishInPopup": "Açılır pencerede Linear'da oturum açmayı tamamlayın.",
     "openSignIn": "Linear oturum açma sayfasını aç",
-    "pageDidNotLoad": "Onayladıktan sonra sayfa yüklenmedi mi?",
-    "pasteExplanation": "Bowcode başka bir makinede veya bağlantı noktasındaysa tarayıcınız localhost'a erişemez. Adres çubuğundaki URL'yi buraya yapıştırın.",
     "callbackUrl": "Tarayıcı adres çubuğundaki URL",
-    "completeSignIn": "Oturum açma işlemini tamamlayın"
+    "completeSignIn": "Bağlan",
+    "waitingApproval": "Linear’da onay vermeniz bekleniyor…",
+    "pasteInstructions": "Onaydan sonra sayfa yüklenmezse (Bowcode başka bir makinede veya bağlantı noktasında çalışıyorsa), tarayıcının adres çubuğundaki tam URL’yi kopyalayıp buraya yapıştırın:",
+    "popupDidNotOpen": "Açılır pencere açılmadı mı?",
+    "pastePlaceholder": "http://localhost:3001/api/linear/oauth/callback?code=…&state=…"
   },
   "banner": {
     "start": "Başlat",

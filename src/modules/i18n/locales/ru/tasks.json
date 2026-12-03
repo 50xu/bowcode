@@ -76,16 +76,16 @@
   "connection": {
     "connect": "Подключить Linear",
     "linkProject": "Связать проект",
-    "popupBlocked": "Всплывающее окно заблокировано",
     "failed": "Ошибка подключения",
     "timedOut": "Время подключения истекло",
     "reconnect": "Повторное подключение линейного",
-    "finishInPopup": "Завершите вход в Linear во всплывающем окне.",
     "openSignIn": "Открыть вход в Linear",
-    "pageDidNotLoad": "Страница не загрузилась после одобрения?",
-    "pasteExplanation": "Если Bowcode находится на другом компьютере или порту, ваш браузер не сможет подключиться к локальному хосту. Вставьте сюда URL-адрес из адресной строки.",
     "callbackUrl": "URL-адрес из адресной строки браузера",
-    "completeSignIn": "Завершить вход"
+    "completeSignIn": "Подключить",
+    "waitingApproval": "Ожидание вашего подтверждения в Linear…",
+    "pasteInstructions": "Если после подтверждения страница не загружается (Bowcode работает на другом компьютере или порту), скопируйте полный URL из адресной строки браузера и вставьте его сюда:",
+    "popupDidNotOpen": "Всплывающее окно не открылось?",
+    "pastePlaceholder": "http://localhost:3001/api/linear/oauth/callback?code=…&state=…"
   },
   "banner": {
     "start": "Начать",

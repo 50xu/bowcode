@@ -352,7 +352,13 @@
     "notAvailable": "Nicht verfügbar",
     "connected": "Verbunden",
     "copied": "Kopiert",
-    "enableHint": "Aktivieren Sie Linear, um Ihr Konto zu verbinden."
+    "enableHint": "Aktivieren Sie Linear, um Ihr Konto zu verbinden.",
+    "badge": {
+      "connected": "Verbunden",
+      "notConnected": "Nicht verbunden",
+      "needsReconnect": "Erneut verbinden",
+      "unavailable": "Nicht verfügbar"
+    }
   },
   "agents": {
     "authStatus": {

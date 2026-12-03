@@ -76,16 +76,16 @@
   "connection": {
     "connect": "Hubungkan Linear",
     "linkProject": "Tautkan proyek",
-    "popupBlocked": "Pop-up diblokir",
     "failed": "Koneksi gagal",
     "timedOut": "Waktu koneksi habis",
     "reconnect": "Hubungkan kembali Linier",
-    "finishInPopup": "Selesaikan masuk ke Linear di popup.",
     "openSignIn": "Buka masuk ke Linear",
-    "pageDidNotLoad": "Halaman tidak dimuat setelah disetujui?",
-    "pasteExplanation": "Jika Bowcode ada di komputer atau port lain, browser Anda tidak dapat menjangkau localhost. Rekatkan URL dari bilah alamatnya di sini.",
     "callbackUrl": "URL dari bilah alamat browser",
-    "completeSignIn": "Selesaikan proses masuk"
+    "completeSignIn": "Hubungkan",
+    "waitingApproval": "Menunggu persetujuan Anda di Linear…",
+    "pasteInstructions": "Jika halaman gagal dimuat setelah menyetujui (Bowcode berjalan di mesin atau port lain), salin URL lengkap dari bilah alamat browser dan tempel di sini:",
+    "popupDidNotOpen": "Jendela popup tidak terbuka?",
+    "pastePlaceholder": "http://localhost:3001/api/linear/oauth/callback?code=…&state=…"
   },
   "banner": {
     "start": "Mulai",

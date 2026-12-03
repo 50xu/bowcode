@@ -389,7 +389,13 @@
     "notAvailable": "לא זמין",
     "connected": "מְחוּבָּר",
     "copied": "מוּעֲתָק",
-    "enableHint": "אפשר Linear כדי לחבר את החשבון שלך."
+    "enableHint": "אפשר Linear כדי לחבר את החשבון שלך.",
+    "badge": {
+      "connected": "מחובר",
+      "notConnected": "לא מחובר",
+      "needsReconnect": "נדרש חיבור מחדש",
+      "unavailable": "לא זמין"
+    }
   },
   "agents": {
     "authStatus": {

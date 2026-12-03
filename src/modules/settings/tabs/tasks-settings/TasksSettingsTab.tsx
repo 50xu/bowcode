@@ -139,7 +139,7 @@ function LinearProviderCard({
   }
 
   const statusKey = !status?.configured
-    ? 'notAvailable'
+    ? 'unavailable'
     : status.needsReconnect
       ? 'needsReconnect'
       : status.connected
@@ -166,7 +166,7 @@ function LinearProviderCard({
             variant={statusKey === 'connected' ? 'secondary' : 'outline'}
             className="shrink-0"
           >
-            {t(`tasks.${statusKey}`)}
+            {t(`tasks.badge.${statusKey}`)}
           </Badge>
           <SettingsToggle
             checked={enabled}
@@ -186,35 +186,23 @@ function LinearProviderCard({
           <div
             className={`border-t border-border py-2 ${enabled ? '' : 'opacity-60'}`}
           >
-            <SettingsRow
-              label={t('tasks.connection')}
-              description={
-                status?.connected
-                  ? t('tasks.connectedAs', {
-                      organization: status.organizationName || 'Linear',
-                      user: status.userName || t('tasks.user'),
-                    })
-                  : t('tasks.notConnected')
-              }
-              stacked
-            >
-              <div className="flex flex-wrap gap-2 sm:justify-end">
-                {status?.connected ? (
-                  <>
-                    <LinearConnectPanel disabled={!enabled || !status.configured} reconnect />
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => void disconnect()}
-                    >
-                      {t('tasks.disconnect')}
-                    </Button>
-                  </>
-                ) : (
-                  <LinearConnectPanel disabled={!enabled || !status?.configured} />
-                )}
-              </div>
-            </SettingsRow>
+            <div className="px-4 py-3">
+              <LinearConnectPanel
+                variant="settings"
+                connected={Boolean(status?.connected)}
+                statusText={
+                  status?.connected
+                    ? t('tasks.connectedAs', {
+                        organization: status.organizationName || 'Linear',
+                        user: status.userName || t('tasks.user'),
+                      })
+                    : t('tasks.badge.notConnected')
+                }
+                disabled={!enabled || !status?.configured}
+                reconnect={status?.needsReconnect}
+                onDisconnect={() => void disconnect()}
+              />
+            </div>
             {!enabled && (
               <p className="px-4 pb-3 text-sm text-muted-foreground">
                 {t('tasks.enableHint')}

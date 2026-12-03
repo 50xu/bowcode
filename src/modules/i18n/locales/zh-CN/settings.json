@@ -371,7 +371,13 @@
     "notAvailable": "无法使用",
     "connected": "已连接",
     "copied": "已复制",
-    "enableHint": "启用 Linear 以连接您的帐户。"
+    "enableHint": "启用 Linear 以连接您的帐户。",
+    "badge": {
+      "connected": "已连接",
+      "notConnected": "未连接",
+      "needsReconnect": "需要重新连接",
+      "unavailable": "不可用"
+    }
   },
   "agents": {
     "authStatus": {

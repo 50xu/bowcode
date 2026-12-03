@@ -353,7 +353,13 @@
     "notAvailable": "Müsait değil",
     "connected": "Bağlı",
     "copied": "Kopyalandı",
-    "enableHint": "Hesabınıza bağlanmak için Doğrusal'ı etkinleştirin."
+    "enableHint": "Hesabınıza bağlanmak için Doğrusal'ı etkinleştirin.",
+    "badge": {
+      "connected": "Bağlı",
+      "notConnected": "Bağlı değil",
+      "needsReconnect": "Yeniden bağlantı gerekli",
+      "unavailable": "Kullanılamıyor"
+    }
   },
   "agents": {
     "authStatus": {

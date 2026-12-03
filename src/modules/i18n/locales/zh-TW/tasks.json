@@ -76,16 +76,16 @@
   "connection": {
     "connect": "連接 Linear",
     "linkProject": "連結專案",
-    "popupBlocked": "彈出視窗遭封鎖",
     "failed": "連線失敗",
     "timedOut": "連線逾時",
     "reconnect": "重新連接線性",
-    "finishInPopup": "在彈出視窗中完成登入 Linear。",
     "openSignIn": "開啟 Linear 登入頁面",
-    "pageDidNotLoad": "批准後頁面未載入？",
-    "pasteExplanation": "如果 Bowcode 在另一台電腦或連接埠上，您的瀏覽器將無法存取本機。將網址列中的 URL 貼到此處。",
     "callbackUrl": "來自瀏覽器網址列的 URL",
-    "completeSignIn": "完成登入"
+    "completeSignIn": "連線",
+    "waitingApproval": "正在等待你在 Linear 中核准…",
+    "pasteInstructions": "核准後，如果頁面無法載入（Bowcode 在其他機器或連接埠上執行），請從瀏覽器網址列複製完整 URL 並貼到這裡：",
+    "popupDidNotOpen": "彈出視窗未開啟？",
+    "pastePlaceholder": "http://localhost:3001/api/linear/oauth/callback?code=…&state=…"
   },
   "banner": {
     "start": "開始",

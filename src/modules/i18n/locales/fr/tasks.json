@@ -76,16 +76,16 @@
   "connection": {
     "connect": "Connecter Linear",
     "linkProject": "Lier le projet",
-    "popupBlocked": "Fenêtre bloquée",
     "failed": "Échec de la connexion",
     "timedOut": "Délai de connexion dépassé",
     "reconnect": "Reconnecter le linéaire",
-    "finishInPopup": "Terminez de vous connecter à Linear dans la fenêtre contextuelle.",
     "openSignIn": "Ouvrir la connexion à Linear",
-    "pageDidNotLoad": "La page ne s'est pas chargée après approbation ?",
-    "pasteExplanation": "Si Bowcode est sur une autre machine ou un autre port, votre navigateur ne peut pas atteindre localhost. Collez ici l'URL de sa barre d'adresse.",
     "callbackUrl": "URL de la barre d'adresse du navigateur",
-    "completeSignIn": "Connexion complète"
+    "completeSignIn": "Connecter",
+    "waitingApproval": "En attente de votre autorisation dans Linear…",
+    "pasteInstructions": "Si la page ne se charge pas après autorisation (Bowcode fonctionne sur une autre machine ou un autre port), copiez l’URL complète dans la barre d’adresse du navigateur et collez-la ici :",
+    "popupDidNotOpen": "La fenêtre ne s’est pas ouverte ?",
+    "pastePlaceholder": "http://localhost:3001/api/linear/oauth/callback?code=…&state=…"
   },
   "banner": {
     "start": "Démarrer",

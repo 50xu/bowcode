@@ -352,7 +352,13 @@
     "notAvailable": "利用不可",
     "connected": "接続済み",
     "copied": "コピーされました",
-    "enableHint": "Linear を有効にしてアカウントに接続します。"
+    "enableHint": "Linear を有効にしてアカウントに接続します。",
+    "badge": {
+      "connected": "接続済み",
+      "notConnected": "未接続",
+      "needsReconnect": "再接続が必要",
+      "unavailable": "利用不可"
+    }
   },
   "agents": {
     "authStatus": {

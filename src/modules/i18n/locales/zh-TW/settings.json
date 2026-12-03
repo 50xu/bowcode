@@ -353,7 +353,13 @@
     "notAvailable": "無法使用",
     "connected": "已連接",
     "copied": "已複製",
-    "enableHint": "啟用 Linear 以連結您的帳戶。"
+    "enableHint": "啟用 Linear 以連結您的帳戶。",
+    "badge": {
+      "connected": "已連線",
+      "notConnected": "未連線",
+      "needsReconnect": "需要重新連線",
+      "unavailable": "無法使用"
+    }
   },
   "agents": {
     "authStatus": {

@@ -361,7 +361,13 @@
     "notAvailable": "Není k dispozici",
     "connected": "Připojeno",
     "copied": "Zkopírováno",
-    "enableHint": "Chcete-li připojit svůj účet, povolte lineární."
+    "enableHint": "Chcete-li připojit svůj účet, povolte lineární.",
+    "badge": {
+      "connected": "Připojeno",
+      "notConnected": "Nepřipojeno",
+      "needsReconnect": "Vyžaduje opětovné připojení",
+      "unavailable": "Nedostupné"
+    }
   },
   "agents": {
     "authStatus": {

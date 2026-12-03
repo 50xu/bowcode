@@ -389,7 +389,13 @@
     "notAvailable": "No disponible",
     "connected": "Conectado",
     "copied": "Copiado",
-    "enableHint": "Habilite Linear para conectar su cuenta."
+    "enableHint": "Habilite Linear para conectar su cuenta.",
+    "badge": {
+      "connected": "Conectado",
+      "notConnected": "Sin conexión",
+      "needsReconnect": "Requiere reconexión",
+      "unavailable": "No disponible"
+    }
   },
   "agents": {
     "authStatus": {

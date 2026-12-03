@@ -76,16 +76,16 @@
   "connection": {
     "connect": "Připojit Linear",
     "linkProject": "Propojit projekt",
-    "popupBlocked": "Vyskakovací okno blokováno",
     "failed": "Připojení se nezdařilo",
     "timedOut": "Vypršel čas připojení",
     "reconnect": "Znovu připojte lineární",
-    "finishInPopup": "Ve vyskakovacím okně dokončete přihlašování do Linear.",
     "openSignIn": "Otevřít přihlášení k Linear",
-    "pageDidNotLoad": "Stránka se po schválení nenačetla?",
-    "pasteExplanation": "Pokud je Bowcode na jiném počítači nebo portu, váš prohlížeč nemůže dosáhnout localhost. Sem vložte adresu URL z adresního řádku.",
     "callbackUrl": "URL z adresního řádku prohlížeče",
-    "completeSignIn": "Dokončete přihlášení"
+    "completeSignIn": "Připojit",
+    "waitingApproval": "Čekáme na vaše schválení v Linear…",
+    "pasteInstructions": "Pokud se po schválení stránka nenačte (Bowcode běží na jiném počítači nebo portu), zkopírujte celou URL z adresního řádku prohlížeče a vložte ji sem:",
+    "popupDidNotOpen": "Vyskakovací okno se neotevřelo?",
+    "pastePlaceholder": "http://localhost:3001/api/linear/oauth/callback?code=…&state=…"
   },
   "banner": {
     "start": "Začít",

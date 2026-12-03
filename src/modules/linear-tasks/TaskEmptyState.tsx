@@ -36,7 +36,7 @@ export default function TaskEmptyState({
         : Settings;
   return (
     <div className="py-12 text-center">
-      <div className="mx-auto max-w-md">
+      <div className="mx-auto max-w-xl">
         <Icon className="mx-auto mb-4 h-12 w-12 text-blue-600 dark:text-blue-400" />
         <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
           {t(`empty.${reason}.title`)}
@@ -51,7 +51,13 @@ export default function TaskEmptyState({
             </Button>
           )}
           {(reason === 'notConnected' || reason === 'needsReconnect') && (
-            <LinearConnectPanel disabled={!isProviderEnabled('linear')} reconnect={reason === 'needsReconnect'} />
+            <LinearConnectPanel
+              variant="board"
+              connected={false}
+              statusText={t(`empty.${reason}.description`)}
+              disabled={!isProviderEnabled('linear')}
+              reconnect={reason === 'needsReconnect'}
+            />
           )}
           {reason === 'notLinked' && (
             <Button size="sm" onClick={onLink}>

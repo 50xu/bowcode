@@ -76,16 +76,16 @@
   "connection": {
     "connect": "התחברות ל-Linear",
     "linkProject": "קישור פרויקט",
-    "popupBlocked": "החלון הקופץ נחסם",
     "failed": "החיבור נכשל",
     "timedOut": "זמן החיבור אזל",
     "reconnect": "התחבר מחדש ליניארי",
-    "finishInPopup": "סיים את הכניסה ל-Linear בחלון הקופץ.",
     "openSignIn": "פתח את ההתחברות ל-Linear",
-    "pageDidNotLoad": "הדף לא נטען לאחר האישור?",
-    "pasteExplanation": "אם Bowcode נמצא במחשב או ביציאה אחרת, הדפדפן שלך לא יכול להגיע ל-localhost. הדבק כאן את כתובת האתר משורת הכתובת שלה.",
     "callbackUrl": "כתובת URL משורת הכתובת של הדפדפן",
-    "completeSignIn": "השלם את הכניסה"
+    "completeSignIn": "התחברות",
+    "waitingApproval": "ממתינים לאישור שלך ב־Linear…",
+    "pasteInstructions": "אם הדף לא נטען לאחר האישור (Bowcode פועל במחשב אחר או ביציאה אחרת), יש להעתיק את כתובת ה־URL המלאה משורת הכתובת בדפדפן ולהדביק אותה כאן:",
+    "popupDidNotOpen": "החלון הקופץ לא נפתח?",
+    "pastePlaceholder": "http://localhost:3001/api/linear/oauth/callback?code=…&state=…"
   },
   "banner": {
     "start": "התחלה",

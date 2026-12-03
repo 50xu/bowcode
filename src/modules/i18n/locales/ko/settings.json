@@ -371,7 +371,13 @@
     "notAvailable": "사용할 수 없음",
     "connected": "연결됨",
     "copied": "복사됨",
-    "enableHint": "계정을 연결하려면 Linear를 활성화하세요."
+    "enableHint": "계정을 연결하려면 Linear를 활성화하세요.",
+    "badge": {
+      "connected": "연결됨",
+      "notConnected": "연결 안 됨",
+      "needsReconnect": "재연결 필요",
+      "unavailable": "사용 불가"
+    }
   },
   "agents": {
     "authStatus": {
