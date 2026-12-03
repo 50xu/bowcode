@@ -90,7 +90,7 @@
   "banner": {
     "start": "시작",
     "showTasks": "작업 보기",
-    "startPrompt": "Linear 이슈 {{identifier}} 작업 시작: {{title}}. {{url}}"
+    "startPrompt": "Start work on Linear issue {{identifier}}: {{title}}. {{url}} Use the bowcode-linear skill and tools to read the issue, update its state, and report progress."
   },
   "notConfigured": {
     "title": "이슈로 작업을 계획하기 위한 Linear 연동."
@@ -102,6 +102,12 @@
     "stepTwo": "2. 에이전트가 작성한 JSON을 가져오세요.",
     "import": "Linear로 가져오기",
     "linkFirst": "가져오기 전에 프로젝트를 Linear에 연결하세요.",
-    "prompt": "다음 PRD를 읽으세요: .bowcode/prd/{{fileName}}. 구현 이슈로 나누고 JSON으로 다음 위치에 작성하세요: .bowcode/prd/{{baseName}}.issues.json 다음 스키마를 정확히 사용하세요: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. 우선순위는 0~4입니다. 다른 것은 만들지 마세요."
-  }
+    "prompt": "다음 PRD를 읽으세요: .bowcode/prd/{{fileName}}. 구현 이슈로 나누고 JSON으로 다음 위치에 작성하세요: .bowcode/prd/{{baseName}}.issues.json 다음 스키마를 정확히 사용하세요: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. 우선순위는 0~4입니다. 다른 것은 만들지 마세요.",
+    "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
+  },
+  "agentTools": "Agent tools",
+  "agentToolsActive": "Active",
+  "agentToolsInactive": "Inactive",
+  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
+  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
 }

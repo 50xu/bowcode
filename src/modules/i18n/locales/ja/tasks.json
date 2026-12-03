@@ -90,7 +90,7 @@
   "banner": {
     "start": "開始",
     "showTasks": "タスクを表示",
-    "startPrompt": "Linear 課題 {{identifier}} の作業を開始: {{title}}。{{url}}"
+    "startPrompt": "Start work on Linear issue {{identifier}}: {{title}}. {{url}} Use the bowcode-linear skill and tools to read the issue, update its state, and report progress."
   },
   "notConfigured": {
     "title": "課題で作業を計画するための Linear 連携。"
@@ -102,6 +102,12 @@
     "stepTwo": "2. エージェントが作成した JSON をインポートします。",
     "import": "Linear にインポート",
     "linkFirst": "インポート前にプロジェクトを Linear に連携してください。",
-    "prompt": "次の PRD を読んでください: .bowcode/prd/{{fileName}}. 実装課題に分割し、JSON として次に書き込んでください: .bowcode/prd/{{baseName}}.issues.json スキーマは正確に次を使用してください: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. 優先度は 0～4 です。他には何も作成しないでください。"
-  }
+    "prompt": "次の PRD を読んでください: .bowcode/prd/{{fileName}}. 実装課題に分割し、JSON として次に書き込んでください: .bowcode/prd/{{baseName}}.issues.json スキーマは正確に次を使用してください: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. 優先度は 0～4 です。他には何も作成しないでください。",
+    "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
+  },
+  "agentTools": "Agent tools",
+  "agentToolsActive": "Active",
+  "agentToolsInactive": "Inactive",
+  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
+  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
 }

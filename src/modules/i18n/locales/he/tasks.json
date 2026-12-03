@@ -90,7 +90,7 @@
   "banner": {
     "start": "התחלה",
     "showTasks": "הצגת משימות",
-    "startPrompt": "התחל עבודה על משימת Linear {{identifier}}: {{title}}. {{url}}"
+    "startPrompt": "Start work on Linear issue {{identifier}}: {{title}}. {{url}} Use the bowcode-linear skill and tools to read the issue, update its state, and report progress."
   },
   "notConfigured": {
     "title": "שילוב Linear לתכנון עבודה באמצעות סוגיות."
@@ -102,6 +102,12 @@
     "stepTwo": "2. ייבאו את קובץ JSON לאחר שהסוכן יכתוב אותו.",
     "import": "ייבוא ל-Linear",
     "linkFirst": "קשרו את הפרויקט ל-Linear לפני הייבוא.",
-    "prompt": "קראו את מסמך ה-PRD בנתיב .bowcode/prd/{{fileName}}. חלקו אותו למשימות יישום וכתבו אותן כ-JSON בנתיב .bowcode/prd/{{baseName}}.issues.json לפי המבנה הזה בדיוק: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. העדיפות היא 0 עד 4. אל תיצרו דבר נוסף."
-  }
+    "prompt": "קראו את מסמך ה-PRD בנתיב .bowcode/prd/{{fileName}}. חלקו אותו למשימות יישום וכתבו אותן כ-JSON בנתיב .bowcode/prd/{{baseName}}.issues.json לפי המבנה הזה בדיוק: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. העדיפות היא 0 עד 4. אל תיצרו דבר נוסף.",
+    "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
+  },
+  "agentTools": "Agent tools",
+  "agentToolsActive": "Active",
+  "agentToolsInactive": "Inactive",
+  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
+  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
 }

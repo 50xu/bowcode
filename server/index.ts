@@ -28,7 +28,7 @@ import {
     authRoutes,
     validateApiKey,
 } from './modules/auth/index.js';
-import { linearRoutes, linearOauthCallbackRoutes } from './modules/linear/index.js';
+import { linearRoutes, linearOauthCallbackRoutes, linearMcpRoutes, linearAgentService } from './modules/linear/index.js';
 import { commandsRoutes } from './modules/commands/index.js';
 import { settingsRoutes } from './modules/settings/index.js';
 import { settingsSyncRoutes } from './modules/settings-sync/index.js';
@@ -145,7 +145,7 @@ app.get('/health', (req, res) => {
 });
 
 // Optional API key validation (if configured)
-app.use('/api', (req, res, next) => req.path === '/linear/oauth/callback' ? next() : validateApiKey(req, res, next));
+app.use('/api', (req, res, next) => (req.path === '/linear/oauth/callback' || req.path.startsWith('/linear-mcp/')) ? next() : validateApiKey(req, res, next));
 
 // Authentication routes (public)
 app.use('/api/auth', authRoutes);
@@ -167,6 +167,7 @@ app.use('/api/worktrees', authenticateToken, worktreesRoutes);
 
 // Linear OAuth callback is authenticated by its single-use state.
 app.use('/api/linear/oauth/callback', linearOauthCallbackRoutes);
+app.use('/api/linear-mcp', linearMcpRoutes);
 app.use('/api/linear', authenticateToken, linearRoutes);
 
 // Commands API Routes (protected)
@@ -343,6 +344,7 @@ async function startServer() {
     try {
         // Initialize authentication database
         await initializeDatabase();
+        void linearAgentService.reconcileAgentIntegration();
 
         // Configure Web Push (VAPID keys)
         configureWebPush();

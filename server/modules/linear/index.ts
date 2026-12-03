@@ -1,1 +1,1 @@
-export { linearRoutes, linearOauthCallbackRoutes } from './linear.module.js';
+export { linearRoutes, linearOauthCallbackRoutes, linearMcpRoutes, linearAgentService } from './linear.module.js';

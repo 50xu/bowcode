@@ -90,7 +90,7 @@
   "banner": {
     "start": "Start",
     "showTasks": "Show tasks",
-    "startPrompt": "Start work on Linear issue {{identifier}}: {{title}}. {{url}}"
+    "startPrompt": "Start work on Linear issue {{identifier}}: {{title}}. {{url}} Use the bowcode-linear skill and tools to read the issue, update its state, and report progress."
   },
   "notConfigured": {
     "title": "Linear integration for planning work as issues."
@@ -102,6 +102,12 @@
     "stepTwo": "2. Import the JSON after your agent writes it.",
     "import": "Import to Linear",
     "linkFirst": "Link this project to Linear before importing.",
-    "prompt": "Read the PRD at .bowcode/prd/{{fileName}}. Break it into implementation issues and write them as JSON to .bowcode/prd/{{baseName}}.issues.json using exactly this schema: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Priority is 0-4. Do not create anything else."
-  }
+    "prompt": "Read the PRD at .bowcode/prd/{{fileName}}. Break it into implementation issues and write them as JSON to .bowcode/prd/{{baseName}}.issues.json using exactly this schema: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Priority is 0-4. Do not create anything else.",
+    "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
+  },
+  "agentTools": "Agent tools",
+  "agentToolsActive": "Active",
+  "agentToolsInactive": "Inactive",
+  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
+  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
 }

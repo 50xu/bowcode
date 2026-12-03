@@ -90,7 +90,7 @@
   "banner": {
     "start": "Mulai",
     "showTasks": "Tampilkan tugas",
-    "startPrompt": "Mulai kerjakan isu Linear {{identifier}}: {{title}}. {{url}}"
+    "startPrompt": "Start work on Linear issue {{identifier}}: {{title}}. {{url}} Use the bowcode-linear skill and tools to read the issue, update its state, and report progress."
   },
   "notConfigured": {
     "title": "Integrasi Linear untuk merencanakan pekerjaan sebagai isu."
@@ -102,6 +102,12 @@
     "stepTwo": "2. Impor JSON setelah agen menulisnya.",
     "import": "Impor ke Linear",
     "linkFirst": "Tautkan proyek ini ke Linear sebelum mengimpor.",
-    "prompt": "Baca PRD di .bowcode/prd/{{fileName}}. Bagi menjadi isu implementasi dan tulis sebagai JSON di .bowcode/prd/{{baseName}}.issues.json dengan skema persis ini: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Prioritas adalah 0–4. Jangan buat hal lain."
-  }
+    "prompt": "Baca PRD di .bowcode/prd/{{fileName}}. Bagi menjadi isu implementasi dan tulis sebagai JSON di .bowcode/prd/{{baseName}}.issues.json dengan skema persis ini: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Prioritas adalah 0–4. Jangan buat hal lain.",
+    "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
+  },
+  "agentTools": "Agent tools",
+  "agentToolsActive": "Active",
+  "agentToolsInactive": "Inactive",
+  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
+  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
 }

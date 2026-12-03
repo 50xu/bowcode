@@ -90,7 +90,7 @@
   "banner": {
     "start": "Начать",
     "showTasks": "Показать задачи",
-    "startPrompt": "Начните работу над задачей Linear {{identifier}}: {{title}}. {{url}}"
+    "startPrompt": "Start work on Linear issue {{identifier}}: {{title}}. {{url}} Use the bowcode-linear skill and tools to read the issue, update its state, and report progress."
   },
   "notConfigured": {
     "title": "Интеграция Linear для планирования работы через задачи."
@@ -102,6 +102,12 @@
     "stepTwo": "2. Импортируйте JSON после его создания агентом.",
     "import": "Импортировать в Linear",
     "linkFirst": "Перед импортом свяжите проект с Linear.",
-    "prompt": "Прочитайте PRD по пути .bowcode/prd/{{fileName}}. Разделите его на задачи реализации и запишите их в JSON по пути .bowcode/prd/{{baseName}}.issues.json строго по этой схеме: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Приоритет от 0 до 4. Ничего другого не создавайте."
-  }
+    "prompt": "Прочитайте PRD по пути .bowcode/prd/{{fileName}}. Разделите его на задачи реализации и запишите их в JSON по пути .bowcode/prd/{{baseName}}.issues.json строго по этой схеме: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Приоритет от 0 до 4. Ничего другого не создавайте.",
+    "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
+  },
+  "agentTools": "Agent tools",
+  "agentToolsActive": "Active",
+  "agentToolsInactive": "Inactive",
+  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
+  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
 }

@@ -90,7 +90,7 @@
   "banner": {
     "start": "Démarrer",
     "showTasks": "Afficher les tâches",
-    "startPrompt": "Commencer le ticket Linear {{identifier}} : {{title}}. {{url}}"
+    "startPrompt": "Start work on Linear issue {{identifier}}: {{title}}. {{url}} Use the bowcode-linear skill and tools to read the issue, update its state, and report progress."
   },
   "notConfigured": {
     "title": "Intégration Linear pour planifier le travail avec des tickets."
@@ -102,6 +102,12 @@
     "stepTwo": "2. Importez le JSON après sa création par l’agent.",
     "import": "Importer dans Linear",
     "linkFirst": "Liez ce projet à Linear avant l’importation.",
-    "prompt": "Lisez le PRD dans .bowcode/prd/{{fileName}}. Décomposez-le en tickets de mise en œuvre et écrivez-les au format JSON dans .bowcode/prd/{{baseName}}.issues.json en suivant exactement ce schéma : {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. La priorité va de 0 à 4. Ne créez rien d’autre."
-  }
+    "prompt": "Lisez le PRD dans .bowcode/prd/{{fileName}}. Décomposez-le en tickets de mise en œuvre et écrivez-les au format JSON dans .bowcode/prd/{{baseName}}.issues.json en suivant exactement ce schéma : {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. La priorité va de 0 à 4. Ne créez rien d’autre.",
+    "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
+  },
+  "agentTools": "Agent tools",
+  "agentToolsActive": "Active",
+  "agentToolsInactive": "Inactive",
+  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
+  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
 }

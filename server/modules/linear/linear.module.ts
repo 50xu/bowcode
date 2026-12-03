@@ -14,11 +14,16 @@ import {
   createLinearOauthCallbackRoutes,
 } from './linear.routes.js';
 import { LinearError } from './linear-error.js';
+import { createLinearAgentService } from './linear-agent.service.js';
+import { createLinearMcpRoutes } from './linear-mcp.routes.js';
+
+let reconcileCredentials: () => void = () => {};
 
 const oauth = createLinearOauthService({
   fetch,
   config: appConfigDb,
   tokens: credentialsDb,
+  onCredentialsChanged: () => reconcileCredentials(),
 });
 const query = createLinearClient({ fetch, oauth });
 const issues = createLinearIssuesService({
@@ -26,7 +31,17 @@ const issues = createLinearIssuesService({
   links: projectLinearLinksDb,
   projectExists: (projectId) =>
     Boolean(projectsDb.getProjectPathById(projectId)),
+  projectPaths: () => projectsDb.getProjectPaths(),
 });
+/** Used by Linear routes and server startup to keep agent tools in sync. */
+export const linearAgentService = createLinearAgentService({
+  config: appConfigDb,
+  connected: (userId) => {
+    const status = oauth.status(userId);
+    return status.connected && !status.needsReconnect;
+  },
+});
+reconcileCredentials = () => { void linearAgentService.reconcileAgentIntegration(); };
 const prd = createLinearPrdService({
   fs,
   projectPath: (projectId) => projectsDb.getProjectPathById(projectId),
@@ -44,6 +59,8 @@ const prd = createLinearPrdService({
 });
 
 /** Used by the server entry point for authenticated Linear endpoints. */
-export const linearRoutes = createLinearRoutes(oauth, issues, prd);
+export const linearRoutes = createLinearRoutes(oauth, issues, prd, linearAgentService);
 /** Used by the server entry point for the public OAuth callback. */
-export const linearOauthCallbackRoutes = createLinearOauthCallbackRoutes(oauth);
+export const linearOauthCallbackRoutes = createLinearOauthCallbackRoutes(oauth, linearAgentService);
+/** Used by the server entry point for bearer-protected agent tool requests. */
+export const linearMcpRoutes = createLinearMcpRoutes(issues, linearAgentService);

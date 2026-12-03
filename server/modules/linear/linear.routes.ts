@@ -4,6 +4,7 @@ import type { createLinearOauthService } from './linear-oauth.service.js';
 import type { createLinearIssuesService } from './linear-issues.service.js';
 import type { createLinearPrdService } from './linear-prd.service.js';
 import { LinearError } from './linear-error.js';
+import type { createLinearAgentService } from './linear-agent.service.js';
 
 type UserRequest = Request & { user?: { id: number } };
 function fail(response: Response, error: unknown) {
@@ -119,8 +120,14 @@ export function createLinearRoutes(
   oauth: ReturnType<typeof createLinearOauthService>,
   issues: ReturnType<typeof createLinearIssuesService>,
   prd: ReturnType<typeof createLinearPrdService>,
+  agent?: ReturnType<typeof createLinearAgentService>,
 ) {
   const router = express.Router();
+  router.get('/provider', route((_request, response) => response.json(agent?.getProviderStatus())));
+  router.put('/provider', route(async (request, response) => {
+    if (typeof request.body?.enabled !== 'boolean') throw new LinearError('enabled must be a boolean', 400);
+    response.json(await agent?.setProviderEnabled(userId(request), request.body.enabled));
+  }));
   router.get(
     '/config',
     route((request, response) => response.json(oauth.config(origin(request)))),
@@ -166,6 +173,7 @@ export function createLinearRoutes(
       const code = params.get('code');
       if (!code) throw new LinearError('Missing OAuth code', 400);
       await oauth.finishCallback(code, entry);
+      await agent?.reconcileAgentIntegration();
       response.json(oauth.status(userId(request)));
     }),
   );
@@ -173,6 +181,7 @@ export function createLinearRoutes(
     '/disconnect',
     route(async (request, response) => {
       await oauth.disconnect(userId(request));
+      await agent?.reconcileAgentIntegration();
       response.json({ connected: false });
     }),
   );
@@ -321,6 +330,7 @@ export function createLinearRoutes(
 /** Mounted publicly so the Linear browser redirect can complete without a bearer token. */
 export function createLinearOauthCallbackRoutes(
   oauth: ReturnType<typeof createLinearOauthService>,
+  agent?: ReturnType<typeof createLinearAgentService>,
 ) {
   const router = express.Router();
   router.get('/', async (request, response) => {
@@ -340,6 +350,7 @@ export function createLinearOauthCallbackRoutes(
         throw new Error('Missing OAuth code');
       // State is single use; exchange needs the consumed entry.
       await oauth.finishCallback(request.query.code, state);
+      await agent?.reconcileAgentIntegration();
       const payload = JSON.stringify({ type: 'bowcode-linear-oauth', ok: true });
       const safeOrigin = JSON.stringify(state.redirectOrigin).replace(/</g, '\\u003c');
       response.type('html').send(

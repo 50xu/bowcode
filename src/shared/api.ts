@@ -579,6 +579,8 @@ export const api = {
 
   // Linear OAuth, project links, issues and PRDs.
   linear: {
+    provider: () => get('/api/linear/provider'),
+    setProvider: (enabled: boolean) => put('/api/linear/provider', { enabled }),
     config: () => get('/api/linear/config'),
     saveConfig: (clientId: string, clientSecret?: string) => put('/api/linear/config', { clientId, clientSecret }),
     deleteConfig: () => del('/api/linear/config'),

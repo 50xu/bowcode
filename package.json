@@ -6,7 +6,8 @@
   "type": "module",
   "main": "dist-server/server/index.js",
   "bin": {
-    "bowcode": "dist-server/server/modules/cli/cli.js"
+    "bowcode": "dist-server/server/modules/cli/cli.js",
+    "bowcode-linear-mcp": "dist-server/server/modules/linear/linear-mcp.js"
   },
   "files": [
     "shared/",

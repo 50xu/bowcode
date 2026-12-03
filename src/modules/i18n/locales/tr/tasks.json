@@ -90,7 +90,7 @@
   "banner": {
     "start": "Başlat",
     "showTasks": "Görevleri göster",
-    "startPrompt": "Linear sorunu {{identifier}} üzerinde çalışmaya başla: {{title}}. {{url}}"
+    "startPrompt": "Start work on Linear issue {{identifier}}: {{title}}. {{url}} Use the bowcode-linear skill and tools to read the issue, update its state, and report progress."
   },
   "notConfigured": {
     "title": "İşleri görevler olarak planlamak için Linear entegrasyonu."
@@ -102,6 +102,12 @@
     "stepTwo": "2. Ajan yazdıktan sonra JSON dosyasını içe aktarın.",
     "import": "Linear’a aktar",
     "linkFirst": "Aktarmadan önce projeyi Linear’a bağlayın.",
-    "prompt": "Şuradaki PRD dosyasını okuyun: .bowcode/prd/{{fileName}}. Uygulama sorunlarına ayırın ve JSON olarak şuraya yazın: .bowcode/prd/{{baseName}}.issues.json tam olarak bu şemayı kullanın: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Öncelik 0-4 arasındadır. Başka bir şey oluşturmayın."
-  }
+    "prompt": "Şuradaki PRD dosyasını okuyun: .bowcode/prd/{{fileName}}. Uygulama sorunlarına ayırın ve JSON olarak şuraya yazın: .bowcode/prd/{{baseName}}.issues.json tam olarak bu şemayı kullanın: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Öncelik 0-4 arasındadır. Başka bir şey oluşturmayın.",
+    "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
+  },
+  "agentTools": "Agent tools",
+  "agentToolsActive": "Active",
+  "agentToolsInactive": "Inactive",
+  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
+  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
 }

@@ -1,4 +1,5 @@
 import type { ProjectLinearLink } from '@/modules/database/index.js';
+import path from 'node:path';
 import type { createLinearClient } from './linear-client.service.js';
 import { LinearError } from './linear-error.js';
 
@@ -83,12 +84,34 @@ const UPDATE_ISSUE_MUTATION = `
     issueUpdate(id: $id, input: $input) { success issue { id identifier title url } }
   }
 `;
+const AGENT_ISSUE_QUERY = `query($id: String!) {
+  issue(id: $id) {
+    id identifier title description url priority
+    team { id }
+    state { id name type }
+    assignee { id name }
+    labels { nodes { id name } }
+    parent { id identifier title }
+    children { nodes { id identifier title } }
+    comments(last: 20) { nodes { id body createdAt user { name } } }
+  }
+}`;
+const AGENT_LIST_QUERY = `query($filter: IssueFilter!, $first: Int!) {
+  issues(filter: $filter, first: $first) {
+    nodes { id identifier title url priority state { name } assignee { name } }
+  }
+}`;
+const VIEWER_QUERY = 'query { viewer { id } }';
+const COMMENT_MUTATION = `mutation($input: CommentCreateInput!) {
+  commentCreate(input: $input) { success comment { id body } }
+}`;
 
 /** Used by Linear routes to list teams, link projects, and manage issues. */
 export function createLinearIssuesService(deps: {
   query: Query;
   links: Links;
   projectExists(projectId: string): boolean;
+  projectPaths?: () => Array<{ project_id: string; project_path: string }>;
 }) {
   function link(projectId: string) {
     if (!deps.projectExists(projectId))
@@ -105,7 +128,95 @@ export function createLinearIssuesService(deps: {
       );
     return value;
   }
-  return {
+  function projectForCwd(cwd: string) {
+    if (!cwd || !path.isAbsolute(cwd)) {
+      throw new LinearError('Pass your working directory as cwd and link this project in the Tasks tab.', 400, 'PROJECT_NOT_LINKED');
+    }
+    const directory = path.resolve(cwd);
+    const project = deps.projectPaths?.()
+      .filter((item) => directory === path.resolve(item.project_path) || directory.startsWith(`${path.resolve(item.project_path)}${path.sep}`))
+      .sort((left, right) => right.project_path.length - left.project_path.length)[0];
+    if (!project || !deps.links.get(project.project_id)) {
+      throw new LinearError('Project is not linked to Linear. Open the Tasks tab in Bowcode to link it.', 409, 'PROJECT_NOT_LINKED');
+    }
+    return project.project_id;
+  }
+  async function agentIssue(userId: number, id: string) {
+    const data = await deps.query<{ issue: Record<string, unknown> | null }>(userId, AGENT_ISSUE_QUERY, { id });
+    if (!data.issue) throw new LinearError('Linear issue not found', 404);
+    return data.issue;
+  }
+  async function resolveState(userId: number, teamId: string, name: string) {
+    const state = (await service.states(userId, teamId)).find((item) => item.name.toLowerCase() === name.toLowerCase());
+    if (!state) throw new LinearError(`State "${name}" not found in this team`, 400);
+    return state.id;
+  }
+  async function viewerId(userId: number) {
+    const data = await deps.query<{ viewer: { id: string } }>(userId, VIEWER_QUERY);
+    return data.viewer.id;
+  }
+  const service = {
+    projectForCwd,
+    async agentListIssues(userId: number, cwd: string, input: { query?: string; state?: string; assignee?: string; limit?: number }) {
+      const selected = requiredLink(projectForCwd(cwd));
+      const filter: Record<string, unknown> = {
+        team: { id: { eq: selected.teamId } },
+        ...(selected.linearProjectId ? { project: { id: { eq: selected.linearProjectId } } } : {}),
+      };
+      if (input.query) filter.title = { containsIgnoreCase: input.query };
+      if (input.state) filter.state = { name: { eqIgnoreCase: input.state } };
+      if (input.assignee) {
+        const id = input.assignee === 'me' ? await viewerId(userId) : (await service.members(userId, selected.teamId)).find((member) => member.name.toLowerCase() === input.assignee!.toLowerCase() || member.displayName.toLowerCase() === input.assignee!.toLowerCase())?.id;
+        if (!id) throw new LinearError(`Assignee "${input.assignee}" not found`, 400);
+        filter.assignee = { id: { eq: id } };
+      }
+      const data = await deps.query<{ issues: { nodes: Array<Record<string, unknown>> } }>(userId, AGENT_LIST_QUERY, { filter, first: input.limit ?? 25 });
+      return data.issues.nodes.map(({ identifier, title, state, priority, assignee, url }) => ({ identifier, title, state: (state as { name: string }).name, priority, assignee: (assignee as { name: string } | null)?.name ?? null, url }));
+    },
+    agentGetIssue: agentIssue,
+    async agentCreateIssue(userId: number, cwd: string, input: { title: string; description?: string; priority?: number; state?: string; parent?: string; labels?: string[] }) {
+      const projectId = projectForCwd(cwd);
+      const selected = requiredLink(projectId);
+      const data: Record<string, unknown> = { title: input.title, description: input.description, priority: input.priority };
+      if (input.state) data.stateId = await resolveState(userId, selected.teamId, input.state);
+      if (input.parent) data.parentId = (await agentIssue(userId, input.parent)).id;
+      if (input.labels?.length) {
+        const labels = await deps.query<{ team: { labels: { nodes: Array<{ id: string; name: string }> } } }>(userId, 'query($id: String!) { team(id: $id) { labels { nodes { id name } } } }', { id: selected.teamId });
+        data.labelIds = input.labels.map((name) => {
+          const label = labels.team.labels.nodes.find((item) => item.name.toLowerCase() === name.toLowerCase());
+          if (!label) throw new LinearError(`Label "${name}" not found`, 400);
+          return label.id;
+        });
+      }
+      return service.createIssue(userId, projectId, data);
+    },
+    async agentUpdateIssue(userId: number, id: string, input: { title?: string; description?: string; state?: string; priority?: number; assignee?: string | null }) {
+      const issue = await agentIssue(userId, id);
+      const teamId = (issue.team as { id: string }).id;
+      const data: Record<string, unknown> = { title: input.title, description: input.description, priority: input.priority };
+      if (input.state) data.stateId = await resolveState(userId, teamId, input.state);
+      if (input.assignee !== undefined) {
+        if (input.assignee === null) data.assigneeId = null;
+        else if (input.assignee === 'me') data.assigneeId = await viewerId(userId);
+        else {
+          const member = (await service.members(userId, teamId)).find((item) => item.name.toLowerCase() === input.assignee!.toLowerCase() || item.displayName.toLowerCase() === input.assignee!.toLowerCase());
+          if (!member) throw new LinearError(`Assignee "${input.assignee}" not found`, 400);
+          data.assigneeId = member.id;
+        }
+      }
+      const result = await deps.query<{ issueUpdate: { success: boolean; issue: IssueResult } }>(userId, UPDATE_ISSUE_MUTATION, { id: issue.id, input: data });
+      if (!result.issueUpdate.success) throw new LinearError('Linear issue update failed', 502);
+      return result.issueUpdate.issue;
+    },
+    async agentAddComment(userId: number, id: string, body: string) {
+      const issue = await agentIssue(userId, id);
+      const data = await deps.query<{ commentCreate: { success: boolean; comment: { id: string; body: string } } }>(userId, COMMENT_MUTATION, { input: { issueId: issue.id, body } });
+      if (!data.commentCreate.success) throw new LinearError('Linear comment creation failed', 502);
+      return data.commentCreate.comment;
+    },
+    agentListStates(userId: number, cwd: string) {
+      return service.states(userId, requiredLink(projectForCwd(cwd)).teamId);
+    },
     getLink: link,
     deleteLink(projectId: string) {
       link(projectId);
@@ -291,4 +402,5 @@ export function createLinearIssuesService(deps: {
       return data.issueUpdate.issue;
     },
   };
+  return service;
 }

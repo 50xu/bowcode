@@ -90,7 +90,7 @@
   "banner": {
     "start": "Starten",
     "showTasks": "Aufgaben anzeigen",
-    "startPrompt": "Arbeit an Linear-Vorgang {{identifier}} beginnen: {{title}}. {{url}}"
+    "startPrompt": "Start work on Linear issue {{identifier}}: {{title}}. {{url}} Use the bowcode-linear skill and tools to read the issue, update its state, and report progress."
   },
   "notConfigured": {
     "title": "Linear-Integration zur Arbeitsplanung mit Vorgängen."
@@ -102,6 +102,12 @@
     "stepTwo": "2. Importieren Sie die JSON-Datei, nachdem Ihr Agent sie geschrieben hat.",
     "import": "In Linear importieren",
     "linkFirst": "Verknüpfen Sie dieses Projekt vor dem Import mit Linear.",
-    "prompt": "Lesen Sie das PRD unter .bowcode/prd/{{fileName}}. Teilen Sie es in Implementierungsvorgänge auf und schreiben Sie diese als JSON nach .bowcode/prd/{{baseName}}.issues.json mit genau diesem Schema: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Die Priorität liegt zwischen 0 und 4. Erstellen Sie nichts anderes."
-  }
+    "prompt": "Lesen Sie das PRD unter .bowcode/prd/{{fileName}}. Teilen Sie es in Implementierungsvorgänge auf und schreiben Sie diese als JSON nach .bowcode/prd/{{baseName}}.issues.json mit genau diesem Schema: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Die Priorität liegt zwischen 0 und 4. Erstellen Sie nichts anderes.",
+    "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
+  },
+  "agentTools": "Agent tools",
+  "agentToolsActive": "Active",
+  "agentToolsInactive": "Inactive",
+  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
+  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
 }

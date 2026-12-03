@@ -90,7 +90,7 @@
   "banner": {
     "start": "開始",
     "showTasks": "顯示任務",
-    "startPrompt": "開始處理 Linear 問題 {{identifier}}：{{title}}。{{url}}"
+    "startPrompt": "Start work on Linear issue {{identifier}}: {{title}}. {{url}} Use the bowcode-linear skill and tools to read the issue, update its state, and report progress."
   },
   "notConfigured": {
     "title": "透過議題規劃工作的 Linear 整合。"
@@ -102,6 +102,12 @@
     "stepTwo": "2. 代理寫入 JSON 後再匯入。",
     "import": "匯入 Linear",
     "linkFirst": "匯入前請將專案連結至 Linear。",
-    "prompt": "讀取以下 PRD： .bowcode/prd/{{fileName}}. 將其拆分為實作問題，並以 JSON 寫入： .bowcode/prd/{{baseName}}.issues.json 嚴格使用以下結構： {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. 優先順序為 0 到 4。不要建立其他內容。"
-  }
+    "prompt": "讀取以下 PRD： .bowcode/prd/{{fileName}}. 將其拆分為實作問題，並以 JSON 寫入： .bowcode/prd/{{baseName}}.issues.json 嚴格使用以下結構： {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. 優先順序為 0 到 4。不要建立其他內容。",
+    "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
+  },
+  "agentTools": "Agent tools",
+  "agentToolsActive": "Active",
+  "agentToolsInactive": "Inactive",
+  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
+  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
 }

@@ -20,6 +20,7 @@ type TasksSettingsValue = {
   isProviderEnabled: (id: string) => boolean;
   setProviderEnabled: (id: string, enabled: boolean) => void;
   status: LinearStatus | null;
+  agentIntegrationActive: boolean;
   refreshStatus: () => Promise<void>;
 };
 const TasksSettingsContext = createContext<TasksSettingsValue | null>(null);
@@ -53,26 +54,49 @@ export function TasksSettingsProvider({ children }: { children: ReactNode }) {
     (id: string) => Boolean(taskProviders[id]?.enabled),
     [taskProviders],
   );
+  // Connection status is shown in settings and the board empty state.
+  const [status, setStatus] = useState<LinearStatus | null>(null);
+  // The server reports whether agents can use the Linear tools and skill.
+  const [agentIntegrationActive, setAgentIntegrationActive] = useState(false);
+  const refreshProvider = useCallback(async () => {
+    const server = await readApiJson<{ enabled: boolean; enabledSet: boolean; agentIntegration: { active: boolean } }>(await api.linear.provider());
+    if (!server.enabledSet && readTaskProviders().linear?.enabled) {
+      const migrated = await readApiJson<typeof server>(await api.linear.setProvider(true));
+      setAgentIntegrationActive(migrated.agentIntegration.active);
+      return;
+    }
+    setAgentIntegrationActive(server.agentIntegration.active);
+    const local = readTaskProviders();
+    if (local.linear?.enabled !== server.enabled) {
+      const next = { ...local, linear: { enabled: server.enabled } };
+      setTaskProviders(next);
+      writeUserPreference('taskProviders', next);
+    }
+  }, []);
   const setProviderEnabled = useCallback(
     (id: string, enabled: boolean) => {
       const next = { ...taskProviders, [id]: { enabled } };
       setTaskProviders(next);
       writeUserPreference('taskProviders', next);
+      if (id === 'linear') {
+        void api.linear.setProvider(enabled).then((response) => readApiJson<{ agentIntegration: { active: boolean } }>(response))
+          .then((server) => setAgentIntegrationActive(server.agentIntegration.active))
+          .catch(() => void refreshProvider());
+      }
     },
-    [taskProviders],
+    [taskProviders, refreshProvider],
   );
-  // Connection status is shown in settings and the board empty state.
-  const [status, setStatus] = useState<LinearStatus | null>(null);
   const refreshStatus = useCallback(async () => {
     try {
       setStatus(await readApiJson<LinearStatus>(await api.linear.status()));
+      await refreshProvider();
     } catch {
       setStatus(null);
     }
-  }, []);
+  }, [refreshProvider]);
   useEffect(() => {
     if (token) void refreshStatus();
-  }, [token, refreshStatus]);
+  }, [token, refreshStatus, refreshProvider]);
   useEffect(
     () =>
       subscribeToUserPreferences(() =>
@@ -87,6 +111,7 @@ export function TasksSettingsProvider({ children }: { children: ReactNode }) {
         isProviderEnabled,
         setProviderEnabled,
         status,
+        agentIntegrationActive,
         refreshStatus,
       }}
     >

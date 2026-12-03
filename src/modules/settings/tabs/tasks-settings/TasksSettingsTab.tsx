@@ -36,7 +36,8 @@ function LinearProviderCard({
   provider: TaskProviderDefinition;
 }) {
   const { t } = useTranslation('settings');
-  const { isProviderEnabled, setProviderEnabled, status, refreshStatus } =
+  const { t: taskText } = useTranslation('tasks');
+  const { isProviderEnabled, setProviderEnabled, status, refreshStatus, agentIntegrationActive } =
     useTasksSettings();
   const enabled = isProviderEnabled(provider.id);
   // Configuration determines whether the custom app form or the default app is shown.
@@ -203,6 +204,12 @@ function LinearProviderCard({
                 onDisconnect={() => void disconnect()}
               />
             </div>
+            <SettingsRow label={taskText('agentTools')}>
+              <div className="flex items-center gap-2">
+                <Badge variant={agentIntegrationActive ? 'secondary' : 'outline'}>{agentIntegrationActive ? taskText('agentToolsActive') : taskText('agentToolsInactive')}</Badge>
+                <span className="text-sm text-muted-foreground">{taskText(agentIntegrationActive ? 'agentToolsActiveDescription' : 'agentToolsInactiveDescription')}</span>
+              </div>
+            </SettingsRow>
             {!enabled && (
               <p className="px-4 pb-3 text-sm text-muted-foreground">
                 {t('tasks.enableHint')}

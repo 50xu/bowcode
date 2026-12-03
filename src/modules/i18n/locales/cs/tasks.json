@@ -90,7 +90,7 @@
   "banner": {
     "start": "Začít",
     "showTasks": "Zobrazit úkoly",
-    "startPrompt": "Začněte pracovat na úkolu Linear {{identifier}}: {{title}}. {{url}}"
+    "startPrompt": "Start work on Linear issue {{identifier}}: {{title}}. {{url}} Use the bowcode-linear skill and tools to read the issue, update its state, and report progress."
   },
   "notConfigured": {
     "title": "Integrace Linearu pro plánování práce pomocí úkolů."
@@ -102,6 +102,12 @@
     "stepTwo": "2. Importujte JSON po jeho vytvoření agentem.",
     "import": "Importovat do Linear",
     "linkFirst": "Před importem propojte projekt s Linear.",
-    "prompt": "Přečtěte PRD na cestě .bowcode/prd/{{fileName}}. Rozdělte jej na implementační úkoly a zapište je jako JSON do .bowcode/prd/{{baseName}}.issues.json přesně podle tohoto schématu: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Priorita je 0 až 4. Nic dalšího nevytvářejte."
-  }
+    "prompt": "Přečtěte PRD na cestě .bowcode/prd/{{fileName}}. Rozdělte jej na implementační úkoly a zapište je jako JSON do .bowcode/prd/{{baseName}}.issues.json přesně podle tohoto schématu: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Priorita je 0 až 4. Nic dalšího nevytvářejte.",
+    "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
+  },
+  "agentTools": "Agent tools",
+  "agentToolsActive": "Active",
+  "agentToolsInactive": "Inactive",
+  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
+  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
 }

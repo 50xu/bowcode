@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, readApiJson, formatApiError } from "@/shared/api";
-import { useLinearTasks } from "@/modules/linear-tasks";
+import { useLinearTasks, useTasksSettings } from '@/modules/linear-tasks';
 
 type Result = {
   created: Array<{ identifier: string; url: string; title: string }>;
@@ -22,13 +22,16 @@ export default function GenerateTasksModal({
 }) {
   const { t } = useTranslation("tasks");
   const { link } = useLinearTasks();
+  const { agentIntegrationActive } = useTasksSettings();
   // Import results remain visible until this dialog closes.
   const [result, setResult] = useState<Result | null>(null);
   // Import failure is shown separately from per-issue errors.
   const [error, setError] = useState("");
   if (!isOpen) return null;
   const baseName = fileName.replace(/\.(md|txt)$/i, "");
-  const prompt = t("generate.prompt", { fileName, baseName });
+  const prompt = agentIntegrationActive
+    ? t('generate.agentPrompt', { fileName })
+    : t('generate.prompt', { fileName, baseName });
   async function importIssues() {
     if (!projectId) return;
     try {
@@ -60,14 +63,14 @@ export default function GenerateTasksModal({
         >
           {t("generate.copyPrompt")}
         </button>
-        <p>{t("generate.stepTwo")}</p>
-        <button
+        {!agentIntegrationActive && <p>{t("generate.stepTwo")}</p>}
+        {!agentIntegrationActive && <button
           disabled={!link || !projectId}
           onClick={() => void importIssues()}
           className="rounded bg-blue-600 px-3 py-2 text-white disabled:opacity-50"
         >
           {t("generate.import")}
-        </button>
+        </button>}
         {!link && <p>{t("generate.linkFirst")}</p>}
         {error && (
           <p role="alert" className="text-red-600">

@@ -52,6 +52,7 @@ export function createLinearOauthService(deps: {
   tokens: TokenStore;
   now?: () => number;
   defaultClientId?: string;
+  onCredentialsChanged?: () => void;
 }) {
   const now = deps.now ?? Date.now;
   // Linear rotates refresh tokens, so concurrent refreshes for one user must share a single exchange.
@@ -161,6 +162,7 @@ export function createLinearOauthService(deps: {
         throw error;
       }
       deps.tokens.deleteCredentialsByType(userId, TOKEN_TYPE);
+      deps.onCredentialsChanged?.();
       throw new LinearError(
         'Linear connection expired',
         401,
@@ -325,6 +327,7 @@ export function createLinearOauthService(deps: {
         clientId: entry.clientId,
       };
       save(entry.userId, token);
+      deps.onCredentialsChanged?.();
       return entry.redirectOrigin;
     },
     async accessToken(userId: number, forceRefresh = false) {
@@ -344,6 +347,7 @@ export function createLinearOauthService(deps: {
       }
       if (forceRefresh && !token.refreshToken) {
         deps.tokens.deleteCredentialsByType(userId, TOKEN_TYPE);
+        deps.onCredentialsChanged?.();
         throw new LinearError(
           'Linear connection expired',
           401,
@@ -389,6 +393,7 @@ export function createLinearOauthService(deps: {
         }
       }
       deps.tokens.deleteCredentialsByType(userId, TOKEN_TYPE);
+      deps.onCredentialsChanged?.();
     },
   };
 }
