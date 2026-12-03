@@ -135,14 +135,6 @@ type ProjectSessionMeta = {
   [key: string]: unknown;
 };
 
-/** Task Master provisioning state for a project, used to decide whether the tasks tab is available. */
-type ProjectTaskmasterInfo = {
-  hasTaskmaster?: boolean;
-  status?: string;
-  metadata?: Record<string, unknown>;
-  [key: string]: unknown;
-};
-
 // After the projectName → projectId migration the backend no longer returns a
 // folder-derived `name` string. Projects are now addressed everywhere by the
 // DB-assigned `projectId` (primary key in the `projects` table), and the UI
@@ -158,7 +150,7 @@ export type Project = {
   isUserAdded?: boolean;
   sessions?: ProjectSession[];
   sessionMeta?: ProjectSessionMeta;
-  taskmaster?: ProjectTaskmasterInfo;
+  linear?: LinearProjectLink | null;
   [key: string]: unknown;
 };
 
@@ -1303,9 +1295,10 @@ export type PrdEditorFile = {
   isExisting?: boolean;
 };
 
-/** A PRD already stored in a project's TaskMaster docs folder, used to detect filename collisions before saving and to load a previously written PRD. */
+/** A stored PRD, including whether it came from the legacy read directory. */
 export type ExistingPrdFile = {
   name: string;
+  legacy?: boolean;
   content?: string;
   isExisting?: boolean;
   [key: string]: unknown;
@@ -1651,7 +1644,6 @@ export type SidebarProjectListProps = SessionRowActions & {
   currentTime: Date;
   deletingProjects: Set<string>;
   tasksEnabled: boolean;
-  mcpServerStatus: MCPServerStatus;
   getProjectSessions: (project: Project) => SessionWithProvider[];
   onLoadMoreSessions: (projectId: string) => void;
   loadingMoreProjects: Set<string>;
@@ -1762,12 +1754,6 @@ export type SidebarSessionSelection = {
   projectId: string;
   sessionIds: ReadonlySet<string>;
 };
-
-/** Whether a TaskMaster MCP server is present and configured for a project, or null while that status is still unknown. */
-export type MCPServerStatus = {
-  hasMCPServer?: boolean;
-  isConfigured?: boolean;
-} | null;
 
 // Retained as `name` for backwards compatibility with existing settings
 // consumers; the value is populated from `projectId` by normalizeProjectForSettings.
@@ -1886,102 +1872,73 @@ export type ProviderSkillCreateEntryPayload = {
 
 // ---------------------------
 
-//----------------- TASK MASTER ------------
+//----------------- LINEAR TASKS ------------
 
-/** Identifier of a TaskMaster task or subtask, which TaskMaster may emit as either a number or a string. */
-export type TaskId = string | number;
-
-/** One task as returned by TaskMaster, including its status, priority, dependencies, implementation details and nested subtasks. */
-export type TaskMasterTask = {
-  id: TaskId;
-  title: string;
-  description?: string;
-  status?: TaskStatus;
-  priority?: TaskPriority;
-  details?: string;
-  testStrategy?: string;
-  parentId?: TaskId;
-  dependencies?: TaskId[];
-  subtasks?: TaskMasterTask[];
-  createdAt?: string;
-  updatedAt?: string;
-  [key: string]: unknown;
+/** A linked Linear team and optional Linear project for a Bowcode project. */
+export type LinearProjectLink = {
+  projectId: string;
+  teamId: string;
+  teamKey: string;
+  teamName: string;
+  linearProjectId: string | null;
+  linearProjectName: string | null;
+  updatedAt: string;
 };
-
-/** A minimal pointer to a task, used by callbacks that only need its id and title rather than the full task record. */
-export type TaskReference = {
-  id: TaskId;
-  title?: string;
-  [key: string]: unknown;
-};
-
-/** A task handed to a click handler, which may be either a complete TaskMasterTask or a lightweight TaskReference. */
-export type TaskSelection = TaskMasterTask | TaskReference;
-
-/** A product-requirements document in a project's TaskMaster directory, used both for listing PRDs and for editing their content. */
-export type PrdFile = {
-  name: string;
-  content?: string;
-  isExisting?: boolean;
-  modified?: string;
-  created?: string;
-  path?: string;
-  size?: number;
-  [key: string]: unknown;
-};
-
-/** The TaskMaster section of a project record, describing whether the project has been initialised and the status metadata TaskMaster reports for it. */
-export type TaskMasterProjectInfo = {
-  hasTaskmaster?: boolean;
-  status?: string;
-  metadata?: Record<string, unknown>;
-  [key: string]: unknown;
-};
-
-/** A Project augmented with the flattened TaskMaster fields (configured flag, status and task counts) that the task board and its callers read directly. */
-export type TaskMasterProject = Project & {
-  taskMasterConfigured?: boolean;
-  taskMasterStatus?: string;
-  taskCount?: number;
-  completedCount?: number;
-  taskmaster?: TaskMasterProjectInfo;
-};
-
-
-
-
-/** The layout the task board is currently rendering: kanban columns, a flat list, or a grid. */
-export type TaskBoardView = 'kanban' | 'list' | 'grid';
-
-/** The task field the board is currently sorted by. */
-export type TaskBoardSortField = 'id' | 'title' | 'status' | 'priority' | 'updated';
-
-/** The direction of the task board's current sort, ascending or descending. */
-export type TaskBoardSortOrder = 'asc' | 'desc';
-
-/** One column of the kanban board, pairing its status and display colours with the tasks that belong to it. */
-export type TaskKanbanColumn = {
+/** A Linear team available to the connected user. */
+export type LinearTeam = { id: string; key: string; name: string };
+/** A Linear project available within a team. */
+export type LinearProjectSummary = { id: string; name: string; state: string };
+/** A workflow state used as a task board column. */
+export type LinearWorkflowState = {
   id: string;
-  title: string;
-  status: string;
+  name: string;
+  // Linear also has a 'duplicate' type; the string fallback tolerates types Linear adds later.
+  type: 'triage' | 'backlog' | 'unstarted' | 'started' | 'completed' | 'canceled' | 'duplicate' | (string & {});
   color: string;
-  headerColor: string;
-  tasks: TaskMasterTask[];
+  position: number;
 };
-
-/** A TaskMaster task's lifecycle state; the known values are enumerated and the string fallback tolerates statuses added by newer TaskMaster releases. */
-type TaskStatus =
-  | 'pending'
-  | 'in-progress'
-  | 'done'
-  | 'review'
-  | 'blocked'
-  | 'deferred'
-  | 'cancelled'
-  | string;
-
-/** A TaskMaster task's priority; high, medium and low are the known values and the string fallback tolerates anything else TaskMaster emits. */
-type TaskPriority = 'high' | 'medium' | 'low' | string;
+/** A Linear issue shown on the task board. */
+export type LinearIssue = {
+  id: string;
+  identifier: string;
+  title: string;
+  description: string | null;
+  url: string;
+  priority: number;
+  priorityLabel: string;
+  estimate: number | null;
+  state: LinearWorkflowState;
+  assignee: { id: string; name: string; avatarUrl: string | null } | null;
+  labels: Array<{ id: string; name: string; color: string }>;
+  parentId: string | null;
+  children: string[];
+  dueDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+  sortOrder: number;
+};
+/** Connection status for the current user. */
+export type LinearStatus = {
+  configured: boolean;
+  connected: boolean;
+  organizationName?: string;
+  userName?: string;
+  scope?: string;
+  needsReconnect: boolean;
+  source: 'env' | 'custom' | 'default' | null;
+};
+/** Public OAuth app configuration, without the client secret. */
+export type LinearConfig = {
+  configured: boolean;
+  source: 'env' | 'custom' | 'default' | null;
+  defaultAvailable: boolean;
+  hasCustomApp: boolean;
+  customClientId?: string;
+  redirectUri: string;
+  installRedirectUri: string;
+};
+/** A PRD in the new directory or the legacy read directory. */
+export type PrdFile = { name: string; content?: string; modified?: string; created?: string; path?: string; size?: number; legacy?: boolean };
 
 // ---------------------------
 

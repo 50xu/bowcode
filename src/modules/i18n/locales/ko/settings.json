@@ -343,22 +343,40 @@
     "loading": "로딩 중..."
   },
   "tasks": {
-    "checking": "TaskMaster 설치 확인 중...",
-    "notInstalled": {
-      "title": "TaskMaster AI CLI가 설치되지 않았습니다",
-      "description": "작업 관리 기능을 사용하려면 TaskMaster CLI가 필요합니다. 시작하려면 설치하세요:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "GitHub에서 보기",
-      "afterInstallation": "설치 후:",
-      "steps": {
-        "restart": "이 애플리케이션을 재시작하세요",
-        "autoAvailable": "TaskMaster 기능이 자동으로 활성화됩니다",
-        "initCommand": "프로젝트 디렉토리에서 task-master init을 사용하세요"
-      }
-    },
-    "settings": {
-      "enableLabel": "TaskMaster 통합 활성화",
-      "enableDescription": "인터페이스 전체에 TaskMaster 작업, 배너 및 사이드바 표시"
+    "connect": "Linear 연결",
+    "redirectUri": "리디렉션 URI",
+    "clientId": "클라이언트 ID",
+    "clientSecret": "클라이언트 비밀번호",
+    "linearSettings": "Linear 설정",
+    "copy": "복사",
+    "envProvided": "OAuth 자격 증명은 서버 환경에서 제공됩니다.",
+    "save": "저장",
+    "saved": "OAuth 앱 저장됨",
+    "connection": "연결",
+    "connectedAs": "{{organization}}에 {{user}}(으)로 연결됨",
+    "user": "사용자",
+    "notConnected": "Linear가 연결되지 않았습니다",
+    "disconnect": "연결 해제",
+    "providersTitle": "작업 제공자",
+    "providerDescription": "작업을 선형 문제로 계획",
+    "enableProvider": "{{provider}} 활성화",
+    "expandProvider": "{{provider}} 설정 표시",
+    "advanced": "자체 OAuth 앱 사용(고급)",
+    "defaultUnavailable": "공유 앱은 아직 사용할 수 없습니다. Linear를 연결하려면 자체 OAuth 앱을 추가하세요.",
+    "secretOptional": "PKCE의 경우 선택 사항",
+    "resetDefault": "기본 앱으로 재설정",
+    "resetDone": "기본 앱이 복원되었습니다.",
+    "reconnect": "다시 연결",
+    "needsReconnect": "다시 연결해야 함",
+    "notAvailable": "사용할 수 없음",
+    "connected": "연결됨",
+    "copied": "복사됨",
+    "enableHint": "계정을 연결하려면 Linear를 활성화하세요.",
+    "badge": {
+      "connected": "연결됨",
+      "notConnected": "연결 안 됨",
+      "needsReconnect": "재연결 필요",
+      "unavailable": "사용 불가"
     }
   },
   "agents": {
@@ -578,5 +596,8 @@
     "disable": "비활성화",
     "installAriaLabel": "플러그인 git 저장소 URL",
     "runningStatus": "실행 중"
+  },
+  "pageDescriptions": {
+    "tasks": "이슈로 작업을 계획하기 위한 Linear 연동."
   }
 }

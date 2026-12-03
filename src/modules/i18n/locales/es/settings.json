@@ -361,22 +361,40 @@
     "loading": "Cargando..."
   },
   "tasks": {
-    "checking": "Comprobando la instalación de TaskMaster...",
-    "notInstalled": {
-      "title": "La CLI de TaskMaster AI no está instalada",
-      "description": "La CLI de TaskMaster es necesaria para usar las funciones de gestión de tareas. Instálala para empezar:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "Ver en GitHub",
-      "afterInstallation": "Después de la instalación:",
-      "steps": {
-        "restart": "Reinicia esta aplicación",
-        "autoAvailable": "Las funciones de TaskMaster estarán disponibles automáticamente",
-        "initCommand": "Usa task-master init en el directorio de tu proyecto"
-      }
-    },
-    "settings": {
-      "enableLabel": "Activar integración con TaskMaster",
-      "enableDescription": "Muestra tareas, banners e indicadores de TaskMaster en la barra lateral y el resto de la interfaz"
+    "connect": "Conectar Linear",
+    "redirectUri": "URI de redireccionamiento",
+    "clientId": "ID de cliente",
+    "clientSecret": "Secreto del cliente",
+    "linearSettings": "Configuración de Linear",
+    "copy": "Copiar",
+    "envProvided": "Las credenciales OAuth las proporciona el entorno del servidor.",
+    "save": "Guardar",
+    "saved": "Aplicación OAuth guardada",
+    "connection": "Conexión",
+    "connectedAs": "Conectado a {{organization}} como {{user}}",
+    "user": "usuario",
+    "notConnected": "Linear no está conectado",
+    "disconnect": "Desconectar",
+    "providersTitle": "Proveedores de tareas",
+    "providerDescription": "Planificar el trabajo como cuestiones lineales.",
+    "enableProvider": "Habilitar {{provider}}",
+    "expandProvider": "Mostrar configuración {{provider}}",
+    "advanced": "Utilice su propia aplicación OAuth (avanzada)",
+    "defaultUnavailable": "La aplicación compartida aún no está disponible. Agregue su propia aplicación OAuth para conectarse a Linear.",
+    "secretOptional": "Opcional con PKCE",
+    "resetDefault": "Restablecer la aplicación predeterminada",
+    "resetDone": "Aplicación predeterminada restaurada",
+    "reconnect": "Reconectar",
+    "needsReconnect": "Necesita reconectarse",
+    "notAvailable": "No disponible",
+    "connected": "Conectado",
+    "copied": "Copiado",
+    "enableHint": "Habilite Linear para conectar su cuenta.",
+    "badge": {
+      "connected": "Conectado",
+      "notConnected": "Sin conexión",
+      "needsReconnect": "Requiere reconexión",
+      "unavailable": "No disponible"
     }
   },
   "agents": {
@@ -780,5 +798,8 @@
   "about": {
     "tagline": "Interfaz de código abierto para asistentes de programación con IA",
     "licensed": "Con licencia AGPL-3.0"
+  },
+  "pageDescriptions": {
+    "tasks": "Integración con Linear para planificar el trabajo mediante incidencias."
   }
 }

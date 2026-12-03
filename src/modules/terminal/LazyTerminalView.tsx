@@ -7,7 +7,7 @@ type TerminalViewProps = ComponentProps<typeof TerminalViewComponent>;
 
 const TerminalViewContent = lazy(() => import('@/modules/terminal/TerminalView').then(({ TerminalView }) => ({ default: TerminalView })));
 
-/** Used by project-workspace, provider-auth and task-master to load terminal sessions only when the terminal is shown. */
+/** Used by project-workspace, provider-auth and linear-tasks to load terminal sessions only when the terminal is shown. */
 export function TerminalView(props: TerminalViewProps) {
   return (
     <Suspense fallback={<div className="flex min-h-24 items-center justify-center text-sm text-muted-foreground" role="status">Loading terminal…</div>}>

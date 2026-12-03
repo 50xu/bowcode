@@ -324,22 +324,40 @@
     "loading": "Загрузка..."
   },
   "tasks": {
-    "checking": "Проверка установки TaskMaster...",
-    "notInstalled": {
-      "title": "TaskMaster AI CLI не установлен",
-      "description": "TaskMaster CLI требуется для использования функций управления задачами. Установите его для начала работы:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "Посмотреть на GitHub",
-      "afterInstallation": "После установки:",
-      "steps": {
-        "restart": "Перезапустите это приложение",
-        "autoAvailable": "Функции TaskMaster станут автоматически доступны",
-        "initCommand": "Используйте task-master init в каталоге вашего проекта"
-      }
-    },
-    "settings": {
-      "enableLabel": "Включить интеграцию TaskMaster",
-      "enableDescription": "Показывать задачи TaskMaster, баннеры и индикаторы боковой панели в интерфейсе"
+    "connect": "Подключить Linear",
+    "redirectUri": "URI перенаправления",
+    "clientId": "Идентификатор клиента",
+    "clientSecret": "Секрет клиента",
+    "linearSettings": "Настройки Linear",
+    "copy": "Копировать",
+    "envProvided": "Данные OAuth предоставляются окружением сервера.",
+    "save": "Сохранить",
+    "saved": "OAuth-приложение сохранено",
+    "connection": "Подключение",
+    "connectedAs": "Подключено к {{organization}} как {{user}}",
+    "user": "пользователь",
+    "notConnected": "Linear не подключен",
+    "disconnect": "Отключить",
+    "providersTitle": "Поставщики задач",
+    "providerDescription": "Планируйте работу как линейные задачи",
+    "enableProvider": "Включить {{provider}}",
+    "expandProvider": "Показать настройку {{provider}}",
+    "advanced": "Используйте собственное приложение OAuth (расширенное)",
+    "defaultUnavailable": "Общее приложение пока недоступно. Добавьте собственное приложение OAuth для подключения Linear.",
+    "secretOptional": "Опционально с PKCE",
+    "resetDefault": "Сбросить настройки приложения по умолчанию",
+    "resetDone": "Приложение по умолчанию восстановлено",
+    "reconnect": "Восстановить соединение",
+    "needsReconnect": "Требуется повторное подключение",
+    "notAvailable": "Нет в наличии",
+    "connected": "Подключено",
+    "copied": "Скопировано",
+    "enableHint": "Включите Linear, чтобы подключить свою учетную запись.",
+    "badge": {
+      "connected": "Подключено",
+      "notConnected": "Не подключено",
+      "needsReconnect": "Нужно переподключение",
+      "unavailable": "Недоступно"
     }
   },
   "agents": {
@@ -552,5 +570,8 @@
     "disable": "Выключить",
     "installAriaLabel": "URL git-репозитория плагина",
     "runningStatus": "запущен"
+  },
+  "pageDescriptions": {
+    "tasks": "Интеграция Linear для планирования работы через задачи."
   }
 }

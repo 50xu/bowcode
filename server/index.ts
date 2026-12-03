@@ -28,7 +28,7 @@ import {
     authRoutes,
     validateApiKey,
 } from './modules/auth/index.js';
-import { taskmasterRoutes } from './modules/taskmaster/index.js';
+import { linearRoutes, linearOauthCallbackRoutes, linearMcpRoutes, linearAgentService } from './modules/linear/index.js';
 import { commandsRoutes } from './modules/commands/index.js';
 import { settingsRoutes } from './modules/settings/index.js';
 import { settingsSyncRoutes } from './modules/settings-sync/index.js';
@@ -145,7 +145,7 @@ app.get('/health', (req, res) => {
 });
 
 // Optional API key validation (if configured)
-app.use('/api', validateApiKey);
+app.use('/api', (req, res, next) => (req.path === '/linear/oauth/callback' || req.path.startsWith('/linear-mcp/')) ? next() : validateApiKey(req, res, next));
 
 // Authentication routes (public)
 app.use('/api/auth', authRoutes);
@@ -165,8 +165,10 @@ app.use('/api/git', authenticateToken, gitRoutes);
 // Git worktree management (protected)
 app.use('/api/worktrees', authenticateToken, worktreesRoutes);
 
-// TaskMaster API Routes (protected)
-app.use('/api/taskmaster', authenticateToken, taskmasterRoutes);
+// Linear OAuth callback is authenticated by its single-use state.
+app.use('/api/linear/oauth/callback', linearOauthCallbackRoutes);
+app.use('/api/linear-mcp', linearMcpRoutes);
+app.use('/api/linear', authenticateToken, linearRoutes);
 
 // Commands API Routes (protected)
 app.use('/api/commands', authenticateToken, commandsRoutes);
@@ -342,6 +344,7 @@ async function startServer() {
     try {
         // Initialize authentication database
         await initializeDatabase();
+        void linearAgentService.reconcileAgentIntegration();
 
         // Configure Web Push (VAPID keys)
         configureWebPush();

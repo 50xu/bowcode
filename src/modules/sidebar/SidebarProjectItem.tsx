@@ -5,7 +5,7 @@ import type { TFunction } from 'i18next';
 
 import { cn } from '@/shared/utils';
 import { ActionMenu } from '@/shared/ui';
-import type { LLMProvider, MCPServerStatus, Project, ProjectSession, SessionWithProvider, SidebarSessionSelection } from '@/shared/types';
+import type { LLMProvider, Project, ProjectSession, SessionWithProvider, SidebarSessionSelection } from '@/shared/types';
 import { getTaskIndicatorStatus } from '@/modules/sidebar/utils/sidebarProjectFormatting';
 import { getProjectIdentity, getProjectSummary } from '@/modules/sidebar/utils/projectIdentity';
 import TaskIndicator from '@/modules/sidebar/TaskIndicator';
@@ -30,7 +30,6 @@ type SidebarProjectItemProps = {
   sessionRenameId: string | null;
   sessionRenameDraft: string;
   tasksEnabled: boolean;
-  mcpServerStatus: MCPServerStatus;
   onRenameDraftChange: (name: string) => void;
   onToggleProject: (projectId: string) => void;
   onProjectSelect: (project: Project) => void;
@@ -76,7 +75,6 @@ function SidebarProjectItem({
   sessionRenameId,
   sessionRenameDraft,
   tasksEnabled,
-  mcpServerStatus,
   onRenameDraftChange,
   onToggleProject,
   onProjectSelect,
@@ -110,7 +108,7 @@ function SidebarProjectItem({
   const isRowHighlighted = isSelected && !(isExpanded && selectedSession);
   const { Icon, hue } = getProjectIdentity(project);
   const summary = getProjectSummary(project, sessions, currentTime);
-  const taskStatus = getTaskIndicatorStatus(project, mcpServerStatus);
+  const taskStatus = getTaskIndicatorStatus(project);
   const mobileRenameInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -202,7 +200,7 @@ function SidebarProjectItem({
             {!isExpanded && <span className="block truncate text-xs leading-4 text-muted-foreground/90" title={summary}>{summary}</span>}
           </span>
         </button>
-        {tasksEnabled && <TaskIndicator status={taskStatus} size="xs" className="hidden shrink-0 md:inline-flex" />}
+        {tasksEnabled && <TaskIndicator status={taskStatus} teamKey={project.linear?.teamKey} size="xs" className="hidden shrink-0 md:inline-flex" />}
         {isStarred && !isEditing && (
           <Star className="h-3 w-3 shrink-0 fill-current text-yellow-500 dark:text-yellow-400" aria-label={t('tooltips.removeFromFavorites')} />
         )}

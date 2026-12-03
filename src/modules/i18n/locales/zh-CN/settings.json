@@ -343,22 +343,40 @@
     "loading": "加载中..."
   },
   "tasks": {
-    "checking": "正在检查 TaskMaster 安装...",
-    "notInstalled": {
-      "title": "未安装 TaskMaster AI CLI",
-      "description": "需要 TaskMaster CLI 才能使用任务管理功能。安装它以开始使用：",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "在 GitHub 上查看",
-      "afterInstallation": "安装后：",
-      "steps": {
-        "restart": "重启此应用程序",
-        "autoAvailable": "TaskMaster 功能将自动可用",
-        "initCommand": "在项目目录中使用 task-master init"
-      }
-    },
-    "settings": {
-      "enableLabel": "启用 TaskMaster 集成",
-      "enableDescription": "在整个界面中显示 TaskMaster 任务、横幅和侧边栏指示器"
+    "connect": "连接 Linear",
+    "redirectUri": "重定向URI",
+    "clientId": "客户ID",
+    "clientSecret": "客户秘密",
+    "linearSettings": "Linear 设置",
+    "copy": "复制",
+    "envProvided": "OAuth 凭据由服务器环境提供。",
+    "save": "保存",
+    "saved": "OAuth 应用已保存",
+    "connection": "连接",
+    "connectedAs": "已以 {{user}} 身份连接到 {{organization}}",
+    "user": "用户",
+    "notConnected": "Linear 未连接",
+    "disconnect": "断开连接",
+    "providersTitle": "任务提供者",
+    "providerDescription": "将工作计划为线性问题",
+    "enableProvider": "启用 {{provider}}",
+    "expandProvider": "显示 {{provider}} 设置",
+    "advanced": "使用您自己的 OAuth 应用程序（高级）",
+    "defaultUnavailable": "共享应用程序尚不可用。添加您自己的 OAuth 应用程序以连接 Linear。",
+    "secretOptional": "可选配 PKCE",
+    "resetDefault": "重置为默认应用程序",
+    "resetDone": "恢复默认应用程序",
+    "reconnect": "重新连接",
+    "needsReconnect": "需要重新连接",
+    "notAvailable": "无法使用",
+    "connected": "已连接",
+    "copied": "已复制",
+    "enableHint": "启用 Linear 以连接您的帐户。",
+    "badge": {
+      "connected": "已连接",
+      "notConnected": "未连接",
+      "needsReconnect": "需要重新连接",
+      "unavailable": "不可用"
     }
   },
   "agents": {
@@ -578,5 +596,8 @@
     "disable": "禁用",
     "installAriaLabel": "插件 git 仓库 URL",
     "runningStatus": "运行中"
+  },
+  "pageDescriptions": {
+    "tasks": "通过议题规划工作的 Linear 集成。"
   }
 }

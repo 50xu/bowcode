@@ -4,7 +4,7 @@ import { api } from '@/shared/api';
 import type { ExistingPrdFile } from '@/shared/types';
 
 type PrdListResponse = {
-  prdFiles?: ExistingPrdFile[];
+  files?: ExistingPrdFile[];
   prds?: ExistingPrdFile[];
 };
 
@@ -19,7 +19,7 @@ type UsePrdRegistryResult = {
 };
 
 function getPrdFiles(data: PrdListResponse): ExistingPrdFile[] {
-  return data.prdFiles || data.prds || [];
+  return data.files || data.prds || [];
 }
 
 export function usePrdRegistry({ projectId }: UsePrdRegistryArgs): UsePrdRegistryResult {
@@ -32,7 +32,7 @@ export function usePrdRegistry({ projectId }: UsePrdRegistryArgs): UsePrdRegistr
     }
 
     try {
-      const response = await api.taskmaster.prdFiles(projectId);
+      const response = await api.linear.prdFiles(projectId);
       if (!response.ok) {
         setExistingPrds([]);
         return;

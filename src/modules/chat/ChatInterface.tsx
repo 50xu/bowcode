@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 import { ArrowDownIcon } from 'lucide-react';
 
-import { useTasksSettings } from '@/modules/task-master';
+import { useTasksSettings } from '@/modules/linear-tasks';
 import { usePaletteOpsRegister } from '@/modules/command-palette';
 import { useWebSocket } from '@/shared/context/WebSocketContext';
 import PermissionContext from '@/modules/chat/context/PermissionContext';
@@ -72,7 +72,8 @@ function ChatInterface({
   newSessionTrigger,
   onShowAllTasks,
 }: ChatInterfaceProps) {
-  const { tasksEnabled, isTaskMasterInstalled } = useTasksSettings();
+  const { tasksEnabled, status } = useTasksSettings();
+  const isLinearConnected = status?.connected ?? false;
   const { subscribe } = useWebSocket();
   const { t } = useTranslation('chat');
   const processingSessions = useProcessingSessions();
@@ -505,7 +506,7 @@ function ChatInterface({
               providerModelActions={providerModelActions}
               providerModelsLoading={providerModelsLoading}
               tasksEnabled={tasksEnabled}
-              isTaskMasterInstalled={isTaskMasterInstalled}
+              isLinearConnected={isLinearConnected}
               onShowAllTasks={onShowAllTasks}
               setInput={setInput}
               isLoadingMoreMessages={isLoadingMoreMessages}

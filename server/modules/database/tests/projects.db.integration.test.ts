@@ -126,7 +126,8 @@ test('migration backfills only existing user projects once, before discovering m
 test('project primary-key rebuild preserves user-added flags', async () => {
   await withIsolatedDatabase(() => {
     const db = getConnection();
-    db.exec(`DROP TABLE projects;
+    db.exec(`DROP TABLE IF EXISTS project_linear_links;
+      DROP TABLE projects;
       CREATE TABLE projects (project_id TEXT, project_path TEXT UNIQUE, isUserAdded BOOLEAN DEFAULT 0);
       INSERT INTO projects VALUES ('kept', '/kept', 1), ('hidden', '/hidden', 0);`);
     runMigrations(db);

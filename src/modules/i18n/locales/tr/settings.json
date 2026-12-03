@@ -325,22 +325,40 @@
     "loading": "Yükleniyor..."
   },
   "tasks": {
-    "checking": "TaskMaster kurulumu kontrol ediliyor...",
-    "notInstalled": {
-      "title": "TaskMaster AI CLI Kurulu Değil",
-      "description": "Görev yönetim özelliklerini kullanmak için TaskMaster CLI gereklidir. Başlamak için kur:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "GitHub'da Görüntüle",
-      "afterInstallation": "Kurulumdan sonra:",
-      "steps": {
-        "restart": "Bu uygulamayı yeniden başlat",
-        "autoAvailable": "TaskMaster özellikleri otomatik olarak kullanılabilir hale gelecek",
-        "initCommand": "Proje dizininde task-master init komutunu kullan"
-      }
-    },
-    "settings": {
-      "enableLabel": "TaskMaster Entegrasyonunu Etkinleştir",
-      "enableDescription": "TaskMaster görevlerini, banner'larını ve kenar çubuğu göstergelerini arayüz genelinde göster"
+    "connect": "Linear’a bağlan",
+    "redirectUri": "URI'yi yönlendir",
+    "clientId": "Müşteri Kimliği",
+    "clientSecret": "Müşteri Sırrı",
+    "linearSettings": "Linear ayarları",
+    "copy": "Kopyala",
+    "envProvided": "OAuth kimlik bilgileri sunucu ortamı tarafından sağlanır.",
+    "save": "Kaydet",
+    "saved": "OAuth uygulaması kaydedildi",
+    "connection": "Bağlantı",
+    "connectedAs": "{{organization}} kuruluşuna {{user}} olarak bağlandı",
+    "user": "kullanıcı",
+    "notConnected": "Linear bağlı değil",
+    "disconnect": "Bağlantıyı kes",
+    "providersTitle": "Görev sağlayıcılar",
+    "providerDescription": "Çalışmayı Doğrusal konular olarak planlayın",
+    "enableProvider": "{{provider}}'yu etkinleştir",
+    "expandProvider": "{{provider}} kurulumunu göster",
+    "advanced": "Kendi OAuth uygulamanızı kullanın (gelişmiş)",
+    "defaultUnavailable": "Paylaşılan uygulama henüz kullanılamıyor. Doğrusal'a bağlanmak için kendi OAuth uygulamanızı ekleyin.",
+    "secretOptional": "PKCE ile isteğe bağlı",
+    "resetDefault": "Varsayılan uygulamaya sıfırla",
+    "resetDone": "Varsayılan uygulama geri yüklendi",
+    "reconnect": "Yeniden bağlan",
+    "needsReconnect": "Yeniden bağlanma gerekiyor",
+    "notAvailable": "Müsait değil",
+    "connected": "Bağlı",
+    "copied": "Kopyalandı",
+    "enableHint": "Hesabınıza bağlanmak için Doğrusal'ı etkinleştirin.",
+    "badge": {
+      "connected": "Bağlı",
+      "notConnected": "Bağlı değil",
+      "needsReconnect": "Yeniden bağlantı gerekli",
+      "unavailable": "Kullanılamıyor"
     }
   },
   "agents": {
@@ -552,5 +570,8 @@
     "disable": "Devre Dışı Bırak",
     "installAriaLabel": "Eklenti git deposu URL'si",
     "runningStatus": "çalışıyor"
+  },
+  "pageDescriptions": {
+    "tasks": "İşleri görevler olarak planlamak için Linear entegrasyonu."
   }
 }

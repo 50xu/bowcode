@@ -360,22 +360,40 @@
     "loading": "Memuat..."
   },
   "tasks": {
-    "checking": "Memeriksa instalasi TaskMaster...",
-    "notInstalled": {
-      "title": "TaskMaster AI CLI Belum Terpasang",
-      "description": "TaskMaster CLI diperlukan untuk menggunakan fitur manajemen tugas. Instal untuk memulai:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "Lihat di GitHub",
-      "afterInstallation": "Setelah instalasi:",
-      "steps": {
-        "restart": "Mulai ulang aplikasi ini",
-        "autoAvailable": "Fitur TaskMaster akan otomatis tersedia",
-        "initCommand": "Gunakan task-master init di direktori proyek"
-      }
-    },
-    "settings": {
-      "enableLabel": "Aktifkan Integrasi TaskMaster",
-      "enableDescription": "Tampilkan tugas, banner, dan indikator sidebar TaskMaster di seluruh antarmuka"
+    "connect": "Hubungkan Linear",
+    "redirectUri": "Arahkan ulang URI",
+    "clientId": "ID Klien",
+    "clientSecret": "Rahasia Klien",
+    "linearSettings": "Pengaturan Linear",
+    "copy": "Salin",
+    "envProvided": "Kredensial OAuth disediakan oleh lingkungan server.",
+    "save": "Simpan",
+    "saved": "Aplikasi OAuth disimpan",
+    "connection": "Koneksi",
+    "connectedAs": "Terhubung ke {{organization}} sebagai {{user}}",
+    "user": "pengguna",
+    "notConnected": "Linear belum terhubung",
+    "disconnect": "Putuskan",
+    "providersTitle": "Penyedia tugas",
+    "providerDescription": "Rencanakan pekerjaan sebagai masalah linier",
+    "enableProvider": "Aktifkan {{provider}}",
+    "expandProvider": "Tampilkan pengaturan {{provider}}",
+    "advanced": "Gunakan aplikasi OAuth Anda sendiri (lanjutan)",
+    "defaultUnavailable": "Aplikasi bersama belum tersedia. Tambahkan aplikasi OAuth Anda sendiri untuk menghubungkan Linear.",
+    "secretOptional": "Opsional dengan PKCE",
+    "resetDefault": "Setel ulang ke aplikasi default",
+    "resetDone": "Aplikasi default dipulihkan",
+    "reconnect": "Hubungkan kembali",
+    "needsReconnect": "Perlu disambungkan kembali",
+    "notAvailable": "Tidak tersedia",
+    "connected": "Terhubung",
+    "copied": "Disalin",
+    "enableHint": "Aktifkan Linear untuk menghubungkan akun Anda.",
+    "badge": {
+      "connected": "Terhubung",
+      "notConnected": "Belum terhubung",
+      "needsReconnect": "Perlu terhubung ulang",
+      "unavailable": "Tidak tersedia"
     }
   },
   "agents": {
@@ -763,5 +781,8 @@
   "about": {
     "tagline": "Antarmuka asisten coding AI open source",
     "licensed": "Dilisensikan di bawah AGPL-3.0"
+  },
+  "pageDescriptions": {
+    "tasks": "Integrasi Linear untuk merencanakan pekerjaan sebagai isu."
   }
 }

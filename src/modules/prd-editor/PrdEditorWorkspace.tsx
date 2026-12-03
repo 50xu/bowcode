@@ -8,6 +8,7 @@ import PrdEditorFooter from '@/modules/prd-editor/PrdEditorFooter';
 import PrdEditorHeader from '@/modules/prd-editor/PrdEditorHeader';
 
 type PrdEditorWorkspaceProps = {
+  projectId?: string;
   content: string;
   onContentChange: (nextContent: string) => void;
   fileName: string;
@@ -23,6 +24,7 @@ type PrdEditorWorkspaceProps = {
 
 /** Rendered by PRDEditor inside the prd-editor module to lay out the PRD header, editing body and footer once the document has loaded. */
 export default function PrdEditorWorkspace({
+  projectId,
   content,
   onContentChange,
   fileName,
@@ -108,6 +110,7 @@ export default function PrdEditorWorkspace({
 
       <GenerateTasksModal
         isOpen={showGenerateModal}
+        projectId={projectId}
         fileName={ensurePrdExtension(fileName || 'prd')}
         onClose={() => setShowGenerateModal(false)}
       />

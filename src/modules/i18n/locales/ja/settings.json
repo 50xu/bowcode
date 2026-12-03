@@ -324,22 +324,40 @@
     "loading": "読み込み中..."
   },
   "tasks": {
-    "checking": "TaskMasterのインストールを確認しています...",
-    "notInstalled": {
-      "title": "TaskMaster AI CLIがインストールされていません",
-      "description": "タスク管理機能を使用するにはTaskMaster CLIが必要です。以下のコマンドでインストールしてください:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "GitHubで見る",
-      "afterInstallation": "インストール後:",
-      "steps": {
-        "restart": "このアプリケーションを再起動してください",
-        "autoAvailable": "TaskMaster機能が自動的に利用可能になります",
-        "initCommand": "プロジェクトディレクトリで task-master init を実行してください"
-      }
-    },
-    "settings": {
-      "enableLabel": "TaskMaster統合を有効にする",
-      "enableDescription": "インターフェース全体でTaskMasterのタスク、バナー、サイドバーインジケータを表示します"
+    "connect": "Linear に接続",
+    "redirectUri": "リダイレクトURI",
+    "clientId": "クライアントID",
+    "clientSecret": "クライアントシークレット",
+    "linearSettings": "Linear の設定",
+    "copy": "コピー",
+    "envProvided": "OAuth 認証情報はサーバー環境から提供されます。",
+    "save": "保存",
+    "saved": "OAuth アプリを保存しました",
+    "connection": "接続",
+    "connectedAs": "{{organization}} に {{user}} として接続中",
+    "user": "ユーザー",
+    "notConnected": "Linear に接続されていません",
+    "disconnect": "切断",
+    "providersTitle": "タスクプロバイダー",
+    "providerDescription": "作業を線形問題として計画する",
+    "enableProvider": "{{provider}} を有効にする",
+    "expandProvider": "{{provider}} セットアップを表示",
+    "advanced": "独自の OAuth アプリを使用する (上級)",
+    "defaultUnavailable": "共有アプリはまだ利用できません。独自の OAuth アプリを追加して Linear に接続します。",
+    "secretOptional": "PKCE ではオプション",
+    "resetDefault": "デフォルトのアプリにリセットする",
+    "resetDone": "デフォルトのアプリが復元されました",
+    "reconnect": "再接続",
+    "needsReconnect": "再接続が必要です",
+    "notAvailable": "利用不可",
+    "connected": "接続済み",
+    "copied": "コピーされました",
+    "enableHint": "Linear を有効にしてアカウントに接続します。",
+    "badge": {
+      "connected": "接続済み",
+      "notConnected": "未接続",
+      "needsReconnect": "再接続が必要",
+      "unavailable": "利用不可"
     }
   },
   "agents": {
@@ -552,5 +570,8 @@
     "disable": "無効にする",
     "installAriaLabel": "プラグインのgitリポジトリURL",
     "runningStatus": "実行中"
+  },
+  "pageDescriptions": {
+    "tasks": "課題で作業を計画するための Linear 連携。"
   }
 }

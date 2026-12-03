@@ -29,3 +29,7 @@ export { schedulesDb } from '@/modules/database/repositories/schedules.db.js';
 export type { ClaimedScheduleFire, ScheduleRow } from '@/modules/database/repositories/schedules.db.js';
 export { scheduleRunsDb } from '@/modules/database/repositories/schedule-runs.db.js';
 export type { ScheduleRunRow } from '@/modules/database/repositories/schedule-runs.db.js';
+
+// Used by Linear to persist each project's linked team and optional Linear project.
+export { projectLinearLinksDb } from '@/modules/database/repositories/project-linear-links.db.js';
+export type { ProjectLinearLink } from '@/modules/database/repositories/project-linear-links.db.js';

@@ -119,33 +119,33 @@ const projectsHaveChanges = (
       Boolean(nextProject.isStarred) !== Boolean(prevProject.isStarred) ||
       serialize(nextProject.sessionMeta) !== serialize(prevProject.sessionMeta) ||
       serialize(nextProject.sessions) !== serialize(prevProject.sessions) ||
-      serialize(nextProject.taskmaster) !== serialize(prevProject.taskmaster)
+      serialize(nextProject.linear) !== serialize(prevProject.linear)
     );
   });
 };
 
-const mergeTaskMasterCache = (nextProjects: Project[], previousProjects: Project[]): Project[] => {
+const mergeLinearCache = (nextProjects: Project[], previousProjects: Project[]): Project[] => {
   if (previousProjects.length === 0) {
     return nextProjects;
   }
 
   // Keyed by `projectId` (the DB primary key) so caches stay correct across
   // renames and other mutations that might have changed the display name.
-  const previousTaskMasterByProject = new Map(
+  const previousLinearByProject = new Map(
     previousProjects
-      .filter((project) => Boolean(project.taskmaster))
-      .map((project) => [project.projectId, project.taskmaster]),
+      .filter((project) => Boolean(project.linear))
+      .map((project) => [project.projectId, project.linear]),
   );
 
   return nextProjects.map((project) => {
-    const cachedTaskMasterInfo = previousTaskMasterByProject.get(project.projectId);
-    if (!cachedTaskMasterInfo) {
+    const cachedLinearInfo = previousLinearByProject.get(project.projectId);
+    if (!cachedLinearInfo || project.linear !== undefined) {
       return project;
     }
 
     return {
       ...project,
-      taskmaster: cachedTaskMasterInfo,
+      linear: cachedLinearInfo,
     };
   });
 };
@@ -327,7 +327,7 @@ const projectFromRegistration = (project: Project): Project => ({
   isUserAdded: project.isUserAdded,
   sessions: project.sessions ?? [],
   sessionMeta: project.sessionMeta ?? { hasMore: false, total: countLoadedProjectSessions(project) },
-  taskmaster: project.taskmaster,
+  linear: project.linear,
 });
 
 const removeSessionFromProject = (project: Project, sessionIdToDelete: string): Project => {
@@ -537,15 +537,23 @@ export function useProjectsState({
         setIsLoadingProjects(true);
       }
       const response = await api.projects();
-      const projectData = (await response.json()) as Project[];
+      const listedProjects = (await response.json()) as Project[];
+      const projectData = await Promise.all(listedProjects.map(async project => {
+        try {
+          const linkResponse = await api.linear.link(project.projectId);
+          return linkResponse.ok ? { ...project, linear: await linkResponse.json() as Project['linear'] } : project;
+        } catch {
+          return project;
+        }
+      }));
 
       if (projectsRequestIdRef.current !== requestId) {
         return;
       }
 
       setProjects((prevProjects) => {
-        const projectsWithTaskMaster = mergeTaskMasterCache(projectData, prevProjects);
-        const mergedProjects = mergeExpandedSessionPages(prevProjects, projectsWithTaskMaster);
+        const projectsWithLinear = mergeLinearCache(projectData, prevProjects);
+        const mergedProjects = mergeExpandedSessionPages(prevProjects, projectsWithLinear);
 
         if (prevProjects.length === 0) {
           return mergedProjects;
@@ -665,29 +673,25 @@ export function useProjectsState({
     ));
   }, []);
 
-  // Hydrates TaskMaster details for the given `projectId`. The project
+  // Hydrates Linear details for the given `projectId`. The project
   // identifier comes directly from the DB-driven /api/projects response.
-  const hydrateProjectTaskMaster = useCallback(async (projectId: string) => {
+  const hydrateProjectLinear = useCallback(async (projectId: string) => {
     if (!projectId) {
       return;
     }
 
     try {
-      const response = await api.projectTaskmaster(projectId);
+      const response = await api.linear.link(projectId);
       if (!response.ok) {
         return;
       }
 
-      const data = (await response.json()) as { taskmaster?: Project['taskmaster'] };
-      const taskMasterInfo = data.taskmaster;
-      if (!taskMasterInfo) {
-        return;
-      }
+      const linearInfo = (await response.json()) as Project['linear'];
 
       setProjects((previousProjects) =>
         previousProjects.map((project) =>
           project.projectId === projectId
-            ? { ...project, taskmaster: taskMasterInfo }
+            ? { ...project, linear: linearInfo }
             : project,
         ),
       );
@@ -699,11 +703,11 @@ export function useProjectsState({
 
         return {
           ...previousProject,
-          taskmaster: taskMasterInfo,
+          linear: linearInfo,
         };
       });
     } catch (error) {
-      console.error(`Error fetching TaskMaster info for project ${projectId}:`, error);
+      console.error(`Error fetching Linear info for project ${projectId}:`, error);
     }
   }, []);
 
@@ -726,8 +730,8 @@ export function useProjectsState({
       return;
     }
 
-    void hydrateProjectTaskMaster(selectedProject.projectId);
-  }, [hydrateProjectTaskMaster, selectedProject?.projectId]);
+    void hydrateProjectLinear(selectedProject.projectId);
+  }, [hydrateProjectLinear, selectedProject?.projectId]);
 
   // Auto-select the project when there is only one, so the user lands on the new session page
   useEffect(() => {
@@ -1145,8 +1149,8 @@ export function useProjectsState({
     try {
       const response = await api.projects();
       const freshProjects = (await response.json()) as Project[];
-      const projectsWithTaskMaster = mergeTaskMasterCache(freshProjects, projects);
-      const mergedProjects = mergeExpandedSessionPages(projects, projectsWithTaskMaster);
+      const projectsWithLinear = mergeLinearCache(freshProjects, projects);
+      const mergedProjects = mergeExpandedSessionPages(projects, projectsWithLinear);
 
       setProjects((prevProjects) =>
         projectsHaveChanges(prevProjects, mergedProjects) ? mergedProjects : prevProjects,

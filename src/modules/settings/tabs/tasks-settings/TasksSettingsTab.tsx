@@ -1,100 +1,351 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { useTasksSettings } from '@/modules/task-master';
+import { Check, ChevronDown, Copy, ExternalLink } from 'lucide-react';
+import { api, readApiJson, formatApiError } from '@/shared/api';
+import type { LinearConfig } from '@/shared/types';
+import {
+  taskProviders,
+  useTasksSettings,
+  LinearConnectPanel,
+} from '@/modules/linear-tasks';
+import type { TaskProviderDefinition } from '@/modules/linear-tasks';
+import {
+  Badge,
+  Button,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  Input,
+} from '@/shared/ui';
 import SettingsCard from '@/modules/settings/SettingsCard';
 import SettingsRow from '@/modules/settings/SettingsRow';
 import SettingsSection from '@/modules/settings/SettingsSection';
 import SettingsToggle from '@/modules/settings/SettingsToggle';
 
-/** Rendered by Settings for the "tasks" tab, configuring task tracking preferences. */
+function readExpanded(id: string) {
+  try {
+    return localStorage.getItem(`task-provider-expanded:${id}`) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function LinearProviderCard({
+  provider,
+}: {
+  provider: TaskProviderDefinition;
+}) {
+  const { t } = useTranslation('settings');
+  const { t: taskText } = useTranslation('tasks');
+  const { isProviderEnabled, setProviderEnabled, status, refreshStatus, agentIntegrationActive } =
+    useTasksSettings();
+  const enabled = isProviderEnabled(provider.id);
+  // Configuration determines whether the custom app form or the default app is shown.
+  const [config, setConfig] = useState<LinearConfig | null>(null);
+  // The provider card remembers the user's expansion choice across settings visits.
+  const [expanded, setExpanded] = useState(() => readExpanded(provider.id));
+  // The advanced form opens for a custom app or when no app is available.
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  // These values stay local until Save is pressed.
+  const [clientId, setClientId] = useState('');
+  const [clientSecret, setClientSecret] = useState('');
+  // Copy feedback clears after a short delay.
+  const [copied, setCopied] = useState(false);
+  // Server and form errors appear beside the related controls.
+  const [error, setError] = useState('');
+  // Successful app changes give a brief confirmation.
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    void api.linear
+      .config()
+      .then((response) => readApiJson<LinearConfig>(response))
+      .then((value) => {
+        setConfig(value);
+        setClientId(value.customClientId ?? '');
+        setAdvancedOpen(
+          value.source === 'custom' ||
+            (!value.defaultAvailable &&
+              !value.hasCustomApp &&
+              value.source !== 'env'),
+        );
+      })
+      .catch((caught) => setError(formatApiError(caught)));
+  }, []);
+  useEffect(() => {
+    if (enabled && status && !status.connected) setExpanded(true);
+  }, [enabled, status?.connected]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        `task-provider-expanded:${provider.id}`,
+        String(expanded),
+      );
+    } catch {
+      // An unavailable localStorage only loses the remembered expansion choice.
+    }
+  }, [provider.id, expanded]);
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = window.setTimeout(() => setCopied(false), 1500);
+    return () => window.clearTimeout(timeout);
+  }, [copied]);
+
+  async function saveConfig() {
+    setError('');
+    try {
+      const updated = await readApiJson<LinearConfig>(
+        await api.linear.saveConfig(clientId, clientSecret || undefined),
+      );
+      setConfig(updated);
+      setClientSecret('');
+      setMessage(t('tasks.saved'));
+      await refreshStatus();
+    } catch (caught) {
+      setError(formatApiError(caught));
+    }
+  }
+  async function resetConfig() {
+    setError('');
+    try {
+      const updated = await readApiJson<LinearConfig>(
+        await api.linear.deleteConfig(),
+      );
+      setConfig(updated);
+      setClientId('');
+      setClientSecret('');
+      setMessage(t('tasks.resetDone'));
+      await refreshStatus();
+    } catch (caught) {
+      setError(formatApiError(caught));
+    }
+  }
+  async function disconnect() {
+    setError('');
+    try {
+      await readApiJson(await api.linear.disconnect());
+      await refreshStatus();
+    } catch (caught) {
+      setError(formatApiError(caught));
+    }
+  }
+  async function copyRedirect() {
+    if (!config) return;
+    try {
+      await navigator.clipboard.writeText(config.installRedirectUri);
+      setCopied(true);
+    } catch (caught) {
+      setError(formatApiError(caught));
+    }
+  }
+
+  const statusKey = !status?.configured
+    ? 'unavailable'
+    : status.needsReconnect
+      ? 'needsReconnect'
+      : status.connected
+        ? 'connected'
+        : 'notConnected';
+  const Icon = provider.icon;
+  return (
+    <SettingsCard>
+      <Collapsible open={expanded} onOpenChange={setExpanded}>
+        <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:flex-nowrap">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+            <Icon className="size-6" />
+          </div>
+          <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-auto">
+            <div className="font-medium">{provider.name}</div>
+            <div className="truncate text-sm text-muted-foreground">
+              {t(provider.descriptionKey)}
+              {status?.connected && status.organizationName
+                ? ` · ${status.organizationName} / ${status.userName || t('tasks.user')}`
+                : ''}
+            </div>
+          </div>
+          <Badge
+            variant={statusKey === 'connected' ? 'secondary' : 'outline'}
+            className="shrink-0"
+          >
+            {t(`tasks.badge.${statusKey}`)}
+          </Badge>
+          <SettingsToggle
+            checked={enabled}
+            onChange={(value) => setProviderEnabled(provider.id, value)}
+            ariaLabel={t('tasks.enableProvider', { provider: provider.name })}
+          />
+          <CollapsibleTrigger
+            aria-label={t('tasks.expandProvider', { provider: provider.name })}
+            className="rounded-md p-2 hover:bg-accent"
+          >
+            <ChevronDown
+              className={`size-4 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+            />
+          </CollapsibleTrigger>
+        </div>
+        <CollapsibleContent>
+          <div
+            className={`border-t border-border py-2 ${enabled ? '' : 'opacity-60'}`}
+          >
+            <div className="px-4 py-3">
+              <LinearConnectPanel
+                variant="settings"
+                connected={Boolean(status?.connected)}
+                statusText={
+                  status?.connected
+                    ? t('tasks.connectedAs', {
+                        organization: status.organizationName || 'Linear',
+                        user: status.userName || t('tasks.user'),
+                      })
+                    : t('tasks.badge.notConnected')
+                }
+                disabled={!enabled || !status?.configured}
+                reconnect={status?.needsReconnect}
+                onDisconnect={() => void disconnect()}
+              />
+            </div>
+            <SettingsRow
+              label={taskText('agentTools')}
+              description={taskText(
+                agentIntegrationActive ? 'agentToolsActiveDescription' : 'agentToolsInactiveDescription',
+              )}
+            >
+              <Badge variant={agentIntegrationActive ? 'secondary' : 'outline'}>
+                {taskText(agentIntegrationActive ? 'agentToolsActive' : 'agentToolsInactive')}
+              </Badge>
+            </SettingsRow>
+            {!enabled && (
+              <p className="px-4 pb-3 text-sm text-muted-foreground">
+                {t('tasks.enableHint')}
+              </p>
+            )}
+            <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
+              <CollapsibleTrigger className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium hover:bg-accent">
+                <ChevronDown
+                  className={`size-4 transition-transform duration-200 ${advancedOpen ? 'rotate-180' : '-rotate-90'}`}
+                />
+                {t('tasks.advanced')}
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <div className="pb-3">
+                  {config?.source === 'env' ? (
+                    <p className="px-4 py-2 text-sm text-muted-foreground">
+                      {t('tasks.envProvided')}
+                    </p>
+                  ) : (
+                    <>
+                      {!config?.defaultAvailable && !config?.hasCustomApp && (
+                        <p className="px-4 py-2 text-sm text-muted-foreground">
+                          {t('tasks.defaultUnavailable')}
+                        </p>
+                      )}
+                      <a
+                        href={provider.docsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-4 py-2 text-sm text-primary hover:underline"
+                      >
+                        {t('tasks.linearSettings')}
+                        <ExternalLink className="size-3" />
+                      </a>
+                      <SettingsRow label={t('tasks.redirectUri')} stacked>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <Input
+                            readOnly
+                            aria-label={t('tasks.redirectUri')}
+                            value={config?.installRedirectUri ?? ''}
+                            className="min-w-0"
+                          />
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            aria-label={
+                              copied ? t('tasks.copied') : t('tasks.copy')
+                            }
+                            onClick={() => void copyRedirect()}
+                          >
+                            {copied ? <Check /> : <Copy />}
+                            {copied ? t('tasks.copied') : t('tasks.copy')}
+                          </Button>
+                        </div>
+                      </SettingsRow>
+                      <SettingsRow label={t('tasks.clientId')} stacked>
+                        <Input
+                          aria-label={t('tasks.clientId')}
+                          value={clientId}
+                          onChange={(event) => setClientId(event.target.value)}
+                        />
+                      </SettingsRow>
+                      <SettingsRow
+                        label={t('tasks.clientSecret')}
+                        description={t('tasks.secretOptional')}
+                        stacked
+                      >
+                        <Input
+                          aria-label={t('tasks.clientSecret')}
+                          type="password"
+                          value={clientSecret}
+                          onChange={(event) =>
+                            setClientSecret(event.target.value)
+                          }
+                        />
+                      </SettingsRow>
+                      {error && (
+                        <p
+                          role="alert"
+                          className="px-4 py-2 text-sm text-destructive"
+                        >
+                          {error}
+                        </p>
+                      )}
+                      {message && (
+                        <p
+                          role="status"
+                          className="px-4 py-2 text-sm text-muted-foreground"
+                        >
+                          {message}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap justify-end gap-2 px-4 py-2">
+                        {config?.hasCustomApp && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => void resetConfig()}
+                          >
+                            {t('tasks.resetDefault')}
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          disabled={!clientId.trim()}
+                          onClick={() => void saveConfig()}
+                        >
+                          {t('tasks.save')}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
+    </SettingsCard>
+  );
+}
+
+/** Used by Settings to configure task providers and their OAuth apps. */
 export default function TasksSettingsTab() {
   const { t } = useTranslation('settings');
-  const {
-    tasksEnabled,
-    setTasksEnabled,
-    isTaskMasterInstalled,
-    isCheckingInstallation,
-  } = useTasksSettings();
-
   return (
-    <div className="space-y-8">
-      <SettingsSection title={t('mainTabs.tasks')}>
-        {isCheckingInstallation ? (
-          <SettingsCard className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              <span className="text-sm text-muted-foreground">{t('tasks.checking')}</span>
-            </div>
-          </SettingsCard>
-        ) : (
-          <>
-            {!isTaskMasterInstalled && (
-              <div className="rounded-xl border border-orange-200 bg-orange-50 p-4 dark:border-orange-800/50 dark:bg-orange-950/30">
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-100 dark:bg-orange-900/50">
-                    <svg className="h-4 w-4 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                    </svg>
-                  </div>
-                  <div className="flex-1">
-                    <div className="mb-2 font-medium text-orange-900 dark:text-orange-100">
-                      {t('tasks.notInstalled.title')}
-                    </div>
-                    <div className="space-y-3 text-sm text-orange-800 dark:text-orange-200">
-                      <p>{t('tasks.notInstalled.description')}</p>
-
-                      <div className="rounded-lg bg-orange-100 p-3 font-mono text-sm dark:bg-orange-900/40">
-                        <code>{t('tasks.notInstalled.installCommand')}</code>
-                      </div>
-
-                      <div>
-                        <a
-                          href="https://github.com/eyaltoledano/claude-task-master"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                        >
-                          <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M10 0C4.477 0 0 4.484 0 10.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0110 4.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.203 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.942.359.31.678.921.678 1.856 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0020 10.017C20 4.484 15.522 0 10 0z" clipRule="evenodd" />
-                          </svg>
-                          {t('tasks.notInstalled.viewOnGitHub')}
-                          <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                          </svg>
-                        </a>
-                      </div>
-
-                      <div className="space-y-2">
-                        <p className="font-medium">{t('tasks.notInstalled.afterInstallation')}</p>
-                        <ol className="list-inside list-decimal space-y-1 text-xs">
-                          <li>{t('tasks.notInstalled.steps.restart')}</li>
-                          <li>{t('tasks.notInstalled.steps.autoAvailable')}</li>
-                          <li>{t('tasks.notInstalled.steps.initCommand')}</li>
-                        </ol>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {isTaskMasterInstalled && (
-              <SettingsCard>
-                <SettingsRow
-                  label={t('tasks.settings.enableLabel')}
-                  description={t('tasks.settings.enableDescription')}
-                >
-                  <SettingsToggle
-                    checked={tasksEnabled}
-                    onChange={setTasksEnabled}
-                    ariaLabel={t('tasks.settings.enableLabel')}
-                  />
-                </SettingsRow>
-              </SettingsCard>
-            )}
-          </>
-        )}
-      </SettingsSection>
-    </div>
+    <SettingsSection title={t('tasks.providersTitle')}>
+      <div className="space-y-3">
+        {taskProviders.map((provider) => (
+          <LinearProviderCard key={provider.id} provider={provider} />
+        ))}
+      </div>
+    </SettingsSection>
   );
 }

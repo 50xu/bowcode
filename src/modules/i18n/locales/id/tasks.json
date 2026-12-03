@@ -1,158 +1,133 @@
 {
-  "notConfigured": {
-    "title": "TaskMaster AI belum dikonfigurasi",
-    "description": "TaskMaster membantu memecah proyek kompleks menjadi tugas yang dapat dikelola dengan bantuan AI",
-    "whatIsTitle": "🎯 Apa itu TaskMaster?",
-    "features": {
-      "aiPowered": "Manajemen Tugas Berbasis AI: Pecah proyek kompleks menjadi subtugas yang dapat dikelola",
-      "prdTemplates": "Template PRD: Buat tugas dari Product Requirements Document",
-      "dependencyTracking": "Pelacakan Dependensi: Pahami hubungan antar tugas dan urutan eksekusinya",
-      "progressVisualization": "Visualisasi Progres: Board Kanban dan analitik tugas terperinci",
-      "cliIntegration": "Integrasi CLI: Gunakan perintah taskmaster untuk workflow lanjutan"
-    },
-    "initializeButton": "Inisialisasi TaskMaster AI"
-  },
-  "gettingStarted": {
-    "title": "Memulai dengan TaskMaster",
-    "subtitle": "TaskMaster sudah diinisialisasi! Berikut langkah selanjutnya:",
-    "steps": {
-      "createPRD": {
-        "title": "Buat Product Requirements Document (PRD)",
-        "description": "Diskusikan ide proyek dan buat PRD yang menjelaskan apa yang ingin dibangun.",
-        "addButton": "Tambah PRD",
-        "existingPRDs": "PRD yang tersedia:"
-      },
-      "generateTasks": {
-        "title": "Buat Tugas dari PRD",
-        "description": "Setelah memiliki PRD, minta asisten AI untuk mem-parsing-nya dan TaskMaster akan otomatis memecahnya menjadi tugas yang dapat dikelola beserta detail implementasi."
-      },
-      "analyzeTasks": {
-        "title": "Analisis & Kembangkan Tugas",
-        "description": "Minta asisten AI menganalisis kompleksitas tugas dan mengembangkannya menjadi subtugas terperinci agar lebih mudah diimplementasikan."
-      },
-      "startBuilding": {
-        "title": "Mulai Membangun",
-        "description": "Minta asisten AI mulai mengerjakan tugas, memperbarui statusnya, dan menambahkan tugas baru seiring berkembangnya proyek."
-      }
-    },
-    "tip": "💡 Tips: Mulai dengan PRD untuk memaksimalkan pembuatan tugas berbasis AI dari TaskMaster"
-  },
-  "setupModal": {
-    "title": "Penyiapan TaskMaster",
-    "subtitle": "CLI interaktif untuk {{projectName}}",
-    "willStart": "Inisialisasi TaskMaster akan dimulai secara otomatis",
-    "completed": "Penyiapan TaskMaster selesai! Jendela ini sekarang dapat ditutup.",
-    "closeButton": "Tutup",
-    "closeContinueButton": "Tutup & Lanjutkan"
-  },
-  "helpGuide": {
-    "title": "Memulai dengan TaskMaster",
-    "subtitle": "Panduan untuk manajemen tugas yang produktif",
-    "examples": {
-      "parsePRD": "💬 Contoh:\n\"Saya baru saja menginisialisasi proyek baru dengan Claude Task Master. Saya punya PRD di .taskmaster/docs/prd.txt. Bisakah bantu mem-parsing-nya dan menyiapkan tugas awal?\"",
-      "expandTask": "💬 Contoh:\n\"Tugas 5 terlihat kompleks. Bisakah dipecah menjadi subtugas?\"",
-      "addTask": "💬 Contoh:\n\"Tolong tambahkan tugas baru untuk mengimplementasikan unggahan gambar profil pengguna menggunakan Cloudinary, lalu cari pendekatan terbaik.\""
-    },
-    "moreExamples": "Lihat contoh dan pola penggunaan lainnya →",
-    "proTips": {
-      "title": "💡 Tips Pro",
-      "search": "Gunakan bilah pencarian untuk menemukan tugas tertentu dengan cepat",
-      "views": "Beralih antara tampilan Kanban, Daftar, dan Grid menggunakan tombol tampilan",
-      "filters": "Gunakan filter untuk berfokus pada status atau prioritas tugas tertentu",
-      "details": "Klik tugas untuk melihat informasi terperinci dan mengelola subtugas"
-    },
-    "learnMore": {
-      "title": "📚 Pelajari Lebih Lanjut",
-      "description": "TaskMaster AI adalah sistem manajemen tugas lanjutan yang dibuat untuk developer. Dapatkan dokumentasi, contoh, dan berkontribusi ke proyek.",
-      "githubButton": "Lihat di GitHub"
-    }
-  },
-  "search": {
-    "placeholder": "Cari tugas..."
-  },
-  "filters": {
-    "button": "Filter",
-    "status": "Status",
+  "board": {
+    "createIssue": "Buat isu",
+    "empty": "Belum ada isu",
+    "openInLinear": "Buka di Linear",
+    "search": "Cari isu",
+    "kanban": "Papan",
+    "list": "Daftar",
+    "filters": "Filter",
+    "state": "Status",
     "priority": "Prioritas",
-    "sortBy": "Urutkan Berdasarkan",
-    "allStatuses": "Semua Status",
-    "allPriorities": "Semua Prioritas",
-    "showing": "Menampilkan {{filtered}} dari {{total}} tugas",
-    "clearFilters": "Hapus Filter"
+    "assignee": "Penerima tugas",
+    "allStates": "Semua status",
+    "allPriorities": "Semua prioritas",
+    "allAssignees": "Semua penerima tugas",
+    "sort": "Urutkan isu",
+    "recentlyUpdated": "Baru diperbarui",
+    "title": "Judul",
+    "noMatches": "Tidak ada isu yang cocok",
+    "adjustFilters": "Coba pencarian atau filter lain.",
+    "noIssuesInState": "Tidak ada isu dalam status ini",
+    "loading": "Memuat isu…",
+    "writePrd": "Tulis PRD",
+    "clearFilters": "Hapus filter",
+    "collapse": "Ciutkan",
+    "refreshing": "Memperbarui tugas…"
   },
-  "sort": {
-    "id": "ID",
-    "status": "Status",
-    "priority": "Prioritas",
-    "idAsc": "ID (Naik)",
-    "idDesc": "ID (Turun)",
-    "titleAsc": "Judul (A-Z)",
-    "titleDesc": "Judul (Z-A)",
-    "statusAsc": "Status (Menunggu Dulu)",
-    "statusDesc": "Status (Selesai Dulu)",
-    "priorityAsc": "Prioritas (Tinggi Dulu)",
-    "priorityDesc": "Prioritas (Rendah Dulu)"
+  "empty": {
+    "notConfigured": {
+      "title": "Tulis PRD",
+      "description": "Linear belum dikonfigurasi"
+    },
+    "notConnected": {
+      "title": "Buka Pengaturan → Tugas untuk menambahkan aplikasi OAuth.",
+      "description": "Hubungkan Linear"
+    },
+    "notLinked": {
+      "title": "Hubungkan akun Linear untuk melihat isu.",
+      "description": "Tautkan proyek ke Linear"
+    },
+    "noIssues": {
+      "title": "Pilih tim dan, jika perlu, proyek.",
+      "description": "Belum ada isu"
+    },
+    "disabled": {
+      "title": "Linier dimatikan",
+      "description": "Aktifkan Linear di Pengaturan → Tugas untuk menggunakan papan."
+    },
+    "needsReconnect": {
+      "title": "Hubungkan kembali Linier",
+      "description": "Aplikasi OAuth Anda berubah. Hubungkan kembali untuk tetap menggunakan Linear."
+    },
+    "openSettings": "Buka pengaturan Tugas"
   },
-  "views": {
-    "kanban": "Tampilan Kanban",
-    "list": "Tampilan daftar",
-    "grid": "Tampilan grid"
+  "link": {
+    "title": "Tautkan proyek ke Linear",
+    "team": "Tim",
+    "selectTeam": "Pilih tim",
+    "project": "Proyek Linear",
+    "allTeamIssues": "Semua isu tim",
+    "save": "Tautkan proyek",
+    "change": "Ubah",
+    "unlink": "Putuskan tautan",
+    "loadingTeams": "Memuat tim…",
+    "loadingProjects": "Memuat proyek…",
+    "retry": "Coba lagi"
   },
-  "kanban": {
-    "pending": "📋 Akan Dikerjakan",
-    "inProgress": "🚀 Sedang Berjalan",
-    "done": "✅ Selesai",
-    "blocked": "🚫 Terblokir",
-    "deferred": "⏳ Ditunda",
-    "cancelled": "❌ Dibatalkan",
-    "noTasksYet": "Belum ada tugas",
-    "tasksWillAppear": "Tugas akan muncul di sini",
-    "moveTasksHere": "Pindahkan tugas ke sini saat mulai dikerjakan",
-    "completedTasksHere": "Tugas yang selesai muncul di sini",
-    "statusTasksHere": "Tugas dengan status ini akan muncul di sini"
+  "create": {
+    "title": "Buat isu Linear",
+    "description": "Deskripsi"
   },
-  "buttons": {
-    "help": "Panduan Memulai TaskMaster",
-    "prds": "PRD",
-    "addPRD": "Tambah PRD",
-    "addTask": "Tambah Tugas",
-    "createNewPRD": "Buat PRD Baru",
-    "prdsAvailable": "{{count}} PRD tersedia"
+  "detail": {
+    "unassigned": "Belum ditugaskan",
+    "subIssues": "Sub-isu",
+    "none": "Tidak ada",
+    "addDescription": "Tambahkan deskripsi…",
+    "save": "Simpan",
+    "discardChanges": "Buang perubahan yang belum disimpan?",
+    "parentOf": "Subtugas dari {{identifier}} {{title}}",
+    "noLongerInView": "Tidak lagi dalam tampilan ini",
+    "assignToMe": "Tugaskan kepada saya",
+    "labels": "Label",
+    "updated": "Diperbarui"
   },
-  "prd": {
-    "modified": "Diubah: {{date}}"
+  "common": {
+    "cancel": "Batal",
+    "close": "Tutup"
   },
-  "statuses": {
-    "pending": "Menunggu",
-    "in-progress": "Sedang Berjalan",
-    "done": "Selesai",
-    "blocked": "Terblokir",
-    "deferred": "Ditunda",
-    "cancelled": "Dibatalkan"
-  },
-  "priorities": {
-    "high": "Tinggi",
-    "medium": "Sedang",
-    "low": "Rendah",
-    "highTitle": "Prioritas Tinggi",
-    "mediumTitle": "Prioritas Sedang",
-    "lowTitle": "Prioritas Rendah"
-  },
-  "noMatchingTasks": {
-    "title": "Tidak ada tugas yang cocok dengan filter",
-    "description": "Coba ubah pencarian atau kriteria filter."
+  "connection": {
+    "connect": "Hubungkan Linear",
+    "linkProject": "Tautkan proyek",
+    "failed": "Koneksi gagal",
+    "timedOut": "Waktu koneksi habis",
+    "reconnect": "Hubungkan kembali Linier",
+    "openSignIn": "Buka masuk ke Linear",
+    "callbackUrl": "URL dari bilah alamat browser",
+    "completeSignIn": "Hubungkan",
+    "waitingApproval": "Menunggu persetujuan Anda di Linear…",
+    "pasteInstructions": "Jika halaman gagal dimuat setelah menyetujui (Bowcode berjalan di mesin atau port lain), salin URL lengkap dari bilah alamat browser dan tempel di sini:",
+    "popupDidNotOpen": "Jendela popup tidak terbuka?",
+    "pastePlaceholder": "http://localhost:3001/api/linear/oauth/callback?code=…&state=…"
   },
   "banner": {
-    "initialize": "Inisialisasi",
-    "hideDetails": "Sembunyikan detail",
-    "whatIsTaskmaster": "Apa itu TaskMaster?",
-    "detailAiPowered": "- Manajemen tugas berbasis AI dengan dependensi dan subtugas.",
-    "detailPrdDriven": "- Pembuatan tugas berbasis PRD untuk mempercepat penyiapan awal proyek.",
-    "detailKanbanList": "- Tampilan Kanban dan daftar untuk pengerjaan sehari-hari.",
-    "startTask": "Mulai Tugas",
-    "viewTaskDetails": "Lihat detail tugas",
-    "viewAllTasks": "Lihat semua tugas",
-    "allComplete": "Semua tugas selesai",
-    "noPending": "Tidak ada tugas tertunda"
+    "start": "Mulai",
+    "showTasks": "Tampilkan tugas",
+    "startPrompt": "Start work on Linear issue {{identifier}}: {{title}}. {{url}} Use the bowcode-linear skill and tools to read the issue, update its state, and report progress."
+  },
+  "notConfigured": {
+    "title": "Integrasi Linear untuk merencanakan pekerjaan sebagai isu."
+  },
+  "generate": {
+    "title": "Buat isu Linear",
+    "stepOne": "1. Kirim perintah ini ke agen Anda:",
+    "copyPrompt": "Salin perintah",
+    "stepTwo": "2. Impor JSON setelah agen menulisnya.",
+    "import": "Impor ke Linear",
+    "linkFirst": "Tautkan proyek ini ke Linear sebelum mengimpor.",
+    "prompt": "Baca PRD di .bowcode/prd/{{fileName}}. Bagi menjadi isu implementasi dan tulis sebagai JSON di .bowcode/prd/{{baseName}}.issues.json dengan skema persis ini: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Prioritas adalah 0–4. Jangan buat hal lain.",
+    "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
+  },
+  "agentTools": "Alat agen",
+  "agentToolsActive": "Aktif",
+  "agentToolsInactive": "Tidak aktif",
+  "agentToolsActiveDescription": "Agen dapat membaca dan memperbarui tugas Linear (server MCP dan keahlian bowcode-linear)",
+  "agentToolsInactiveDescription": "Aktif otomatis saat Linear diaktifkan dan terhubung",
+  "priority": {
+    "1": "Mendesak",
+    "2": "Tinggi",
+    "3": "Sedang",
+    "4": "Rendah",
+    "0": "Tanpa prioritas"
   }
 }

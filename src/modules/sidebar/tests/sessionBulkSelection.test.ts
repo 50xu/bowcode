@@ -184,7 +184,6 @@ test('the project menu starts selection and expands a collapsed project', () => 
       sessionRenameId: null,
       sessionRenameDraft: '',
       tasksEnabled: false,
-      mcpServerStatus: {} as never,
       onRenameDraftChange: noop,
       onToggleProject,
       onProjectSelect: noop,

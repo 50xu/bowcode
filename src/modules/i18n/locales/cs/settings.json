@@ -333,22 +333,40 @@
     "loading": "Načítání..."
   },
   "tasks": {
-    "checking": "Kontrola instalace TaskMaster...",
-    "notInstalled": {
-      "title": "Nástroj TaskMaster AI CLI není nainstalován",
-      "description": "Ke správě úkolů je potřeba nástroj TaskMaster CLI. Začněte jeho instalací:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "Zobrazit na GitHubu",
-      "afterInstallation": "Po instalaci:",
-      "steps": {
-        "restart": "Restartujte tuto aplikaci",
-        "autoAvailable": "Funkce TaskMaster budou automaticky k dispozici",
-        "initCommand": "V adresáři projektu spusťte task-master init"
-      }
-    },
-    "settings": {
-      "enableLabel": "Zapnout integraci TaskMaster",
-      "enableDescription": "Zobrazovat v celém rozhraní úkoly TaskMaster, bannery a indikátory v postranním panelu"
+    "connect": "Připojit Linear",
+    "redirectUri": "Přesměrování URI",
+    "clientId": "ID klienta",
+    "clientSecret": "Tajemství klienta",
+    "linearSettings": "Nastavení Linear",
+    "copy": "Kopírovat",
+    "envProvided": "Přihlašovací údaje OAuth poskytuje prostředí serveru.",
+    "save": "Uložit",
+    "saved": "Aplikace OAuth uložena",
+    "connection": "Připojení",
+    "connectedAs": "Připojeno k {{organization}} jako {{user}}",
+    "user": "uživatel",
+    "notConnected": "Linear není připojen",
+    "disconnect": "Odpojit",
+    "providersTitle": "Poskytovatelé úkolů",
+    "providerDescription": "Plánujte práci jako lineární problémy",
+    "enableProvider": "Povolit {{provider}}",
+    "expandProvider": "Zobrazit nastavení {{provider}}",
+    "advanced": "Použijte svou vlastní aplikaci OAuth (pokročilé)",
+    "defaultUnavailable": "Sdílená aplikace zatím není k dispozici. Přidejte si vlastní aplikaci OAuth pro připojení Linear.",
+    "secretOptional": "Volitelně s PKCE",
+    "resetDefault": "Obnovit výchozí aplikaci",
+    "resetDone": "Výchozí aplikace byla obnovena",
+    "reconnect": "Znovu se připojte",
+    "needsReconnect": "Je třeba znovu připojit",
+    "notAvailable": "Není k dispozici",
+    "connected": "Připojeno",
+    "copied": "Zkopírováno",
+    "enableHint": "Chcete-li připojit svůj účet, povolte lineární.",
+    "badge": {
+      "connected": "Připojeno",
+      "notConnected": "Nepřipojeno",
+      "needsReconnect": "Vyžaduje opětovné připojení",
+      "unavailable": "Nedostupné"
     }
   },
   "agents": {
@@ -748,5 +766,8 @@
   "about": {
     "tagline": "Open-source rozhraní pro AI asistenty programování",
     "licensed": "Šířeno pod licencí AGPL-3.0"
+  },
+  "pageDescriptions": {
+    "tasks": "Integrace Linearu pro plánování práce pomocí úkolů."
   }
 }

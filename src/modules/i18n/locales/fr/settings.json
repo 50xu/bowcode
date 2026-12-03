@@ -329,22 +329,40 @@
     "loading": "Chargement..."
   },
   "tasks": {
-    "checking": "Vérification de l'installation TaskMaster...",
-    "notInstalled": {
-      "title": "CLI TaskMaster AI non installé",
-      "description": "Le CLI TaskMaster est requis pour utiliser les fonctionnalités de gestion des tâches. Installez-le pour commencer :",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "Voir sur GitHub",
-      "afterInstallation": "Après l'installation :",
-      "steps": {
-        "restart": "Redémarrez cette application",
-        "autoAvailable": "Les fonctionnalités TaskMaster deviendront automatiquement disponibles",
-        "initCommand": "Utilisez task-master init dans votre répertoire de projet"
-      }
-    },
-    "settings": {
-      "enableLabel": "Activer l'intégration TaskMaster",
-      "enableDescription": "Afficher les tâches TaskMaster, les bannières et les indicateurs dans la barre latérale"
+    "connect": "Connecter Linear",
+    "redirectUri": "URI de redirection",
+    "clientId": "Identifiant client",
+    "clientSecret": "Secret client",
+    "linearSettings": "Paramètres Linear",
+    "copy": "Copier",
+    "envProvided": "Les identifiants OAuth sont fournis par le serveur.",
+    "save": "Enregistrer",
+    "saved": "Application OAuth enregistrée",
+    "connection": "Connexion",
+    "connectedAs": "Connecté à {{organization}} en tant que {{user}}",
+    "user": "utilisateur",
+    "notConnected": "Linear n’est pas connecté",
+    "disconnect": "Déconnecter",
+    "providersTitle": "Fournisseurs de tâches",
+    "providerDescription": "Planifier le travail sous forme de problèmes linéaires",
+    "enableProvider": "Activer {{provider}}",
+    "expandProvider": "Afficher la configuration {{provider}}",
+    "advanced": "Utilisez votre propre application OAuth (avancé)",
+    "defaultUnavailable": "L'application partagée n'est pas encore disponible. Ajoutez votre propre application OAuth pour connecter Linear.",
+    "secretOptional": "En option avec PKCE",
+    "resetDefault": "Réinitialiser l'application par défaut",
+    "resetDone": "Application par défaut restaurée",
+    "reconnect": "Reconnecter",
+    "needsReconnect": "Il faut se reconnecter",
+    "notAvailable": "Pas disponible",
+    "connected": "Connecté",
+    "copied": "Copié",
+    "enableHint": "Activez Linear pour connecter votre compte.",
+    "badge": {
+      "connected": "Connecté",
+      "notConnected": "Non connecté",
+      "needsReconnect": "Reconnexion nécessaire",
+      "unavailable": "Indisponible"
     }
   },
   "agents": {
@@ -560,5 +578,8 @@
     "disable": "Désactiver",
     "installAriaLabel": "URL du dépôt git du plugin",
     "runningStatus": "en cours"
+  },
+  "pageDescriptions": {
+    "tasks": "Intégration Linear pour planifier le travail avec des tickets."
   }
 }

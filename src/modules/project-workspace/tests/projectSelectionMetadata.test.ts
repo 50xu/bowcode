@@ -13,7 +13,7 @@ const selectedProject: Project = {
   isStarred: false,
   sessions: [{ id: 'session-1', summary: 'Original session' }],
   sessionMeta: { total: 1, hasMore: false },
-  taskmaster: { hasTaskmaster: true, status: 'ready' },
+  linear: { projectId: 'project-1', teamId: 'team-1', teamKey: 'ENG', teamName: 'Engineering', linearProjectId: null, linearProjectName: null, updatedAt: 'now' },
 };
 
 test('keeps selected-project identity when only sidebar sessions change', () => {
@@ -41,7 +41,7 @@ test('updates workspace metadata without replacing selected-project sessions', (
   assert.equal(result.sessionMeta, selectedProject.sessionMeta);
 });
 
-test('keeps taskmaster metadata when a realtime project snapshot omits it', () => {
+test('keeps linear metadata when a realtime project snapshot omits it', () => {
   const result = mergeProjectSelectionMetadata(selectedProject, {
     projectId: selectedProject.projectId,
     displayName: selectedProject.displayName,
@@ -51,5 +51,5 @@ test('keeps taskmaster metadata when a realtime project snapshot omits it', () =
   });
 
   assert.equal(result, selectedProject);
-  assert.equal(result.taskmaster, selectedProject.taskmaster);
+  assert.equal(result.linear, selectedProject.linear);
 });

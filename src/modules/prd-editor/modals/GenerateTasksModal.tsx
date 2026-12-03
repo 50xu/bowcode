@@ -1,80 +1,103 @@
-import { Sparkles, X } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { api, readApiJson, formatApiError } from '@/shared/api';
+import { Button, Dialog, DialogContent, DialogTitle } from '@/shared/ui';
+import { useLinearTasks, useTasksSettings } from '@/modules/linear-tasks';
 
-const PRD_DOCS_URL =
-  'https://github.com/eyaltoledano/claude-task-master/blob/main/docs/examples.md';
-
-type GenerateTasksModalProps = {
-  isOpen: boolean;
-  fileName: string;
-  onClose: () => void;
+type Result = {
+  created: Array<{ identifier: string; url: string; title: string }>;
+  errors: string[];
 };
-
-/** Opened by PrdEditorWorkspace inside the prd-editor module to explain how to turn the saved PRD into TaskMaster tasks. */
+/** Used by the PRD editor to prepare an agent prompt and import generated issues. */
 export default function GenerateTasksModal({
   isOpen,
   fileName,
+  projectId,
   onClose,
-}: GenerateTasksModalProps) {
-  if (!isOpen) {
-    return null;
+}: {
+  isOpen: boolean;
+  fileName: string;
+  projectId?: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation('tasks');
+  const { link } = useLinearTasks();
+  const { agentIntegrationActive } = useTasksSettings();
+  // Import feedback stays visible until this dialog closes.
+  const [result, setResult] = useState<Result | null>(null);
+  const [error, setError] = useState('');
+  const baseName = fileName.replace(/\.(md|txt)$/i, '');
+  const prompt = agentIntegrationActive
+    ? t('generate.agentPrompt', { fileName })
+    : t('generate.prompt', { fileName, baseName });
+  async function importIssues() {
+    if (!projectId) return;
+    try {
+      setResult(await readApiJson<Result>(await api.linear.importIssues(projectId, fileName)));
+      setError('');
+    } catch (caught) {
+      setError(formatApiError(caught));
+    }
   }
-
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-lg border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-800">
-        <div className="flex items-center justify-between border-b border-gray-200 p-6 dark:border-gray-700">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-900/50">
-              <Sparkles className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-              Generate Tasks from PRD
-            </h3>
-          </div>
-          <button
-            onClick={onClose}
-            className="rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="left-0 top-0 h-full max-h-screen max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none p-5 sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[90vh] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl">
+        <DialogTitle className="not-sr-only mb-4 text-lg font-semibold">
+          {t('generate.title')}
+        </DialogTitle>
+        <div className="space-y-4">
+          <p>{t('generate.stepOne')}</p>
+          <pre className="whitespace-pre-wrap rounded bg-muted p-3 text-xs">{prompt}</pre>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void navigator.clipboard.writeText(prompt)}
           >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="space-y-4 p-6">
-          <div className="rounded-lg border border-purple-200 bg-purple-50 p-4 dark:border-purple-800 dark:bg-purple-900/20">
-            <h4 className="mb-2 font-semibold text-purple-900 dark:text-purple-100">
-              Ask Claude Code directly
-            </h4>
-            <p className="mb-3 text-sm text-purple-800 dark:text-purple-200">
-              Save this PRD, then ask Claude Code in chat to parse the file and create your initial tasks.
+            {t('generate.copyPrompt')}
+          </Button>
+          {!agentIntegrationActive && <p>{t('generate.stepTwo')}</p>}
+          {!agentIntegrationActive && (
+            <Button disabled={!link || !projectId} onClick={() => void importIssues()}>
+              {t('generate.import')}
+            </Button>
+          )}
+          {!link && <p>{t('generate.linkFirst')}</p>}
+          {error && (
+            <p role="alert" className="text-destructive">
+              {error}
             </p>
-
-            <div className="rounded border border-purple-200 bg-white p-3 dark:border-purple-700 dark:bg-gray-800">
-              <p className="mb-1 text-xs font-medium text-gray-600 dark:text-gray-400">Example prompt</p>
-              <p className="font-mono text-xs text-gray-900 dark:text-white">
-                I have a PRD at .taskmaster/docs/{fileName}. Parse it and create the initial tasks.
-              </p>
+          )}
+          {result && (
+            <div>
+              <ul>
+                {result.created.map((issue) => (
+                  <li key={issue.identifier}>
+                    <a
+                      href={issue.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline"
+                    >
+                      {issue.identifier} {issue.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              {result.errors.map((item, index) => (
+                <p key={index}>{item}</p>
+              ))}
             </div>
-          </div>
-
-          <div className="border-t border-gray-200 pt-4 text-center dark:border-gray-700">
-            <a
-              href={PRD_DOCS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-block text-sm font-medium text-purple-600 underline hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300"
-            >
-              View TaskMaster documentation
-            </a>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-          >
-            Got it
-          </button>
+          )}
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.close')}
+          </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

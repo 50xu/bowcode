@@ -324,22 +324,40 @@
     "loading": "Lädt..."
   },
   "tasks": {
-    "checking": "TaskMaster-Installation wird überprüft...",
-    "notInstalled": {
-      "title": "TaskMaster AI CLI nicht installiert",
-      "description": "TaskMaster CLI ist erforderlich, um Aufgabenverwaltungsfunktionen zu nutzen. Installiere es, um loszulegen:",
-      "installCommand": "npm install -g task-master-ai",
-      "viewOnGitHub": "Auf GitHub anzeigen",
-      "afterInstallation": "Nach der Installation:",
-      "steps": {
-        "restart": "Diese Anwendung neu starten",
-        "autoAvailable": "TaskMaster-Funktionen werden automatisch verfügbar",
-        "initCommand": "task-master init in deinem Projektverzeichnis verwenden"
-      }
-    },
-    "settings": {
-      "enableLabel": "TaskMaster-Integration aktivieren",
-      "enableDescription": "TaskMaster-Aufgaben, Banner und Seitenleisten-Indikatoren in der gesamten Oberfläche anzeigen"
+    "connect": "Linear verbinden",
+    "redirectUri": "Umleitungs-URI",
+    "clientId": "Kunden-ID",
+    "clientSecret": "Client-Geheimnis",
+    "linearSettings": "Linear-Einstellungen",
+    "copy": "Kopieren",
+    "envProvided": "OAuth-Zugangsdaten werden durch die Serverumgebung bereitgestellt.",
+    "save": "Speichern",
+    "saved": "OAuth-App gespeichert",
+    "connection": "Verbindung",
+    "connectedAs": "Verbunden mit {{organization}} als {{user}}",
+    "user": "Benutzer",
+    "notConnected": "Linear ist nicht verbunden",
+    "disconnect": "Trennen",
+    "providersTitle": "Aufgabenanbieter",
+    "providerDescription": "Planen Sie die Arbeit als lineare Probleme",
+    "enableProvider": "Aktivieren Sie {{provider}}",
+    "expandProvider": "{{provider}}-Setup anzeigen",
+    "advanced": "Verwenden Sie Ihre eigene OAuth-App (erweitert)",
+    "defaultUnavailable": "Die geteilte App ist noch nicht verfügbar. Fügen Sie Ihre eigene OAuth-App hinzu, um Linear zu verbinden.",
+    "secretOptional": "Optional mit PKCE",
+    "resetDefault": "Auf Standard-App zurücksetzen",
+    "resetDone": "Standard-App wiederhergestellt",
+    "reconnect": "Wieder verbinden",
+    "needsReconnect": "Muss erneut verbunden werden",
+    "notAvailable": "Nicht verfügbar",
+    "connected": "Verbunden",
+    "copied": "Kopiert",
+    "enableHint": "Aktivieren Sie Linear, um Ihr Konto zu verbinden.",
+    "badge": {
+      "connected": "Verbunden",
+      "notConnected": "Nicht verbunden",
+      "needsReconnect": "Erneut verbinden",
+      "unavailable": "Nicht verfügbar"
     }
   },
   "agents": {
@@ -552,5 +570,8 @@
     "disable": "Deaktivieren",
     "installAriaLabel": "Git-Repository-URL des Plugins",
     "runningStatus": "läuft"
+  },
+  "pageDescriptions": {
+    "tasks": "Linear-Integration zur Arbeitsplanung mit Vorgängen."
   }
 }
