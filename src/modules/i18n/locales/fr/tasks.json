@@ -16,13 +16,14 @@
     "sort": "Trier les tickets",
     "recentlyUpdated": "Modifiés récemment",
     "title": "Titre",
-    "priorityValue": "Priorité {{priority}}",
     "noMatches": "Aucun ticket correspondant",
     "adjustFilters": "Essayez une autre recherche ou un autre filtre.",
     "noIssuesInState": "Aucun ticket dans cet état",
-    "teamIssues": "Tickets de {{team}}",
     "loading": "Chargement des tickets…",
-    "writePrd": "Rédiger un PRD"
+    "writePrd": "Rédiger un PRD",
+    "clearFilters": "Effacer les filtres",
+    "collapse": "Réduire",
+    "refreshing": "Actualisation des tickets…"
   },
   "empty": {
     "notConfigured": {
@@ -57,17 +58,29 @@
     "selectTeam": "Choisir une équipe",
     "project": "Projet Linear",
     "allTeamIssues": "Tous les tickets de l’équipe",
-    "save": "Lier le projet"
+    "save": "Lier le projet",
+    "change": "Modifier",
+    "unlink": "Dissocier",
+    "loadingTeams": "Chargement des équipes…",
+    "loadingProjects": "Chargement des projets…",
+    "retry": "Réessayer"
   },
   "create": {
     "title": "Créer un ticket Linear",
-    "description": "Description",
-    "defaultState": "État par défaut"
+    "description": "Description"
   },
   "detail": {
     "unassigned": "Non attribué",
     "subIssues": "Sous-tickets",
-    "none": "Aucun"
+    "none": "Aucun",
+    "addDescription": "Ajouter une description…",
+    "save": "Enregistrer",
+    "discardChanges": "Ignorer les modifications non enregistrées ?",
+    "parentOf": "Sous-ticket de {{identifier}} {{title}}",
+    "noLongerInView": "Absent de cette vue",
+    "assignToMe": "Me l’attribuer",
+    "labels": "Étiquettes",
+    "updated": "Mis à jour"
   },
   "common": {
     "cancel": "Annuler",
@@ -105,9 +118,16 @@
     "prompt": "Lisez le PRD dans .bowcode/prd/{{fileName}}. Décomposez-le en tickets de mise en œuvre et écrivez-les au format JSON dans .bowcode/prd/{{baseName}}.issues.json en suivant exactement ce schéma : {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. La priorité va de 0 à 4. Ne créez rien d’autre.",
     "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
   },
-  "agentTools": "Agent tools",
-  "agentToolsActive": "Active",
-  "agentToolsInactive": "Inactive",
-  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
-  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
+  "agentTools": "Outils des agents",
+  "agentToolsActive": "Actif",
+  "agentToolsInactive": "Inactif",
+  "agentToolsActiveDescription": "Les agents peuvent lire et modifier les tickets Linear (serveur MCP et compétence bowcode-linear)",
+  "agentToolsInactiveDescription": "S’active automatiquement lorsque Linear est activé et connecté",
+  "priority": {
+    "1": "Urgent",
+    "2": "Élevée",
+    "3": "Moyenne",
+    "4": "Faible",
+    "0": "Aucune priorité"
+  }
 }

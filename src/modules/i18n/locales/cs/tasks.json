@@ -16,13 +16,14 @@
     "sort": "Řadit úkoly",
     "recentlyUpdated": "Nedávno aktualizované",
     "title": "Název",
-    "priorityValue": "Priorita {{priority}}",
     "noMatches": "Žádné odpovídající úkoly",
     "adjustFilters": "Zkuste jiné hledání nebo filtr.",
     "noIssuesInState": "V tomto stavu nejsou úkoly",
-    "teamIssues": "Úkoly týmu {{team}}",
     "loading": "Načítání úkolů…",
-    "writePrd": "Napsat PRD"
+    "writePrd": "Napsat PRD",
+    "clearFilters": "Vymazat filtry",
+    "collapse": "Sbalit",
+    "refreshing": "Aktualizuji úkoly…"
   },
   "empty": {
     "notConfigured": {
@@ -57,17 +58,29 @@
     "selectTeam": "Vybrat tým",
     "project": "Projekt Linear",
     "allTeamIssues": "Všechny úkoly týmu",
-    "save": "Propojit projekt"
+    "save": "Propojit projekt",
+    "change": "Změnit",
+    "unlink": "Odpojit",
+    "loadingTeams": "Načítání týmů…",
+    "loadingProjects": "Načítání projektů…",
+    "retry": "Zkusit znovu"
   },
   "create": {
     "title": "Vytvořit úkol Linear",
-    "description": "Popis",
-    "defaultState": "Výchozí stav"
+    "description": "Popis"
   },
   "detail": {
     "unassigned": "Nepřiřazeno",
     "subIssues": "Podúkoly",
-    "none": "Žádné"
+    "none": "Žádné",
+    "addDescription": "Přidat popis…",
+    "save": "Uložit",
+    "discardChanges": "Zahodit neuložené změny?",
+    "parentOf": "Podúkol {{identifier}} {{title}}",
+    "noLongerInView": "Již není v tomto zobrazení",
+    "assignToMe": "Přiřadit mně",
+    "labels": "Štítky",
+    "updated": "Aktualizováno"
   },
   "common": {
     "cancel": "Zrušit",
@@ -105,9 +118,16 @@
     "prompt": "Přečtěte PRD na cestě .bowcode/prd/{{fileName}}. Rozdělte jej na implementační úkoly a zapište je jako JSON do .bowcode/prd/{{baseName}}.issues.json přesně podle tohoto schématu: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Priorita je 0 až 4. Nic dalšího nevytvářejte.",
     "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
   },
-  "agentTools": "Agent tools",
-  "agentToolsActive": "Active",
-  "agentToolsInactive": "Inactive",
-  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
-  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
+  "agentTools": "Nástroje agenta",
+  "agentToolsActive": "Aktivní",
+  "agentToolsInactive": "Neaktivní",
+  "agentToolsActiveDescription": "Agenti mohou číst a upravovat úkoly Linear (server MCP a dovednost bowcode-linear)",
+  "agentToolsInactiveDescription": "Zapne se automaticky při povoleném a připojeném Linear",
+  "priority": {
+    "1": "Naléhavá",
+    "2": "Vysoká",
+    "3": "Střední",
+    "4": "Nízká",
+    "0": "Bez priority"
+  }
 }

@@ -16,13 +16,14 @@
     "sort": "Ordenar tarefas",
     "recentlyUpdated": "Atualizadas recentemente",
     "title": "Título",
-    "priorityValue": "Prioridade {{priority}}",
     "noMatches": "Nenhuma tarefa encontrada",
     "adjustFilters": "Tente outra busca ou filtro.",
     "noIssuesInState": "Nenhuma tarefa neste estado",
-    "teamIssues": "Tarefas de {{team}}",
     "loading": "Carregando tarefas…",
-    "writePrd": "Escrever um PRD"
+    "writePrd": "Escrever um PRD",
+    "clearFilters": "Limpar filtros",
+    "collapse": "Recolher",
+    "refreshing": "Atualizando tarefas…"
   },
   "empty": {
     "notConfigured": {
@@ -57,17 +58,29 @@
     "selectTeam": "Selecionar equipe",
     "project": "Projeto Linear",
     "allTeamIssues": "Todas as tarefas da equipe",
-    "save": "Vincular projeto"
+    "save": "Vincular projeto",
+    "change": "Alterar",
+    "unlink": "Desvincular",
+    "loadingTeams": "Carregando equipes…",
+    "loadingProjects": "Carregando projetos…",
+    "retry": "Tentar novamente"
   },
   "create": {
     "title": "Criar tarefa no Linear",
-    "description": "Descrição",
-    "defaultState": "Estado padrão"
+    "description": "Descrição"
   },
   "detail": {
     "unassigned": "Não atribuído",
     "subIssues": "Subtarefas",
-    "none": "Nenhuma"
+    "none": "Nenhuma",
+    "addDescription": "Adicionar descrição…",
+    "save": "Salvar",
+    "discardChanges": "Descartar alterações não salvas?",
+    "parentOf": "Subtarefa de {{identifier}} {{title}}",
+    "noLongerInView": "Não está mais nesta visualização",
+    "assignToMe": "Atribuir a mim",
+    "labels": "Rótulos",
+    "updated": "Atualizado"
   },
   "common": {
     "cancel": "Cancelar",
@@ -105,9 +118,16 @@
     "prompt": "Leia o PRD em .bowcode/prd/{{fileName}}. Divida-o em tarefas de implementação e grave-as como JSON em .bowcode/prd/{{baseName}}.issues.json usando exatamente este esquema: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. A prioridade vai de 0 a 4. Não crie mais nada.",
     "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
   },
-  "agentTools": "Agent tools",
-  "agentToolsActive": "Active",
-  "agentToolsInactive": "Inactive",
-  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
-  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
+  "agentTools": "Ferramentas do agente",
+  "agentToolsActive": "Ativo",
+  "agentToolsInactive": "Inativo",
+  "agentToolsActiveDescription": "Agentes podem ler e atualizar tarefas do Linear (servidor MCP e habilidade bowcode-linear)",
+  "agentToolsInactiveDescription": "Ativa automaticamente quando o Linear está habilitado e conectado",
+  "priority": {
+    "1": "Urgente",
+    "2": "Alta",
+    "3": "Média",
+    "4": "Baixa",
+    "0": "Sem prioridade"
+  }
 }

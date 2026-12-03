@@ -16,13 +16,14 @@
     "sort": "Urutkan isu",
     "recentlyUpdated": "Baru diperbarui",
     "title": "Judul",
-    "priorityValue": "Prioritas {{priority}}",
     "noMatches": "Tidak ada isu yang cocok",
     "adjustFilters": "Coba pencarian atau filter lain.",
     "noIssuesInState": "Tidak ada isu dalam status ini",
-    "teamIssues": "Isu {{team}}",
     "loading": "Memuat isu…",
-    "writePrd": "Tulis PRD"
+    "writePrd": "Tulis PRD",
+    "clearFilters": "Hapus filter",
+    "collapse": "Ciutkan",
+    "refreshing": "Memperbarui tugas…"
   },
   "empty": {
     "notConfigured": {
@@ -57,17 +58,29 @@
     "selectTeam": "Pilih tim",
     "project": "Proyek Linear",
     "allTeamIssues": "Semua isu tim",
-    "save": "Tautkan proyek"
+    "save": "Tautkan proyek",
+    "change": "Ubah",
+    "unlink": "Putuskan tautan",
+    "loadingTeams": "Memuat tim…",
+    "loadingProjects": "Memuat proyek…",
+    "retry": "Coba lagi"
   },
   "create": {
     "title": "Buat isu Linear",
-    "description": "Deskripsi",
-    "defaultState": "Status bawaan"
+    "description": "Deskripsi"
   },
   "detail": {
     "unassigned": "Belum ditugaskan",
     "subIssues": "Sub-isu",
-    "none": "Tidak ada"
+    "none": "Tidak ada",
+    "addDescription": "Tambahkan deskripsi…",
+    "save": "Simpan",
+    "discardChanges": "Buang perubahan yang belum disimpan?",
+    "parentOf": "Subtugas dari {{identifier}} {{title}}",
+    "noLongerInView": "Tidak lagi dalam tampilan ini",
+    "assignToMe": "Tugaskan kepada saya",
+    "labels": "Label",
+    "updated": "Diperbarui"
   },
   "common": {
     "cancel": "Batal",
@@ -105,9 +118,16 @@
     "prompt": "Baca PRD di .bowcode/prd/{{fileName}}. Bagi menjadi isu implementasi dan tulis sebagai JSON di .bowcode/prd/{{baseName}}.issues.json dengan skema persis ini: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Prioritas adalah 0–4. Jangan buat hal lain.",
     "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
   },
-  "agentTools": "Agent tools",
-  "agentToolsActive": "Active",
-  "agentToolsInactive": "Inactive",
-  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
-  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
+  "agentTools": "Alat agen",
+  "agentToolsActive": "Aktif",
+  "agentToolsInactive": "Tidak aktif",
+  "agentToolsActiveDescription": "Agen dapat membaca dan memperbarui tugas Linear (server MCP dan keahlian bowcode-linear)",
+  "agentToolsInactiveDescription": "Aktif otomatis saat Linear diaktifkan dan terhubung",
+  "priority": {
+    "1": "Mendesak",
+    "2": "Tinggi",
+    "3": "Sedang",
+    "4": "Rendah",
+    "0": "Tanpa prioritas"
+  }
 }

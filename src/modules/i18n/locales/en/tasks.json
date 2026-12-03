@@ -16,13 +16,14 @@
     "sort": "Sort issues",
     "recentlyUpdated": "Recently updated",
     "title": "Title",
-    "priorityValue": "Priority {{priority}}",
     "noMatches": "No matching issues",
     "adjustFilters": "Try another search or filter.",
     "noIssuesInState": "No issues in this state",
-    "teamIssues": "{{team}} issues",
     "loading": "Loading issues…",
-    "writePrd": "Write a PRD"
+    "writePrd": "Write a PRD",
+    "clearFilters": "Clear filters",
+    "collapse": "Collapse",
+    "refreshing": "Refreshing issues…"
   },
   "empty": {
     "notConfigured": {
@@ -57,17 +58,29 @@
     "selectTeam": "Select team",
     "project": "Linear project",
     "allTeamIssues": "All team issues",
-    "save": "Link project"
+    "save": "Link project",
+    "change": "Change",
+    "unlink": "Unlink",
+    "loadingTeams": "Loading teams…",
+    "loadingProjects": "Loading projects…",
+    "retry": "Retry"
   },
   "create": {
     "title": "Create Linear issue",
-    "description": "Description",
-    "defaultState": "Default state"
+    "description": "Description"
   },
   "detail": {
     "unassigned": "Unassigned",
     "subIssues": "Sub-issues",
-    "none": "None"
+    "none": "None",
+    "addDescription": "Add a description…",
+    "save": "Save",
+    "discardChanges": "Discard unsaved description changes?",
+    "parentOf": "Sub-issue of {{identifier}} {{title}}",
+    "noLongerInView": "No longer in this view",
+    "assignToMe": "Assign to me",
+    "labels": "Labels",
+    "updated": "Updated"
   },
   "common": {
     "cancel": "Cancel",
@@ -109,5 +122,12 @@
   "agentToolsActive": "Active",
   "agentToolsInactive": "Inactive",
   "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
-  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
+  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected",
+  "priority": {
+    "1": "Urgent",
+    "2": "High",
+    "3": "Medium",
+    "4": "Low",
+    "0": "No priority"
+  }
 }

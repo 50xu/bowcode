@@ -1,57 +1,64 @@
-import { Flag } from 'lucide-react';
+import { Badge } from '@/shared/ui';
 import type { LinearIssue } from '@/shared/types';
+import { PriorityIcon } from '@/modules/linear-tasks/utils/priority';
 
-/** Used by TaskBoardContent to show one Linear issue in board and list views. */
-export default function TaskCard({
-  issue,
-  onClick,
-}: {
-  issue: LinearIssue;
-  onClick: () => void;
-}) {
+/** Used by task cards and list rows to identify the assigned person. */
+export function AssigneeAvatar({ assignee }: { assignee: LinearIssue['assignee'] }) {
+  if (!assignee) return null;
+  return assignee.avatarUrl ? (
+    <img
+      className="size-6 shrink-0 rounded-full"
+      src={assignee.avatarUrl}
+      alt={assignee.name}
+      title={assignee.name}
+    />
+  ) : (
+    <span
+      title={assignee.name}
+      aria-label={assignee.name}
+      className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground"
+    >
+      {assignee.name
+        .split(/\s+/)
+        .map((word) => word[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase()}
+    </span>
+  );
+}
+
+/** Used by TaskBoardContent to show one Linear issue in board view. */
+export default function TaskCard({ issue, onClick }: { issue: LinearIssue; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="w-full space-y-3 rounded-lg border border-gray-200 bg-white p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-600"
+      className="w-full rounded-lg border border-border bg-card p-3 text-left transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <span className="rounded bg-gray-100 px-2 py-0.5 font-mono text-xs text-gray-500 dark:bg-gray-700 dark:text-gray-400">
-            {issue.identifier}
-          </span>
-          <h3 className="mt-2 line-clamp-2 text-sm font-medium text-gray-900 dark:text-white">
-            {issue.title}
-          </h3>
-        </div>
-        <span
-          title={issue.priorityLabel}
-          aria-label={issue.priorityLabel}
-          className="flex items-center gap-1 text-xs text-gray-500"
-        >
-          <Flag className="h-4 w-4" />
-          {issue.priorityLabel}
-        </span>
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1">
-          {issue.labels.map((label) => (
-            <span
+      <span className="font-mono text-xs text-muted-foreground">{issue.identifier}</span>
+      <h3 className="mt-2 line-clamp-2 min-h-10 text-sm font-medium text-foreground">
+        {issue.title}
+      </h3>
+      <div className="mt-3 flex items-center gap-1.5">
+        <PriorityIcon priority={issue.priority} />
+        <span className="flex min-w-0 flex-1 gap-1 overflow-hidden">
+          {issue.labels.slice(0, 3).map((label) => (
+            <Badge
               key={label.id}
-              className="rounded px-1.5 py-0.5 text-xs text-gray-900"
-              style={{ backgroundColor: label.color }}
+              variant="secondary"
+              className="max-w-20 truncate px-1.5 py-0 text-[10px]"
             >
               {label.name}
-            </span>
+            </Badge>
           ))}
-        </div>
-        {issue.assignee?.avatarUrl && (
-          <img
-            className="h-6 w-6 rounded-full"
-            src={issue.assignee.avatarUrl}
-            alt={issue.assignee.name}
-          />
-        )}
+          {issue.labels.length > 3 && (
+            <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
+              +{issue.labels.length - 3}
+            </Badge>
+          )}
+        </span>
+        <AssigneeAvatar assignee={issue.assignee} />
       </div>
     </button>
   );

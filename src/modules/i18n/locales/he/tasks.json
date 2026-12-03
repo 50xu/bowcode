@@ -16,13 +16,14 @@
     "sort": "מיון משימות",
     "recentlyUpdated": "עודכנו לאחרונה",
     "title": "כותרת",
-    "priorityValue": "עדיפות {{priority}}",
     "noMatches": "אין משימות תואמות",
     "adjustFilters": "נסו חיפוש או מסנן אחר.",
     "noIssuesInState": "אין משימות במצב זה",
-    "teamIssues": "משימות {{team}}",
     "loading": "טוען משימות…",
-    "writePrd": "כתיבת PRD"
+    "writePrd": "כתיבת PRD",
+    "clearFilters": "ניקוי מסננים",
+    "collapse": "כיווץ",
+    "refreshing": "מרענן משימות…"
   },
   "empty": {
     "notConfigured": {
@@ -57,17 +58,29 @@
     "selectTeam": "בחירת צוות",
     "project": "פרויקט Linear",
     "allTeamIssues": "כל משימות הצוות",
-    "save": "קישור פרויקט"
+    "save": "קישור פרויקט",
+    "change": "שינוי",
+    "unlink": "ביטול קישור",
+    "loadingTeams": "טוען צוותים…",
+    "loadingProjects": "טוען פרויקטים…",
+    "retry": "ניסיון חוזר"
   },
   "create": {
     "title": "יצירת משימה ב-Linear",
-    "description": "תיאור",
-    "defaultState": "מצב ברירת מחדל"
+    "description": "תיאור"
   },
   "detail": {
     "unassigned": "לא משויך",
     "subIssues": "משימות משנה",
-    "none": "אין"
+    "none": "אין",
+    "addDescription": "הוספת תיאור…",
+    "save": "שמירה",
+    "discardChanges": "למחוק שינויים שלא נשמרו?",
+    "parentOf": "תת-משימה של {{identifier}} {{title}}",
+    "noLongerInView": "כבר לא בתצוגה זו",
+    "assignToMe": "הקצאה אליי",
+    "labels": "תוויות",
+    "updated": "עודכן"
   },
   "common": {
     "cancel": "ביטול",
@@ -105,9 +118,16 @@
     "prompt": "קראו את מסמך ה-PRD בנתיב .bowcode/prd/{{fileName}}. חלקו אותו למשימות יישום וכתבו אותן כ-JSON בנתיב .bowcode/prd/{{baseName}}.issues.json לפי המבנה הזה בדיוק: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. העדיפות היא 0 עד 4. אל תיצרו דבר נוסף.",
     "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
   },
-  "agentTools": "Agent tools",
-  "agentToolsActive": "Active",
-  "agentToolsInactive": "Inactive",
-  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
-  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
+  "agentTools": "כלי סוכן",
+  "agentToolsActive": "פעיל",
+  "agentToolsInactive": "לא פעיל",
+  "agentToolsActiveDescription": "סוכנים יכולים לקרוא ולעדכן משימות ב-Linear (שרת MCP ומיומנות bowcode-linear)",
+  "agentToolsInactiveDescription": "מופעל אוטומטית כאשר Linear מופעל ומחובר",
+  "priority": {
+    "1": "דחוף",
+    "2": "גבוהה",
+    "3": "בינונית",
+    "4": "נמוכה",
+    "0": "ללא עדיפות"
+  }
 }

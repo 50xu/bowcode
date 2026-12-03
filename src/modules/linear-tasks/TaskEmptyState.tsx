@@ -6,12 +6,7 @@ import { LinearConnectPanel } from '@/modules/linear-tasks/LinearConnectPanel';
 
 type Props = {
   reason:
-    | 'disabled'
-    | 'needsReconnect'
-    | 'notConfigured'
-    | 'notConnected'
-    | 'notLinked'
-    | 'noIssues';
+    'disabled' | 'needsReconnect' | 'notConfigured' | 'notConnected' | 'notLinked' | 'noIssues';
   onLink?: () => void;
   onCreate?: () => void;
   onWritePrd?: () => void;
@@ -28,22 +23,13 @@ export default function TaskEmptyState({
 }: Props) {
   const { t } = useTranslation('tasks');
   const { isProviderEnabled } = useTasksSettings();
-  const Icon =
-    reason === 'notLinked'
-      ? Link2
-      : reason === 'noIssues'
-        ? FileText
-        : Settings;
+  const Icon = reason === 'notLinked' ? Link2 : reason === 'noIssues' ? FileText : Settings;
   return (
     <div className="py-12 text-center">
       <div className="mx-auto max-w-xl">
         <Icon className="mx-auto mb-4 h-12 w-12 text-blue-600 dark:text-blue-400" />
-        <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
-          {t(`empty.${reason}.title`)}
-        </h3>
-        <p className="mb-6 text-sm text-gray-600 dark:text-gray-400">
-          {t(`empty.${reason}.description`)}
-        </p>
+        <h3 className="mb-2 text-lg font-semibold text-foreground">{t(`empty.${reason}.title`)}</h3>
+        <p className="mb-6 text-sm text-muted-foreground">{t(`empty.${reason}.description`)}</p>
         <div className="flex flex-wrap justify-center gap-2">
           {(reason === 'disabled' || reason === 'notConfigured') && (
             <Button size="sm" variant="outline" onClick={onOpenSettings}>

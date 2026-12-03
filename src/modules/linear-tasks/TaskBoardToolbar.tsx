@@ -1,6 +1,8 @@
 import { Columns, Filter, List, Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Badge, Button, Input, Select } from '@/shared/ui';
 import type { LinearIssue, LinearWorkflowState } from '@/shared/types';
+import { PRIORITIES, PriorityIcon } from '@/modules/linear-tasks/utils/priority';
 
 type Props = {
   search: string;
@@ -25,6 +27,9 @@ type Props = {
 /** Used by TaskBoard for search, view, filter, sort, and create controls. */
 export default function TaskBoardToolbar(props: Props) {
   const { t } = useTranslation('tasks');
+  const activeCount = [props.stateFilter, props.priorityFilter, props.assigneeFilter].filter(
+    Boolean,
+  ).length;
   const assignees = Array.from(
     new Map(
       props.issues
@@ -32,63 +37,60 @@ export default function TaskBoardToolbar(props: Props) {
         .map((issue) => [issue.assignee!.id, issue.assignee!]),
     ).values(),
   );
-  const inputClass =
-    'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-white';
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative max-w-md flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          <input
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-44 flex-1 sm:max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
+          <Input
             value={props.search}
             onChange={(event) => props.setSearch(event.target.value)}
             placeholder={t('board.search')}
             aria-label={t('board.search')}
-            className={`${inputClass} w-full pl-10`}
+            className="pl-9"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg bg-gray-100 p-1 dark:bg-gray-800">
-            {(['kanban', 'list'] as const).map((view) => (
-              <button
-                key={view}
-                type="button"
-                onClick={() => props.setView(view)}
-                title={t(`board.${view}`)}
-                aria-label={t(`board.${view}`)}
-                className={`rounded-md p-2 ${props.view === view ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-700 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}
-              >
-                {view === 'kanban' ? (
-                  <Columns className="h-4 w-4" />
-                ) : (
-                  <List className="h-4 w-4" />
-                )}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => props.setFiltersOpen(!props.filtersOpen)}
-            className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800"
+        <div className="flex rounded-md bg-muted p-0.5">
+          <Button
+            size="sm"
+            variant={props.view === 'kanban' ? 'secondary' : 'ghost'}
+            onClick={() => props.setView('kanban')}
+            aria-label={t('board.kanban')}
+            title={t('board.kanban')}
+            className="h-8 px-2"
           >
-            <Filter className="h-4 w-4" />
-            {t('board.filters')}
-          </button>
-          <button
-            type="button"
-            onClick={props.onCreate}
-            className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            <Columns />
+          </Button>
+          <Button
+            size="sm"
+            variant={props.view === 'list' ? 'secondary' : 'ghost'}
+            onClick={() => props.setView('list')}
+            aria-label={t('board.list')}
+            title={t('board.list')}
+            className="h-8 px-2"
           >
-            <Plus className="h-4 w-4" />
-            {t('board.createIssue')}
-          </button>
+            <List />
+          </Button>
         </div>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => props.setFiltersOpen(!props.filtersOpen)}
+        >
+          <Filter />
+          {t('board.filters')}
+          {activeCount > 0 && <Badge variant="secondary">{activeCount}</Badge>}
+        </Button>
+        <Button size="sm" onClick={props.onCreate}>
+          <Plus />
+          {t('board.createIssue')}
+        </Button>
       </div>
       {props.filtersOpen && (
-        <div className="flex flex-wrap gap-2 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-900">
-          <select
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3">
+          <Select
+            className="min-w-32 flex-1"
             aria-label={t('board.state')}
-            className={inputClass}
             value={props.stateFilter}
             onChange={(event) => props.setStateFilter(event.target.value)}
           >
@@ -98,45 +100,58 @@ export default function TaskBoardToolbar(props: Props) {
                 {state.name}
               </option>
             ))}
-          </select>
-          <select
-            aria-label={t('board.priority')}
-            className={inputClass}
-            value={props.priorityFilter}
-            onChange={(event) => props.setPriorityFilter(event.target.value)}
-          >
-            <option value="">{t('board.allPriorities')}</option>
-            {[0, 1, 2, 3, 4].map((priority) => (
-              <option key={priority} value={priority}>
-                {t('board.priorityValue', { priority })}
-              </option>
-            ))}
-          </select>
-          <select
+          </Select>
+          <span className="flex min-w-32 flex-1 items-center gap-2">
+            <PriorityIcon priority={Number(props.priorityFilter)} />
+            <Select
+              aria-label={t('board.priority')}
+              value={props.priorityFilter}
+              onChange={(event) => props.setPriorityFilter(event.target.value)}
+            >
+              <option value="">{t('board.allPriorities')}</option>
+              {PRIORITIES.map((value) => (
+                <option key={value} value={value}>
+                  {t(`priority.${value}`)}
+                </option>
+              ))}
+            </Select>
+          </span>
+          <Select
+            className="min-w-32 flex-1"
             aria-label={t('board.assignee')}
-            className={inputClass}
             value={props.assigneeFilter}
             onChange={(event) => props.setAssigneeFilter(event.target.value)}
           >
             <option value="">{t('board.allAssignees')}</option>
-            {assignees.map((assignee) => (
-              <option key={assignee.id} value={assignee.id}>
-                {assignee.name}
+            {assignees.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.name}
               </option>
             ))}
-          </select>
-          <select
+          </Select>
+          <Select
+            className="min-w-32 flex-1"
             aria-label={t('board.sort')}
-            className={inputClass}
             value={props.sort}
-            onChange={(event) =>
-              props.setSort(event.target.value as Props['sort'])
-            }
+            onChange={(event) => props.setSort(event.target.value as Props['sort'])}
           >
             <option value="updated">{t('board.recentlyUpdated')}</option>
             <option value="priority">{t('board.priority')}</option>
             <option value="title">{t('board.title')}</option>
-          </select>
+          </Select>
+          {activeCount > 0 && (
+            <Button
+              variant="link"
+              size="sm"
+              onClick={() => {
+                props.setStateFilter('');
+                props.setPriorityFilter('');
+                props.setAssigneeFilter('');
+              }}
+            >
+              {t('board.clearFilters')}
+            </Button>
+          )}
         </div>
       )}
     </div>

@@ -16,13 +16,14 @@
     "sort": "Сортировка задач",
     "recentlyUpdated": "Недавно обновлённые",
     "title": "Название",
-    "priorityValue": "Приоритет {{priority}}",
     "noMatches": "Подходящих задач нет",
     "adjustFilters": "Измените поиск или фильтр.",
     "noIssuesInState": "В этом статусе задач нет",
-    "teamIssues": "Задачи {{team}}",
     "loading": "Загрузка задач…",
-    "writePrd": "Написать PRD"
+    "writePrd": "Написать PRD",
+    "clearFilters": "Очистить фильтры",
+    "collapse": "Свернуть",
+    "refreshing": "Обновление задач…"
   },
   "empty": {
     "notConfigured": {
@@ -57,17 +58,29 @@
     "selectTeam": "Выбрать команду",
     "project": "Проект Linear",
     "allTeamIssues": "Все задачи команды",
-    "save": "Связать проект"
+    "save": "Связать проект",
+    "change": "Изменить",
+    "unlink": "Отвязать",
+    "loadingTeams": "Загрузка команд…",
+    "loadingProjects": "Загрузка проектов…",
+    "retry": "Повторить"
   },
   "create": {
     "title": "Создать задачу Linear",
-    "description": "Описание",
-    "defaultState": "Статус по умолчанию"
+    "description": "Описание"
   },
   "detail": {
     "unassigned": "Не назначено",
     "subIssues": "Подзадачи",
-    "none": "Нет"
+    "none": "Нет",
+    "addDescription": "Добавить описание…",
+    "save": "Сохранить",
+    "discardChanges": "Отменить несохранённые изменения?",
+    "parentOf": "Подзадача {{identifier}} {{title}}",
+    "noLongerInView": "Больше нет в этом представлении",
+    "assignToMe": "Назначить мне",
+    "labels": "Метки",
+    "updated": "Обновлено"
   },
   "common": {
     "cancel": "Отмена",
@@ -105,9 +118,16 @@
     "prompt": "Прочитайте PRD по пути .bowcode/prd/{{fileName}}. Разделите его на задачи реализации и запишите их в JSON по пути .bowcode/prd/{{baseName}}.issues.json строго по этой схеме: {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. Приоритет от 0 до 4. Ничего другого не создавайте.",
     "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
   },
-  "agentTools": "Agent tools",
-  "agentToolsActive": "Active",
-  "agentToolsInactive": "Inactive",
-  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
-  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
+  "agentTools": "Инструменты агента",
+  "agentToolsActive": "Активны",
+  "agentToolsInactive": "Неактивны",
+  "agentToolsActiveDescription": "Агенты могут читать и обновлять задачи Linear (сервер MCP и навык bowcode-linear)",
+  "agentToolsInactiveDescription": "Включается автоматически при подключённом Linear",
+  "priority": {
+    "1": "Срочно",
+    "2": "Высокий",
+    "3": "Средний",
+    "4": "Низкий",
+    "0": "Без приоритета"
+  }
 }

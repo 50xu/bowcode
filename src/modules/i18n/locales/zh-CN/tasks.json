@@ -16,13 +16,14 @@
     "sort": "排序问题",
     "recentlyUpdated": "最近更新",
     "title": "标题",
-    "priorityValue": "优先级 {{priority}}",
     "noMatches": "没有匹配的问题",
     "adjustFilters": "尝试更改搜索或筛选条件。",
     "noIssuesInState": "此状态下没有问题",
-    "teamIssues": "{{team}} 的问题",
     "loading": "正在加载问题…",
-    "writePrd": "编写 PRD"
+    "writePrd": "编写 PRD",
+    "clearFilters": "清除筛选",
+    "collapse": "折叠",
+    "refreshing": "正在刷新任务…"
   },
   "empty": {
     "notConfigured": {
@@ -57,17 +58,29 @@
     "selectTeam": "选择团队",
     "project": "Linear 项目",
     "allTeamIssues": "团队的所有问题",
-    "save": "关联项目"
+    "save": "关联项目",
+    "change": "更改",
+    "unlink": "取消关联",
+    "loadingTeams": "正在加载团队…",
+    "loadingProjects": "正在加载项目…",
+    "retry": "重试"
   },
   "create": {
     "title": "创建 Linear 问题",
-    "description": "描述",
-    "defaultState": "默认状态"
+    "description": "描述"
   },
   "detail": {
     "unassigned": "未分配",
     "subIssues": "子问题",
-    "none": "无"
+    "none": "无",
+    "addDescription": "添加描述…",
+    "save": "保存",
+    "discardChanges": "放弃未保存的更改？",
+    "parentOf": "{{identifier}} {{title}} 的子任务",
+    "noLongerInView": "不再位于此视图",
+    "assignToMe": "分配给我",
+    "labels": "标签",
+    "updated": "已更新"
   },
   "common": {
     "cancel": "取消",
@@ -105,9 +118,16 @@
     "prompt": "读取以下 PRD： .bowcode/prd/{{fileName}}. 将其拆分为实施问题，并以 JSON 写入： .bowcode/prd/{{baseName}}.issues.json 严格使用以下结构： {\"issues\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0,\"children\":[{\"title\":\"string\",\"description\":\"optional string\",\"priority\":0}]}]}. 优先级为 0 到 4。不要创建其他内容。",
     "agentPrompt": "Read the PRD at .bowcode/prd/{{fileName}}. Use the bowcode-linear skill and tools to plan and create the Linear issues directly. Search for duplicates first, create clear acceptance criteria, and confirm with the user before creating more than five issues."
   },
-  "agentTools": "Agent tools",
-  "agentToolsActive": "Active",
-  "agentToolsInactive": "Inactive",
-  "agentToolsActiveDescription": "Agents can read and update Linear issues (MCP server bowcode-linear + skill bowcode-linear)",
-  "agentToolsInactiveDescription": "Turns on automatically when Linear is enabled and connected"
+  "agentTools": "代理工具",
+  "agentToolsActive": "已启用",
+  "agentToolsInactive": "未启用",
+  "agentToolsActiveDescription": "代理可读取和更新 Linear 任务（MCP 服务器和 bowcode-linear 技能）",
+  "agentToolsInactiveDescription": "Linear 启用并连接后自动开启",
+  "priority": {
+    "1": "紧急",
+    "2": "高",
+    "3": "中",
+    "4": "低",
+    "0": "无优先级"
+  }
 }

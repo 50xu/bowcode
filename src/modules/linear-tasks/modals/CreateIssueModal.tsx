@@ -1,37 +1,40 @@
 import { useState } from 'react';
+import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatApiError } from '@/shared/api';
+import { Button, Dialog, DialogContent, DialogTitle, Input, Select } from '@/shared/ui';
 import type { LinearWorkflowState } from '@/shared/types';
 import { useLinearTasks } from '@/modules/linear-tasks/context/LinearTasksContext';
+import { PRIORITIES, PriorityIcon } from '@/modules/linear-tasks/utils/priority';
 
 type Props = { states: LinearWorkflowState[]; onClose: () => void };
-
 /** Used by TaskBoard to create a Linear issue in the linked team. */
 export default function CreateIssueModal({ states, onClose }: Props) {
   const { t } = useTranslation('tasks');
-  const { createIssue } = useLinearTasks();
-  // The title is required by Linear and kept until creation succeeds.
+  const { createIssue, members } = useLinearTasks();
+  // Form fields stay editable after a failed submission.
   const [title, setTitle] = useState('');
-  // The description is optional issue content.
   const [description, setDescription] = useState('');
-  // Priority zero uses the team's default priority.
   const [priority, setPriority] = useState(0);
-  // An empty state selection uses the Linear team's default state.
-  const [stateId, setStateId] = useState('');
-  // A failed mutation leaves the form open and displays the server message.
+  const [stateId, setStateId] = useState(
+    () => states.find((state) => state.type === 'unstarted')?.id ?? states[0]?.id ?? '',
+  );
+  const [assigneeId, setAssigneeId] = useState('');
+  // Submission feedback prevents duplicate requests.
   const [error, setError] = useState('');
-  // Saving prevents duplicate submissions.
   const [saving, setSaving] = useState(false);
-  async function submit(event: React.FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!title.trim() || saving) return;
     setSaving(true);
     setError('');
     try {
       await createIssue({
-        title,
+        title: title.trim(),
         description,
         priority,
         ...(stateId ? { stateId } : {}),
+        ...(assigneeId ? { assigneeId } : {}),
       });
       onClose();
     } catch (caught) {
@@ -41,87 +44,97 @@ export default function CreateIssueModal({ states, onClose }: Props) {
     }
   }
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('create.title')}
-      className="fixed inset-0 z-[300] flex items-center justify-center bg-black/50 p-4"
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <form
-        onSubmit={(event) => void submit(event)}
-        className="w-full max-w-lg space-y-4 rounded-xl bg-white p-6 shadow-xl dark:bg-gray-800"
-      >
-        <h2 className="text-lg font-semibold">{t('create.title')}</h2>
-        <label className="block text-sm">
-          {t('board.title')}
-          <input
-            required
-            className="mt-1 w-full rounded border p-2 dark:bg-gray-900"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-          />
-        </label>
-        <label className="block text-sm">
-          {t('create.description')}
-          <textarea
-            className="mt-1 w-full rounded border p-2 dark:bg-gray-900"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-        </label>
-        <div className="flex gap-2">
-          <label className="flex-1 text-sm">
-            {t('board.priority')}
-            <select
-              className="mt-1 w-full rounded border p-2 dark:bg-gray-900"
-              value={priority}
-              onChange={(event) => setPriority(Number(event.target.value))}
-            >
-              {[0, 1, 2, 3, 4].map((value) => (
-                <option key={value} value={value}>
-                  {t('board.priorityValue', { priority: value })}
-                </option>
-              ))}
-            </select>
+      <DialogContent className="inset-0 max-h-screen max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none p-5 sm:inset-auto sm:max-h-[90vh] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl">
+        <DialogTitle className="not-sr-only mb-4 text-lg font-semibold">
+          {t('create.title')}
+        </DialogTitle>
+        <form
+          onSubmit={(event) => void submit(event)}
+          className="space-y-4"
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+              event.preventDefault();
+              void submit(event);
+            }
+          }}
+        >
+          <label className="block space-y-1 text-sm">
+            {t('board.title')}
+            <Input
+              required
+              autoFocus
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
           </label>
-          <label className="flex-1 text-sm">
-            {t('board.state')}
-            <select
-              className="mt-1 w-full rounded border p-2 dark:bg-gray-900"
-              value={stateId}
-              onChange={(event) => setStateId(event.target.value)}
-            >
-              <option value="">{t('create.defaultState')}</option>
-              {states.map((state) => (
-                <option key={state.id} value={state.id}>
-                  {state.name}
-                </option>
-              ))}
-            </select>
+          <label className="block space-y-1 text-sm">
+            {t('create.description')}
+            <textarea
+              className="min-h-28 w-full resize-y rounded-md border border-input bg-background p-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+            />
           </label>
-        </div>
-        {error && (
-          <p role="alert" className="text-sm text-red-600">
-            {error}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded border px-3 py-2"
-          >
-            {t('common.cancel')}
-          </button>
-          <button
-            disabled={saving}
-            type="submit"
-            className="rounded bg-blue-600 px-3 py-2 text-white disabled:opacity-50"
-          >
-            {t('board.createIssue')}
-          </button>
-        </div>
-      </form>
-    </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="space-y-1 text-sm">
+              {t('board.state')}
+              <Select value={stateId} onChange={(event) => setStateId(event.target.value)}>
+                {states.map((state) => (
+                  <option key={state.id} value={state.id}>
+                    {state.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label className="space-y-1 text-sm">
+              {t('board.priority')}
+              <span className="flex items-center gap-2">
+                <PriorityIcon priority={priority} />
+                <Select
+                  value={priority}
+                  onChange={(event) => setPriority(Number(event.target.value))}
+                >
+                  {PRIORITIES.map((value) => (
+                    <option key={value} value={value}>
+                      {t(`priority.${value}`)}
+                    </option>
+                  ))}
+                </Select>
+              </span>
+            </label>
+            <label className="space-y-1 text-sm">
+              {t('board.assignee')}
+              <Select value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)}>
+                <option value="">{t('detail.unassigned')}</option>
+                {members.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          </div>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" disabled={saving || !title.trim()}>
+              {t('board.createIssue')}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

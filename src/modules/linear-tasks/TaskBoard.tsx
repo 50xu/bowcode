@@ -1,24 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { Button } from '@/shared/ui';
 import { useTranslation } from 'react-i18next';
 import { PRDEditor } from '@/modules/prd-editor';
-import { api, readApiJson } from '@/shared/api';
 import type { LinearIssue } from '@/shared/types';
 import { useLinearTasks } from '@/modules/linear-tasks/context/LinearTasksContext';
 import { useTasksSettings } from '@/modules/linear-tasks/context/TasksSettingsContext';
 import { orderedStates } from '@/modules/linear-tasks/utils/taskKanban';
+import { priorityOrder } from '@/modules/linear-tasks/utils/priority';
 import TaskBoardToolbar from '@/modules/linear-tasks/TaskBoardToolbar';
 import TaskBoardContent from '@/modules/linear-tasks/TaskBoardContent';
 import TaskEmptyState from '@/modules/linear-tasks/TaskEmptyState';
 import CreateIssueModal from '@/modules/linear-tasks/modals/CreateIssueModal';
 import IssueDetailModal from '@/modules/linear-tasks/modals/IssueDetailModal';
 import LinkProjectModal from '@/modules/linear-tasks/modals/LinkProjectModal';
-
-type Member = {
-  id: string;
-  name: string;
-  displayName: string;
-  avatarUrl: string | null;
-};
 
 /** Used by project-workspace to show the current project's Linear issue board. */
 export function TaskBoard({
@@ -29,8 +24,19 @@ export function TaskBoard({
   onOpenSettings?: () => void;
 }) {
   const { t } = useTranslation('tasks');
-  const { currentProject, link, issues, states, loading, error, refreshLink } =
-    useLinearTasks();
+  const {
+    currentProject,
+    link,
+    issues,
+    states,
+    members,
+    initialLoading,
+    refreshing,
+    error,
+    metadataError,
+    refreshLink,
+    loadTeams,
+  } = useLinearTasks();
   const { status, isProviderEnabled } = useTasksSettings();
   // Search text narrows issues by identifier or title.
   const [search, setSearch] = useState('');
@@ -52,16 +58,35 @@ export function TaskBoard({
   const [linking, setLinking] = useState(false);
   const [creating, setCreating] = useState(false);
   const [writingPrd, setWritingPrd] = useState(false);
-  // Team members fill the issue assignee selector.
-  const [members, setMembers] = useState<Member[]>([]);
   useEffect(() => {
-    if (!link) return;
-    void api.linear
-      .members(link.teamId)
-      .then((response) => readApiJson<Member[]>(response))
-      .then(setMembers)
-      .catch(() => setMembers([]));
-  }, [link?.teamId]);
+    if (isVisible && status?.connected) void loadTeams();
+  }, [isVisible, status?.connected, loadTeams]);
+  useEffect(() => {
+    if (!currentProject) return;
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(`linear-board:${currentProject.projectId}`) ?? '{}',
+      );
+      setView(saved.view === 'list' ? 'list' : 'kanban');
+      setStateFilter(saved.stateFilter ?? '');
+      setPriorityFilter(saved.priorityFilter ?? '');
+      setAssigneeFilter(saved.assigneeFilter ?? '');
+      setSort(saved.sort ?? 'updated');
+    } catch {
+      /* Storage may be disabled. */
+    }
+  }, [currentProject?.projectId]);
+  useEffect(() => {
+    if (!currentProject) return;
+    try {
+      localStorage.setItem(
+        `linear-board:${currentProject.projectId}`,
+        JSON.stringify({ view, stateFilter, priorityFilter, assigneeFilter, sort }),
+      );
+    } catch {
+      /* Storage may be disabled. */
+    }
+  }, [currentProject?.projectId, view, stateFilter, priorityFilter, assigneeFilter, sort]);
   const columns = useMemo(() => orderedStates(states), [states]);
   const shown = useMemo(
     () =>
@@ -69,16 +94,14 @@ export function TaskBoard({
         .filter(
           (issue) =>
             (!search ||
-              `${issue.identifier} ${issue.title}`
-                .toLowerCase()
-                .includes(search.toLowerCase())) &&
+              `${issue.identifier} ${issue.title}`.toLowerCase().includes(search.toLowerCase())) &&
             (!stateFilter || issue.state.id === stateFilter) &&
             (!priorityFilter || issue.priority === Number(priorityFilter)) &&
             (!assigneeFilter || issue.assignee?.id === assigneeFilter),
         )
         .sort((first, second) => {
           if (sort === 'priority')
-            return (first.priority || 5) - (second.priority || 5);
+            return priorityOrder(first.priority) - priorityOrder(second.priority);
           if (sort === 'title') return first.title.localeCompare(second.title);
           return second.updatedAt.localeCompare(first.updatedAt);
         }),
@@ -93,9 +116,7 @@ export function TaskBoard({
     return <TaskEmptyState reason="disabled" onOpenSettings={onOpenSettings} />;
   }
   if (!status?.configured) {
-    return (
-      <TaskEmptyState reason="notConfigured" onOpenSettings={onOpenSettings} />
-    );
+    return <TaskEmptyState reason="notConfigured" onOpenSettings={onOpenSettings} />;
   }
   if (status.needsReconnect) return <TaskEmptyState reason="needsReconnect" />;
   if (!status.connected) return <TaskEmptyState reason="notConnected" />;
@@ -114,12 +135,21 @@ export function TaskBoard({
     );
   }
   return (
-    <div
-      data-linear-board="visible"
-      className="flex h-full flex-col space-y-4 p-4"
-    >
-      <div className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-        {t('board.teamIssues', { team: link.teamKey })}
+    <div data-linear-board="visible" className="flex h-full flex-col space-y-4 p-4">
+      <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+        <span>
+          {link.teamKey}
+          {link.linearProjectName ? ` · ${link.linearProjectName}` : ''}
+        </span>
+        <Button variant="ghost" size="sm" onClick={() => setLinking(true)}>
+          {t('link.change')}
+        </Button>
+        {refreshing && (
+          <Loader2
+            aria-label={t('board.refreshing')}
+            className="size-4 animate-spin text-muted-foreground"
+          />
+        )}
       </div>
       <TaskBoardToolbar
         search={search}
@@ -141,30 +171,49 @@ export function TaskBoard({
         onCreate={() => setCreating(true)}
       />
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      {loading && <p className="text-sm text-gray-500">{t('board.loading')}</p>}
-      {!loading && issues.length === 0 ? (
+      {metadataError && (
+        <p role="alert" className="text-sm text-destructive">
+          {metadataError}
+        </p>
+      )}
+      {initialLoading && (
+        <div className="flex gap-3 overflow-hidden" aria-label={t('board.loading')}>
+          {[0, 1, 2].map((column) => (
+            <div
+              key={column}
+              className="w-72 shrink-0 space-y-3 rounded-lg border border-border bg-muted/40 p-3"
+            >
+              <div className="h-4 w-24 animate-pulse rounded bg-muted" />
+              {[0, 1, 2].map((card) => (
+                <div key={card} className="h-28 animate-pulse rounded-lg bg-card" />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+      {!initialLoading && issues.length === 0 ? (
         <TaskEmptyState
           reason="noIssues"
           onCreate={() => setCreating(true)}
           onWritePrd={() => setWritingPrd(true)}
         />
       ) : (
-        !loading && (
-          <TaskBoardContent
-            issues={shown}
-            states={columns}
-            view={view}
-            onSelect={setSelected}
-          />
+        !initialLoading && (
+          <TaskBoardContent issues={shown} states={columns} view={view} onSelect={setSelected} />
         )
       )}
-      {creating && (
-        <CreateIssueModal states={columns} onClose={() => setCreating(false)} />
+      {linking && (
+        <LinkProjectModal
+          projectId={currentProject.projectId}
+          onClose={() => setLinking(false)}
+          onLinked={refreshLink}
+        />
       )}
+      {creating && <CreateIssueModal states={columns} onClose={() => setCreating(false)} />}
       {activeIssue && (
         <IssueDetailModal
           issue={activeIssue}
@@ -172,14 +221,14 @@ export function TaskBoard({
           states={columns}
           members={members}
           onClose={() => setSelected(null)}
+          onSelect={setSelected}
+          missing={!issues.some((issue) => issue.id === activeIssue.id)}
+          userName={status.userName}
+          projectName={link.linearProjectName}
         />
       )}
       {writingPrd && (
-        <PRDEditor
-          project={currentProject}
-          isNewFile
-          onClose={() => setWritingPrd(false)}
-        />
+        <PRDEditor project={currentProject} isNewFile onClose={() => setWritingPrd(false)} />
       )}
     </div>
   );

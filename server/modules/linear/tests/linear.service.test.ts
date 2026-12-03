@@ -41,9 +41,9 @@ test('OAuth state is single use and expires', () => {
   assert.equal(service.consumeState(state).userId, 1);
   assert.throws(() => service.consumeState(state));
   assert.throws(() => service.consumeState('unknown'));
-  const second = new URL(
-    service.start(1, 'http://localhost:3000').authorizeUrl,
-  ).searchParams.get('state')!;
+  const second = new URL(service.start(1, 'http://localhost:3000').authorizeUrl).searchParams.get(
+    'state',
+  )!;
   // Independent service instances share the state map.
   const expired = oauth(fetch, () => 700_000);
   assert.throws(() => expired.service.consumeState(second));
@@ -75,9 +75,9 @@ test('exchanges a code and refreshes an expiring token', async () => {
     });
   }) as typeof fetch;
   const { service, token } = oauth(mocked);
-  const state = new URL(
-    service.start(2, 'https://bowcode.example').authorizeUrl,
-  ).searchParams.get('state')!;
+  const state = new URL(service.start(2, 'https://bowcode.example').authorizeUrl).searchParams.get(
+    'state',
+  )!;
   await service.finishCallback('code', service.consumeState(state));
   assert.equal(service.status(2).organizationName, 'Acme');
   assert.equal(await service.accessToken(2), 'second');
@@ -98,8 +98,7 @@ test('concurrent requests share one refresh of an expiring token', async () => {
       }
       refreshCalls += 1;
       // Linear rotates refresh tokens: a second use of the same token fails.
-      if (refreshCalls > 1)
-        return new Response('invalid_grant', { status: 400 });
+      if (refreshCalls > 1) return new Response('invalid_grant', { status: 400 });
       await new Promise((resolve) => setTimeout(resolve, 10));
       return Response.json({
         access_token: 'second',
@@ -112,14 +111,11 @@ test('concurrent requests share one refresh of an expiring token', async () => {
     });
   }) as typeof fetch;
   const { service } = oauth(mocked);
-  const state = new URL(
-    service.start(3, 'https://bowcode.example').authorizeUrl,
-  ).searchParams.get('state')!;
+  const state = new URL(service.start(3, 'https://bowcode.example').authorizeUrl).searchParams.get(
+    'state',
+  )!;
   await service.finishCallback('code', service.consumeState(state));
-  const tokens = await Promise.all([
-    service.accessToken(3),
-    service.accessToken(3),
-  ]);
+  const tokens = await Promise.all([service.accessToken(3), service.accessToken(3)]);
   assert.deepEqual(tokens, ['second', 'second']);
   assert.equal(refreshCalls, 1);
   assert.equal(service.status(3).connected, true);
@@ -169,9 +165,7 @@ test('paginates issues and maps nested data', async () => {
   const result = await service.issues(1, 'p');
   assert.equal(result.length, 2);
   assert.deepEqual(result[0].children, ['child']);
-  assert.deepEqual(result[0].labels, [
-    { id: 'label', name: 'Bug', color: '#f00' },
-  ]);
+  assert.deepEqual(result[0].labels, [{ id: 'label', name: 'Bug', color: '#f00' }]);
 });
 
 test('resolves and upserts a project link', async () => {
@@ -270,9 +264,7 @@ test('OAuth app resolution and PKCE use the exact authorized redirect', async ()
   service.deleteConfig();
   assert.equal(service.config('https://bowcode.example').configured, false);
   service.setConfig('public-client');
-  const authorized = new URL(
-    service.start(11, 'https://bowcode.example').authorizeUrl,
-  );
+  const authorized = new URL(service.start(11, 'https://bowcode.example').authorizeUrl);
   const state = authorized.searchParams.get('state')!;
   assert.match(state, /^[a-f0-9]{64}$/);
   assert.equal(authorized.searchParams.get('code_challenge_method'), 'S256');
@@ -282,10 +274,7 @@ test('OAuth app resolution and PKCE use the exact authorized redirect', async ()
   await service.finishCallback('code', entry);
   assert.equal(exchanges[0].get('code_verifier'), entry.codeVerifier);
   assert.equal(exchanges[0].get('client_secret'), null);
-  assert.equal(
-    exchanges[0].get('redirect_uri'),
-    authorized.searchParams.get('redirect_uri'),
-  );
+  assert.equal(exchanges[0].get('redirect_uri'), authorized.searchParams.get('redirect_uri'));
   assert.equal(
     authorized.searchParams.get('code_challenge'),
     createHash('sha256').update(entry.codeVerifier).digest('base64url'),
@@ -329,10 +318,11 @@ test('environment app takes priority over custom and default apps', async () => 
     assert.equal(service.config('https://bowcode.example').source, 'custom');
     service.deleteConfig();
     assert.equal(service.config('https://bowcode.example').source, 'default');
-    assert.equal(service.config('https://bowcode.example').redirectUri, 'http://localhost:3001/api/linear/oauth/callback');
-    const defaultUrl = new URL(
-      service.start(1, 'https://bowcode.example').authorizeUrl,
+    assert.equal(
+      service.config('https://bowcode.example').redirectUri,
+      'http://localhost:3001/api/linear/oauth/callback',
     );
+    const defaultUrl = new URL(service.start(1, 'https://bowcode.example').authorizeUrl);
     assert.equal(
       defaultUrl.searchParams.get('redirect_uri'),
       'http://localhost:3001/api/linear/oauth/callback',
@@ -348,9 +338,7 @@ test('environment app takes priority over custom and default apps', async () => 
     process.env.LINEAR_CLIENT_ID = 'environment';
     delete process.env.LINEAR_CLIENT_SECRET;
     assert.equal(service.config('https://bowcode.example').source, 'env');
-    const envUrl = new URL(
-      service.start(1, 'https://bowcode.example').authorizeUrl,
-    );
+    const envUrl = new URL(service.start(1, 'https://bowcode.example').authorizeUrl);
     assert.equal(
       envUrl.searchParams.get('redirect_uri'),
       'https://bowcode.example/api/linear/oauth/callback',
@@ -362,4 +350,61 @@ test('environment app takes priority over custom and default apps', async () => 
     if (oldSecret === undefined) delete process.env.LINEAR_CLIENT_SECRET;
     else process.env.LINEAR_CLIENT_SECRET = oldSecret;
   }
+});
+
+test('create and update return the mapped issue used by the board', async () => {
+  const issue = {
+    id: 'i',
+    identifier: 'ENG-1',
+    title: 'Task',
+    description: 'Body',
+    url: 'https://linear.app',
+    priority: 2,
+    priorityLabel: 'High',
+    estimate: null,
+    state: { id: 's', name: 'Todo', type: 'unstarted', color: '#fff' },
+    assignee: null,
+    labels: { nodes: [{ id: 'l', name: 'Bug', color: '#f00' }] },
+    parent: null,
+    children: { nodes: [] },
+    dueDate: null,
+    createdAt: '2026-01-01',
+    updatedAt: '2026-01-02',
+    completedAt: null,
+    canceledAt: null,
+    sortOrder: 0,
+    archivedAt: null,
+  };
+  const documents: string[] = [];
+  const service = createLinearIssuesService({
+    query: (async (_userId: number, document: string) => {
+      documents.push(document);
+      return document.includes('issueCreate(')
+        ? { issueCreate: { success: true, issue } }
+        : { issueUpdate: { success: true, issue } };
+    }) as never,
+    links: {
+      get: () => ({
+        projectId: 'p',
+        teamId: 't',
+        teamKey: 'ENG',
+        teamName: 'Engineering',
+        linearProjectId: null,
+        linearProjectName: null,
+        updatedAt: '',
+      }),
+      upsert: (input) => ({ ...input, updatedAt: '' }),
+      delete: () => {},
+    },
+    projectExists: () => true,
+  });
+  for (const result of [
+    await service.createIssue(1, 'p', { title: 'Task' }),
+    await service.updateIssue(1, 'p', 'i', { priority: 2 }),
+  ]) {
+    assert.deepEqual(result.labels, [{ id: 'l', name: 'Bug', color: '#f00' }]);
+    assert.deepEqual(result.children, []);
+    assert.equal(result.description, 'Body');
+  }
+  assert.ok(documents.every((document) => document.includes('children { nodes { id } }')));
 });
