@@ -98,7 +98,7 @@ export default function IssueDetailModal({
             setTitle(issue.title);
           }
         }}
-        className="inset-0 max-h-screen max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none p-0 sm:inset-auto sm:max-h-[90vh] sm:max-w-4xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl"
+        className="left-0 top-0 h-full max-h-screen max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none p-0 sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[90vh] sm:max-w-4xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl"
       >
         <DialogTitle>
           {issue.identifier} {issue.title}

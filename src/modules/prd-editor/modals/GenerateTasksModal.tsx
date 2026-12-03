@@ -46,7 +46,7 @@ export default function GenerateTasksModal({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="inset-0 max-h-screen max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none p-5 sm:inset-auto sm:max-h-[90vh] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl">
+      <DialogContent className="left-0 top-0 h-full max-h-screen max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none p-5 sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[90vh] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl">
         <DialogTitle className="not-sr-only mb-4 text-lg font-semibold">
           {t('generate.title')}
         </DialogTitle>
