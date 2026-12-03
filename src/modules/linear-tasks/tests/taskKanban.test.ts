@@ -50,3 +50,13 @@ test('selects my started issue before the highest priority unstarted issue', () 
   expect(selectNextIssue(issues, 'Me')?.id).toBe('active');
   expect(selectNextIssue(issues, 'Other')?.id).toBe('high');
 });
+
+test('places duplicate and unknown state types after canceled', () => {
+  const ordered = orderedStates([
+    { id: 'dup', name: 'Duplicate', type: 'duplicate', color: '#000', position: 5 },
+    { id: 'odd', name: 'Odd', type: 'future-type', color: '#000', position: 0 },
+    { id: 'cancel', name: 'Canceled', type: 'canceled', color: '#000', position: 4 },
+    { id: 'todo', name: 'Todo', type: 'unstarted', color: '#000', position: 1 },
+  ]);
+  expect(ordered.map((state) => state.id)).toEqual(['todo', 'cancel', 'dup', 'odd']);
+});

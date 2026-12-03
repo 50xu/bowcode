@@ -1892,7 +1892,8 @@ export type LinearProjectSummary = { id: string; name: string; state: string };
 export type LinearWorkflowState = {
   id: string;
   name: string;
-  type: 'triage' | 'backlog' | 'unstarted' | 'started' | 'completed' | 'canceled';
+  // Linear also has a 'duplicate' type; the string fallback tolerates types Linear adds later.
+  type: 'triage' | 'backlog' | 'unstarted' | 'started' | 'completed' | 'canceled' | 'duplicate' | (string & {});
   color: string;
   position: number;
 };

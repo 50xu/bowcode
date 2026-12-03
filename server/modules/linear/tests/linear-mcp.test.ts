@@ -41,7 +41,7 @@ test('MCP route authenticates and dispatches all tools for a nested linked cwd',
     for (const [name, input] of [
       ['linear_list_issues', { cwd }], ['linear_get_issue', { id: 'ENG-1' }],
       ['linear_create_issue', { cwd, title: 'New' }], ['linear_update_issue', { id: 'ENG-1', title: 'Updated' }],
-      ['linear_add_comment', { id: 'ENG-1', body: 'Done' }], ['linear_list_states', { cwd }],
+      ['linear_add_comment', { id: '50X-1', body: 'Done' }], ['linear_list_states', { cwd }],
     ] as const) {
       const response = await call(name, input);
       assert.equal(response.status, 200, name);

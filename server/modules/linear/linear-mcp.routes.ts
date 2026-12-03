@@ -23,7 +23,8 @@ function priority(input: Record<string, unknown>) {
 }
 function issueId(input: Record<string, unknown>) {
   const id = requiredString(input, 'id');
-  if (!/^(?:[A-Za-z][A-Za-z0-9]*-\d+|[a-f0-9-]{36})$/i.test(id)) throw new LinearError('Invalid issue identifier', 400);
+  // Linear team keys may start with a digit (e.g. 50X-38), so only require alphanumerics before the number.
+  if (!/^(?:[A-Za-z0-9]{1,10}-\d+|[a-f0-9-]{36})$/i.test(id)) throw new LinearError('Invalid issue identifier', 400);
   return id;
 }
 function validKeys(input: Record<string, unknown>, allowed: string[]) {
