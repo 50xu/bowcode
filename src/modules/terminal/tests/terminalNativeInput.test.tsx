@@ -8,6 +8,10 @@ import type { TerminalActions } from '@/modules/terminal/components/TerminalSess
 const terminal = vi.hoisted(() => ({
   focus: vi.fn(), paste: vi.fn(), clearSelection: vi.fn(), writeln: vi.fn(), scrollLines: vi.fn(),
   element: null as HTMLDivElement | null, options: { fontSize: 14, lineHeight: 1.2 },
+  textarea: undefined as HTMLTextAreaElement | undefined, cols: 80, rows: 24,
+  buffer: { active: { baseY: 0, cursorY: 0, viewportY: 0, cursorX: 0 } },
+  onCursorMove: () => ({ dispose: () => undefined }), onResize: () => ({ dispose: () => undefined }),
+  onScroll: () => ({ dispose: () => undefined }), onRender: () => ({ dispose: () => undefined }),
 }));
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
