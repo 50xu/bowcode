@@ -62,12 +62,51 @@ type ClaudeQuery = ReturnType<NonNullable<ProviderRuntimeContext['createQuery']>
 /** The run's writer: the WebSocket writer adds a socket swap for reconnects. */
 type ClaudeRuntimeWriter = ProviderRuntimeWriter & { updateWebSocket?(rawWs: unknown): void };
 
+/**
+ * The call a held process currently reports to. A process outlives the call
+ * that spawned it when a later message is delivered into it (see
+ * HeldProcessHandle.adopt), so every client-facing event reads the current
+ * owner rather than the spawning call's writer.
+ */
+type TurnOwner = {
+  writer: ClaudeRuntimeWriter;
+  // Passed through to the JavaScript notifications module untyped, as before.
+  sessionSummary: AnyRecord[string];
+  headless: boolean;
+  turnCompleteSent: boolean;
+  assistantBudgetSent: boolean;
+  settle: () => void;
+  done: Promise<void>;
+};
+
+/**
+ * What a new call needs to deliver its message into a live process instead of
+ * spawning another one: the options the process was started with, whether it
+ * is still accepting input and between turns, and the handoff itself.
+ */
+type HeldProcessHandle = {
+  fingerprint: string;
+  liveToolLists: () => { allowed: string[]; disallowed: string[] };
+  providerSessionId: () => string | null;
+  isAlive: () => boolean;
+  isIdle: () => boolean;
+  waitForIdle: (ms: number) => Promise<boolean>;
+  adopt: (newOwner: TurnOwner, promptMessages: unknown[]) => boolean;
+};
+
+function createTurnOwner(writer: ClaudeRuntimeWriter, sessionSummary: AnyRecord[string], headless: boolean): TurnOwner {
+  let settle: () => void = () => {};
+  const done = new Promise<void>((resolve) => { settle = resolve; });
+  return { writer, sessionSummary, headless, turnCompleteSent: false, assistantBudgetSent: false, settle, done };
+}
+
 type ActiveSession = {
   instance: ClaudeQuery;
   startTime: number;
   status: 'active' | 'aborted';
   writer: ClaudeRuntimeWriter | null;
   releaseInput: (() => void) | null;
+  reuse?: HeldProcessHandle;
 };
 
 type ToolApprovalDecision = AnyRecord | null;
@@ -168,6 +207,7 @@ const TOOL_APPROVAL_TIMEOUT_MS = parseInt(process.env.CLAUDE_TOOL_APPROVAL_TIMEO
 // forever. The timer resets on every message, so it measures silence, not total time.
 // Override with BOWCODE_BG_WAIT_CEILING_MS to cap how long idle held processes linger.
 const BG_WAIT_CEILING_MS = parseInt(readEnv('BOWCODE_BG_WAIT_CEILING_MS') ?? '', 10) || 30 * 60 * 1000;
+const HELD_REUSE_WAIT_MS = parseInt(readEnv('BOWCODE_HELD_REUSE_WAIT_MS') ?? '', 10) || 90_000;
 
 const TOOLS_REQUIRING_INTERACTION = new Set(['AskUserQuestion', 'ExitPlanMode']);
 
@@ -445,6 +485,7 @@ function addSession(
   queryInstance: ClaudeQuery,
   writer: ClaudeRuntimeWriter | null = null,
   releaseInput: (() => void) | null = null,
+  reuse?: HeldProcessHandle,
 ) {
   const existing = activeSessions.get(sessionId);
   // A different live instance under the same key means an earlier run was
@@ -474,7 +515,8 @@ function addSession(
     status: 'active',
     writer,
     // Re-registered mid-run once the provider session id lands; keep the closer.
-    releaseInput: releaseInput || carried?.releaseInput || null
+    releaseInput: releaseInput || carried?.releaseInput || null,
+    reuse: reuse || carried?.reuse,
   });
   // The history reader reports a background agent as running or stopped by
   // whether this entry exists, and the cached history does not see this map.
@@ -482,8 +524,7 @@ function addSession(
 }
 
 /**
- * Lets go of the process an earlier run left holding a session open, so the
- * next turn can take the session over.
+ * Lets go of a held process when the next turn cannot reuse its configuration.
  *
  * Closing stdin is not enough on its own: the CLI's wind-down waits for the
  * background agents the process still has going — for up to the ceiling it
@@ -977,18 +1018,48 @@ async function buildPromptMessages(command: string, images: unknown, files: unkn
  * @returns {{ stream: AsyncIterable, release: () => void }} Stream plus its closer
  */
 function createHeldPromptStream(messages: unknown[]) {
-  let release: () => void = () => {};
-  const held = new Promise<void>((resolve) => { release = resolve; });
-
+  const queued = [...messages];
+  let released = false;
+  let wake: (() => void) | null = null;
+  const release = () => { released = true; wake?.(); };
+  const push = (next: unknown[]) => {
+    if (released) return false;
+    queued.push(...next);
+    wake?.();
+    return true;
+  };
   const stream = (async function* () {
-    for (const message of messages) {
-      yield message;
+    for (;;) {
+      while (queued.length) yield queued.shift();
+      if (released) return;
+      await new Promise<void>((resolve) => { wake = resolve; });
+      wake = null;
     }
-    // Keeps stdin open — the CLI stays alive until release() is called.
-    await held;
   })();
+  return { stream, release, push, isReleased: () => released };
+}
 
-  return { stream, release };
+function stableOptionsFingerprint(options: AnyRecord): string {
+  const keys = [
+    'cwd', 'model', 'permissionMode', 'effort', 'settings', 'env',
+    'pathToClaudeCodeExecutable', 'mcpServers', 'mcpServersDelivery',
+    'tools', 'systemPrompt', 'settingSources',
+  ];
+  const sorted = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(sorted);
+    if (value && typeof value === 'object') {
+      return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, entry]) => [key, sorted(entry)]));
+    }
+    return value;
+  };
+  return JSON.stringify(sorted(Object.fromEntries(keys.map((key) => [key, options[key]]))));
+}
+
+function sameToolSet(a: string[], b: string[]): boolean {
+  const left = new Set(a);
+  const right = new Set(b);
+  return left.size === right.size && [...left].every((tool) => right.has(tool));
 }
 
 /**
@@ -1063,6 +1134,8 @@ async function queryClaudeSDK(
   context: ProviderRuntimeContext,
 ): Promise<void> {
   const { sessionId, sessionSummary } = options;
+  const initialOwner = createTurnOwner(ws, sessionSummary, options.headless === true);
+  let owner = initialOwner;
   // Callers pass the stable app session id; the SDK only understands the
   // provider-native id recorded on the session row.
   const providerSessionId = context.resolveProviderSessionId(sessionId);
@@ -1076,7 +1149,7 @@ async function queryClaudeSDK(
 
   const emitNotification = (event: unknown) => {
     notifyUserIfEnabled({
-      userId: ws?.userId || null,
+      userId: owner.writer?.userId || null,
       event
     });
   };
@@ -1087,7 +1160,6 @@ async function queryClaudeSDK(
   let idleReleaseTimer: ReturnType<typeof setTimeout> | null = null;
   // The client is told the turn is over as soon as `result` lands, even though
   // the process lingers, so the UI never waits out the idle hold.
-  let turnCompleteSent = false;
   // Set when a turn starts background work, cleared when the next `result`
   // arrives — only turns with work still outstanding hold their process open.
   let backgroundWorkPending = false;
@@ -1102,7 +1174,6 @@ async function queryClaudeSDK(
   let heldForBackgroundWork = false;
   // Set once a turn publishes a budget read from an assistant message, so the
   // turn-ending `result` is only mined for usage when nothing better arrived.
-  let assistantBudgetSent = false;
   // The window the SDK reported for this session's model (a resumed session
   // starts from the one its last run reported), the model the main thread's
   // assistant rows name, and the budget last published — re-sent with the
@@ -1110,12 +1181,6 @@ async function queryClaudeSDK(
   let reportedContextWindow: number | null = getReportedClaudeContextWindow(providerSessionId) ?? null;
   let mainThreadModel: string | null = null;
   let lastSentTokenBudget: TokenBudget | null = null;
-
-  // A new turn supersedes any earlier one still holding this session's process
-  // open, so held runs cannot stack up across a conversation.
-  if (sessionKey()) {
-    releaseHeldSession(sessionKey()!);
-  }
 
   // Arms (or re-arms) the idle countdown that eventually closes stdin.
   const scheduleRelease = () => {
@@ -1138,6 +1203,52 @@ async function queryClaudeSDK(
   const processAbort = new AbortController();
   let markRunFinished: () => void = () => {};
   const runFinished = new Promise<void>((resolve) => { markRunFinished = resolve; });
+
+  // Reports a failed run to its current owner: shared by the run loop and
+  // by setup failures before the loop starts (e.g. the SDK refusing the options).
+  const reportRunFailure = async (error: unknown, instance: ClaudeQuery | null) => {
+    console.error('SDK query error:', error);
+
+    // Clean up session on error — only while this run still owns the map entry
+    // (a superseding run may have replaced it).
+    if (sessionKey() && instance && getSession(sessionKey()!)?.instance === instance) {
+      removeSession(sessionKey()!);
+    }
+
+    if (instance && supersededInstances.has(instance)) {
+      // Interrupted because a newer run took over this session id; that run
+      // owns the abort flag and all further client-facing events.
+      return;
+    }
+
+    const wasAborted = sessionKey() ? abortedSessionIds.delete(sessionKey()!) : false;
+    if (wasAborted) {
+      // The abort already produced the terminal complete; a generator throw
+      // caused by interrupt() is expected noise, not a user-facing error.
+      return;
+    }
+
+    // Check if Claude CLI is installed for a clearer error message
+    const installed = await context.isProviderInstalled();
+    const errorContent = !installed
+      ? 'Claude Code is not installed. Please install it first: https://docs.anthropic.com/en/docs/claude-code'
+      : (error as Error).message;
+
+    // Send error to WebSocket, then the terminal complete. A run that already
+    // reported completion and then failed during its post-turn hold still
+    // surfaces the error, but must not emit a second terminal complete.
+    owner.writer.send(createNormalizedMessage({ kind: 'error', content: errorContent, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
+    if (!owner.turnCompleteSent) {
+      owner.writer.send(createCompleteMessage({ provider: 'claude', sessionId: capturedSessionId || sessionId || null, exitCode: 1 }));
+    }
+    notifyRunFailed({
+      userId: owner.writer?.userId || null,
+      provider: 'claude',
+      sessionId: sessionId || capturedSessionId || null,
+      sessionName: owner.sessionSummary,
+      error
+    });
+  };
 
   try {
     const resolvedModel = await context.resolveResumeModel(sessionId, options.model);
@@ -1167,6 +1278,40 @@ async function queryClaudeSDK(
     // own stream because an async generator cannot be replayed once consumed.
     const promptMessages = await buildPromptMessages(command, options.images, options.files, options.cwd);
 
+    const fingerprint = stableOptionsFingerprint(sdkOptions);
+    const key = sessionKey();
+    const existing = key ? getSession(key) : undefined;
+    if (existing?.reuse) {
+      const reuse = existing.reuse;
+      const lists = reuse.liveToolLists();
+      let reason: string | null = !reuse.isAlive() ? 'held process ended'
+        : options.resumeAnchorId || options.resumeFromScratch ? 'edit or rewind'
+        : providerSessionId !== reuse.providerSessionId() ? 'provider session id changed'
+        : fingerprint !== reuse.fingerprint ? 'process options changed'
+        : !sameToolSet(sdkOptions.allowedTools || [], lists.allowed)
+          || !sameToolSet(sdkOptions.disallowedTools || [], lists.disallowed) ? 'tool permissions changed'
+        : null;
+      if (!reason && !reuse.isIdle()) {
+        if (!await reuse.waitForIdle(HELD_REUSE_WAIT_MS)) {
+          reason = `held process still mid-turn after ${HELD_REUSE_WAIT_MS}ms`;
+        }
+        if (getSession(key!) !== existing || existing.reuse !== reuse || !reuse.isAlive()) {
+          reason = 'held process changed while waiting';
+        }
+      }
+      if (!reason && reuse.adopt(initialOwner, promptMessages)) {
+        await initialOwner.done;
+        return;
+      }
+      if (reuse.isAlive()) {
+        const count = backgroundWork.outstanding(key!).length;
+        console.warn(`[claude] new turn on session ${key} needs a new process (${reason || 'adoption failed'}); stopping held process and ${count} background task(s): two processes on one session id would fork its transcript`);
+        releaseHeldSession(key!);
+      }
+    } else if (key && existing) {
+      releaseHeldSession(key);
+    }
+
     sdkOptions.hooks = {
       Notification: [{
         matcher: '',
@@ -1178,7 +1323,7 @@ async function queryClaudeSDK(
             sessionId: sessionId || capturedSessionId || null,
             kind: 'action_required',
             code: 'agent.notification',
-            meta: { message, sessionName: sessionSummary },
+            meta: { message, sessionName: owner.sessionSummary },
             severity: 'warning',
             requiresUserAction: true,
             dedupeKey: `claude:hook:notification:${sessionId || capturedSessionId || 'none'}:${message}`
@@ -1220,7 +1365,7 @@ async function queryClaudeSDK(
       // A headless run (a recurring schedule) has nobody to answer a question
       // or approve a plan, and these two wait without a timeout: deny them at
       // once so the turn carries on instead of hanging until its time limit.
-      if (requiresInteraction && options.headless === true) {
+      if (requiresInteraction && owner.headless) {
         return {
           behavior: 'deny',
           message: 'No user is attached to this run (it was started by a schedule), so nobody can answer. '
@@ -1229,13 +1374,13 @@ async function queryClaudeSDK(
       }
 
       const requestId = createRequestId();
-      ws.send(createNormalizedMessage({ kind: 'permission_request', requestId, toolName, input, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
+      owner.writer.send(createNormalizedMessage({ kind: 'permission_request', requestId, toolName, input, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
       emitNotification(notificationEvent({
         provider: 'claude',
         sessionId: sessionId || capturedSessionId || null,
         kind: 'action_required',
         code: 'permission.required',
-        meta: { toolName, sessionName: sessionSummary },
+        meta: { toolName, sessionName: owner.sessionSummary },
         severity: 'warning',
         requiresUserAction: true,
         dedupeKey: `claude:permission:${sessionId || capturedSessionId || 'none'}:${requestId}`
@@ -1253,7 +1398,7 @@ async function queryClaudeSDK(
           _receivedAt: new Date(),
         },
         onCancel: (reason: string) => {
-          ws.send(createNormalizedMessage({ kind: 'permission_cancelled', requestId, reason, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
+          owner.writer.send(createNormalizedMessage({ kind: 'permission_cancelled', requestId, reason, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
         }
       });
       if (!decision) {
@@ -1269,7 +1414,7 @@ async function queryClaudeSDK(
       // the inbound socket only, so without this a mid-run page refresh
       // replays the `permission_request` with nothing to retract it and the
       // already-answered prompt resurrects.
-      ws.send(createNormalizedMessage({ kind: 'permission_resolved', requestId, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
+      owner.writer.send(createNormalizedMessage({ kind: 'permission_resolved', requestId, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
 
       if (decision.allow) {
         if (decision.rememberEntry && typeof decision.rememberEntry === 'string') {
@@ -1312,30 +1457,79 @@ async function queryClaudeSDK(
     }
     processControls.set(queryInstance, { kill: () => processAbort.abort(), finished: runFinished });
 
-    // Track the query instance for abort capability
-    if (sessionKey()) {
-      addSession(sessionKey()!, queryInstance, ws, releasePromptStream);
-    }
+    let alive = true;
+    let turnInFlight = true;
+    const idleWaiters = new Set<(idle: boolean) => void>();
+    const notifyIdle = (idle: boolean) => {
+      for (const resolve of idleWaiters) resolve(idle);
+      idleWaiters.clear();
+    };
+    const reuseHandle: HeldProcessHandle = {
+      fingerprint,
+      liveToolLists: () => ({ allowed: [...(sdkOptions.allowedTools || [])], disallowed: [...(sdkOptions.disallowedTools || [])] }),
+      providerSessionId: () => capturedSessionId,
+      isAlive: () => alive && !heldPrompt.isReleased(),
+      isIdle: () => alive && !heldPrompt.isReleased() && !turnInFlight,
+      waitForIdle: (ms) => new Promise<boolean>((resolve) => {
+        if (reuseHandle.isIdle()) { resolve(true); return; }
+        if (!reuseHandle.isAlive()) { resolve(false); return; }
+        const finish = (idle: boolean) => { clearTimeout(timer); idleWaiters.delete(finish); resolve(idle); };
+        const timer = setTimeout(() => finish(false), ms);
+        timer.unref?.();
+        idleWaiters.add(finish);
+      }),
+      adopt: (nextOwner, messages) => {
+        if (!reuseHandle.isAlive()) return false;
+        const previous = owner;
+        owner = nextOwner;
+        if (sessionKey() && getSession(sessionKey()!)?.instance === queryInstance) {
+          getSession(sessionKey()!)!.writer = nextOwner.writer;
+        }
+        if (capturedSessionId) nextOwner.writer.setSessionId?.(capturedSessionId);
+        if (idleReleaseTimer) { clearTimeout(idleReleaseTimer); idleReleaseTimer = null; }
+        backgroundWorkPending = false;
+        sawTaskEventThisTurn = false;
+        // The new turn's `result` decides the hold afresh; until then a
+        // `stopped` notification must not close stdin under the running turn.
+        heldForBackgroundWork = false;
+        turnInFlight = true;
+        if (!heldPrompt.push(messages)) { owner = previous; return false; }
+        previous.settle();
+        console.log(`[claude] reusing held process for session ${sessionKey()}`);
+        return true;
+      },
+    };
+    if (sessionKey() && queryInstance) addSession(sessionKey()!, queryInstance, owner.writer, releasePromptStream, reuseHandle);
 
+    const runningQuery = queryInstance!;
+    const drive = async () => {
+      try {
     // Process streaming messages
     console.log('Starting async generator loop for session:', capturedSessionId || 'NEW');
-    for await (const rawMessage of queryInstance) {
+    for await (const rawMessage of runningQuery) {
       const message = rawMessage as AnyRecord;
+      // A main-thread message after a `result` means the CLI pushed a turn of
+      // its own (a background task reporting in). Subagent traffic
+      // (parent_tool_use_id set) is a background agent working, not a turn:
+      // counting it would make a new message wait out a running agent.
+      if (!turnInFlight && !message.parent_tool_use_id && ['assistant', 'user', 'stream_event'].includes(message.type)) {
+        turnInFlight = true;
+      }
       // Capture session ID from first message
       if (message.session_id && !capturedSessionId) {
 
         capturedSessionId = message.session_id;
-        addSession(sessionKey()!, queryInstance, ws, releasePromptStream);
+        addSession(sessionKey()!, runningQuery, owner.writer, releasePromptStream, reuseHandle);
 
         // Set session ID on writer
-        if (ws.setSessionId && typeof ws.setSessionId === 'function') {
-          ws.setSessionId(capturedSessionId!);
+        if (owner.writer.setSessionId) {
+          owner.writer.setSessionId(capturedSessionId!);
         }
 
         // Send session-created event only once for sessions with nothing to resume
         if (!providerSessionId && !sessionCreatedSent) {
           sessionCreatedSent = true;
-          ws.send(createNormalizedMessage({ kind: 'session_created', newSessionId: capturedSessionId, sessionId: capturedSessionId, provider: 'claude' }));
+          owner.writer.send(createNormalizedMessage({ kind: 'session_created', newSessionId: capturedSessionId, sessionId: capturedSessionId, provider: 'claude' }));
         }
       } else {
         // session_id already captured
@@ -1355,7 +1549,7 @@ async function queryClaudeSDK(
         if (isSubagentPromptEcho(msg)) {
           continue;
         }
-        ws.send(msg);
+        owner.writer.send(msg);
       }
 
       if (
@@ -1383,7 +1577,7 @@ async function queryClaudeSDK(
       // falling back to the turn's cumulative bill only for SDK builds that
       // report no per-assistant usage at all.
       let tokenBudgetData = extractTokenBudget(message, reportedContextWindow)
-        || (assistantBudgetSent ? null : extractCumulativeTokenBudget(message, reportedContextWindow));
+        || (owner.assistantBudgetSent ? null : extractCumulativeTokenBudget(message, reportedContextWindow));
       if (
         !tokenBudgetData
         && turnContextWindow
@@ -1395,10 +1589,10 @@ async function queryClaudeSDK(
       }
       if (tokenBudgetData) {
         if (message.type === 'assistant') {
-          assistantBudgetSent = true;
+          owner.assistantBudgetSent = true;
         }
         lastSentTokenBudget = tokenBudgetData;
-        ws.send(createNormalizedMessage({ kind: 'status', text: 'token_budget', tokenBudget: tokenBudgetData, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
+        owner.writer.send(createNormalizedMessage({ kind: 'status', text: 'token_budget', tokenBudget: tokenBudgetData, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
       }
 
       if (startsBackgroundWork(message)) {
@@ -1427,17 +1621,19 @@ async function queryClaudeSDK(
       }
 
       if (message.type === 'result') {
+        turnInFlight = false;
+        notifyIdle(true);
         // The turn is done as far as the client is concerned.
         const abortPending = sessionKey() ? abortedSessionIds.has(sessionKey()) : false;
         const stillOutstanding = backgroundWork.hasOutstanding(sessionKey()!);
-        if (!turnCompleteSent && !abortPending) {
-          turnCompleteSent = true;
-          ws.send(createCompleteMessage({ provider: 'claude', sessionId: capturedSessionId || sessionId || null, exitCode: 0 }));
+        if (!owner.turnCompleteSent && !abortPending) {
+          owner.turnCompleteSent = true;
+          owner.writer.send(createCompleteMessage({ provider: 'claude', sessionId: capturedSessionId || sessionId || null, exitCode: 0 }));
           notifyRunStopped({
-            userId: ws?.userId || null,
+            userId: owner.writer?.userId || null,
             provider: 'claude',
             sessionId: sessionId || capturedSessionId || null,
-            sessionName: sessionSummary,
+            sessionName: owner.sessionSummary,
             stopReason: 'completed'
           });
         } else if (heldForBackgroundWork && !abortPending && !stillOutstanding) {
@@ -1445,10 +1641,10 @@ async function queryClaudeSDK(
           // held the process open for has finished and pushed a follow-up turn
           // — the last of it, when nothing else is still running.
           notifyBackgroundWorkCompleted({
-            userId: ws?.userId || null,
+            userId: owner.writer?.userId || null,
             provider: 'claude',
             sessionId: sessionId || capturedSessionId || null,
-            sessionName: sessionSummary
+            sessionName: owner.sessionSummary
           });
         }
         // Work started during this turn, or work from an earlier turn that
@@ -1488,75 +1684,35 @@ async function queryClaudeSDK(
     // Clean up session on completion — only while this run still owns the map
     // entry. A superseding run may have replaced it, and deleting here would
     // strand that run.
-    if (sessionKey() && getSession(sessionKey()!)?.instance === queryInstance) {
+    if (sessionKey() && getSession(sessionKey()!)?.instance === runningQuery) {
       removeSession(sessionKey()!);
     }
 
     // A superseded run winds down silently: the map entry, the abort flag,
     // and all client-facing events belong to the run that replaced it.
-    const superseded = supersededInstances.has(queryInstance);
+    const superseded = supersededInstances.has(runningQuery);
 
     // Send the terminal completion event — skipped for aborted runs, whose
     // terminal `complete` (aborted: true) was already sent by abort-session, and
     // for runs that already reported completion when their `result` arrived.
     const wasAborted = !superseded && sessionKey() ? abortedSessionIds.delete(sessionKey()!) : false;
-    if (!turnCompleteSent && !superseded) {
-      turnCompleteSent = true;
+    if (!owner.turnCompleteSent && !superseded) {
+      owner.turnCompleteSent = true;
       if (!wasAborted) {
-        ws.send(createCompleteMessage({ provider: 'claude', sessionId: capturedSessionId || sessionId || null, exitCode: 0 }));
+        owner.writer.send(createCompleteMessage({ provider: 'claude', sessionId: capturedSessionId || sessionId || null, exitCode: 0 }));
       }
       notifyRunStopped({
-        userId: ws?.userId || null,
+        userId: owner.writer?.userId || null,
         provider: 'claude',
         sessionId: sessionId || capturedSessionId || null,
-        sessionName: sessionSummary,
+        sessionName: owner.sessionSummary,
         stopReason: wasAborted ? 'aborted' : 'completed'
       });
     }
     // Complete
 
   } catch (error) {
-    console.error('SDK query error:', error);
-
-    // Clean up session on error — only while this run still owns the map entry
-    // (a superseding run may have replaced it).
-    if (sessionKey() && getSession(sessionKey()!)?.instance === queryInstance) {
-      removeSession(sessionKey()!);
-    }
-
-    if (queryInstance && supersededInstances.has(queryInstance)) {
-      // Interrupted because a newer run took over this session id; that run
-      // owns the abort flag and all further client-facing events.
-      return;
-    }
-
-    const wasAborted = sessionKey() ? abortedSessionIds.delete(sessionKey()!) : false;
-    if (wasAborted) {
-      // The abort already produced the terminal complete; a generator throw
-      // caused by interrupt() is expected noise, not a user-facing error.
-      return;
-    }
-
-    // Check if Claude CLI is installed for a clearer error message
-    const installed = await context.isProviderInstalled();
-    const errorContent = !installed
-      ? 'Claude Code is not installed. Please install it first: https://docs.anthropic.com/en/docs/claude-code'
-      : (error as Error).message;
-
-    // Send error to WebSocket, then the terminal complete. A run that already
-    // reported completion and then failed during its post-turn hold still
-    // surfaces the error, but must not emit a second terminal complete.
-    ws.send(createNormalizedMessage({ kind: 'error', content: errorContent, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
-    if (!turnCompleteSent) {
-      ws.send(createCompleteMessage({ provider: 'claude', sessionId: capturedSessionId || sessionId || null, exitCode: 1 }));
-    }
-    notifyRunFailed({
-      userId: ws?.userId || null,
-      provider: 'claude',
-      sessionId: sessionId || capturedSessionId || null,
-      sessionName: sessionSummary,
-      error
-    });
+    await reportRunFailure(error, runningQuery);
   } finally {
     // Always close stdin — otherwise an aborted or failed run leaves the CLI
     // process (and its MCP servers) alive until the server exits.
@@ -1565,7 +1721,24 @@ async function queryClaudeSDK(
       idleReleaseTimer = null;
     }
     releasePromptStream();
+    alive = false;
+    notifyIdle(false);
     markRunFinished();
+    owner.settle();
+  }
+    };
+    void drive();
+    await initialOwner.done;
+  } catch (error) {
+    // Setup failed before the run loop took over its own error handling.
+    await reportRunFailure(error, queryInstance);
+    if (idleReleaseTimer) {
+      clearTimeout(idleReleaseTimer);
+      idleReleaseTimer = null;
+    }
+    releasePromptStream();
+    markRunFinished();
+    owner.settle();
   }
 }
 
@@ -1711,6 +1884,12 @@ function reconnectSessionWriter(sessionId: string, newRawWs: unknown) {
   return true;
 }
 
+/** Used by provider-runtime.service and the chat-websocket leftover sweep to preserve runtime-owned CLI processes. */
+export function hasClaudeSDKLiveProcess(sessionId: string): boolean {
+  const session = getSession(sessionId);
+  return Boolean(session?.status === 'active' && (!session.reuse || session.reuse.isAlive()));
+}
+
 export const claudeRuntime = {
   run: queryClaudeSDK,
   abort: abortClaudeSDKSession,
@@ -1720,6 +1899,7 @@ export const claudeRuntime = {
   },
   listBackgroundWork: listClaudeSDKBackgroundWork,
   stopBackgroundTask: stopClaudeSDKTask,
+  hasLiveProcess: hasClaudeSDKLiveProcess,
 };
 
 // Export public API
