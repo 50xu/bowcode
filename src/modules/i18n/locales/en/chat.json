@@ -414,5 +414,21 @@
     "customModelsOnlyHint": "Hide the built-in {{provider}} models from every model picker and make your first model the default. Built-in models stay listed until you add a model.",
     "builtInModelsHidden": "Hidden from model pickers while “Use only my models” is on.",
     "customModelsOnlyFailed": "Unable to change this setting."
+  },
+  "inlineRun": {
+    "run": "Run",
+    "cancel": "Cancel",
+    "running": "Running…",
+    "cancelled": "Cancelled",
+    "error": "Command failed",
+    "outputHeader": "Output · exit {{code}} · {{duration}}",
+    "timedOut": "Timed out after {{seconds}}s",
+    "noOutput": "(no output)",
+    "willShare": "Shared with the agent on your next message",
+    "chipWillShare": "will be shared with the agent",
+    "exit": "exit {{code}}",
+    "remove": "Remove command output",
+    "commandOutputsNote": "+ {{count}} command outputs",
+    "openInTerminal": "Open in terminal"
   }
 }

@@ -36,6 +36,7 @@ import { ComposerActionsMenu } from '@/modules/chat/composer/ComposerActionsMenu
 import { ScheduledMessageList } from '@/modules/chat/composer/ScheduledMessageList';
 import ComposerModelMenu from '@/modules/chat/composer/ComposerModelMenu';
 import ComposerPermissionMenu from '@/modules/chat/composer/ComposerPermissionMenu';
+import type { PendingShellContext } from '@/shared/types';
 
 type MentionableFile = {
   name: string;
@@ -43,6 +44,8 @@ type MentionableFile = {
 };
 
 type ChatComposerProps = {
+  pendingShellContext: PendingShellContext[];
+  onRemoveShellContext: (id: string) => void;
   pendingPermissionRequests: PendingPermissionRequest[];
   handlePermissionDecision: (
     requestIds: string | string[],
@@ -126,6 +129,8 @@ type ChatComposerProps = {
  * model/permission popovers that drive the next turn.
  */
 export default function ChatComposer({
+  pendingShellContext,
+  onRemoveShellContext,
   pendingPermissionRequests,
   handlePermissionDecision,
   handleGrantToolPermission,
@@ -261,7 +266,7 @@ export default function ChatComposer({
   const hasActivityIndicator = Boolean(activity && !hasPendingPermissions);
 
   const hasQueuedDraft = Boolean(queuedDraft);
-  const canQueueDraft = isLoading && Boolean(input.trim() || attachedFiles.length > 0);
+  const canQueueDraft = isLoading && Boolean(input.trim() || attachedFiles.length > 0 || pendingShellContext.length);
   const submitAriaLabel = canQueueDraft
     ? hasQueuedDraft
       ? t('input.queue.append', { defaultValue: 'Add to queued message' })
@@ -368,6 +373,17 @@ export default function ChatComposer({
           ].filter(Boolean).join(' ')}
           {...getRootProps()}
         >
+          {pendingShellContext.length > 0 && (
+            <div className="flex flex-wrap gap-1 border-b border-border px-3 py-2">
+              {pendingShellContext.map(({ id, command, result }) => (
+                <span key={id} className="inline-flex max-w-full items-center gap-1 rounded bg-muted px-2 py-1 text-xs">
+                  <span className="truncate font-mono">{command}</span>
+                  <span>· {t('inlineRun.exit', { code: result.exitCode ?? '?' })} — {t('inlineRun.chipWillShare')}</span>
+                  <button type="button" onClick={() => onRemoveShellContext(id)} aria-label={t('inlineRun.remove')}><XIcon className="h-3 w-3" /></button>
+                </span>
+              ))}
+            </div>
+          )}
           {/* Queued message and external-hold notice are stacked sections of
               the composer card, so the activity strip above stays attached. */}
           {queuedDraft && (
@@ -532,7 +548,7 @@ export default function ChatComposer({
                     ? false
                     : isTranscribing
                       ? true
-                      : !input.trim() && attachedFiles.length === 0)
+                      : !input.trim() && attachedFiles.length === 0 && pendingShellContext.length === 0)
               }
               aria-label={submitAriaLabel}
               title={submitAriaLabel}

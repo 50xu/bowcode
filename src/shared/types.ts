@@ -92,6 +92,13 @@ export type ProviderModelActions = {
 /** Identifies the workspace pane the user is looking at; plugin panes are namespaced by plugin id. */
 export type AppTab = 'chat' | 'files' | 'shell' | 'git' | 'tasks' | 'browser' | `plugin:${string}`;
 
+/**
+ * A command another module (chat) asks the workspace terminal to receive. The
+ * workspace switches to the shell tab; the terminal inserts `command` into its
+ * active tab once connected, pressing Enter only when `run` is true.
+ */
+export type TerminalCommandRequest = { id: string; command: string; run: boolean };
+
 /** A message queued to be sent to a session at a future time. */
 export type ScheduledMessage = {
   id: string;
@@ -153,6 +160,28 @@ export type Project = {
   linear?: LinearProjectLink | null;
   [key: string]: unknown;
 };
+
+//----------------- SHELL EXECUTION ------------
+/** Result of a project shell command; output combines stdout and stderr in arrival order. */
+export type ShellExecResponse = {
+  exitCode: number | null;
+  signal: string | null;
+  output: string;
+  truncated: boolean;
+  timedOut: boolean;
+  durationMs: number;
+};
+/** Completed local shell output waiting to be included in the next agent prompt. */
+export type PendingShellContext = { id: string; command: string; result: ShellExecResponse };
+/** Execution state for one inline command in a chat session scope. */
+export type InlineShellRun = {
+  status: 'running' | 'done' | 'error' | 'cancelled';
+  result?: ShellExecResponse;
+  error?: string;
+  abort?: AbortController;
+};
+
+// ---------------------------
 
 /** Progress payload streamed while the backend enumerates projects, used to drive the sidebar loading bar. */
 export type LoadingProgress = {

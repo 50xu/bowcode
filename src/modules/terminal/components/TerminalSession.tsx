@@ -1,19 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { TerminalAccessories } from '@/modules/terminal/components/TerminalAccessories';
+import { TerminalCommandBar } from '@/modules/terminal/components/TerminalCommandBar';
 import { useXterm } from '@/modules/terminal/hooks/useXterm';
 import { terminalInput, toggleModifier } from '@/modules/terminal/utils/terminalInput';
+import { pastedLineCount } from '@/modules/terminal/utils/terminalShortcuts';
 import type { Modifiers } from '@/modules/terminal/utils/terminalInput';
 import { copyTextToClipboard } from '@/shared/utils';
 import { getStoredAuthToken } from '@/shared/authToken';
 
-type Props = { projectPath: string; terminalId: string; active: boolean; searchOpen: boolean; fontSize: number; onFontSize: (update: (size: number) => number) => void; onCloseSearch: () => void; onTitle: (title: string) => void; onStatus: (status: 'connected' | 'reconnecting' | 'closed') => void; onKillReady: (kill: () => void) => void; onInputReady: (input: (data: string) => void) => void };
+export type TerminalActions = { input: (data: string) => void; pasteDirect: (text: string) => void; copy: () => void; requestPaste: () => void; focus: () => void };
+type Props = { projectPath: string; terminalId: string; active: boolean; searchOpen: boolean; commandBarVisible: boolean; fontSize: number; onFontSize: (update: (size: number) => number) => void; onCloseSearch: () => void; onTitle: (title: string) => void; onStatus: (status: 'connected' | 'reconnecting' | 'closed') => void; onKillReady: (kill: () => void) => void; onActionsReady: (actions: TerminalActions) => void };
 
 /** Rendered by TerminalView for each retained terminal tab. */
-export function TerminalSession({ projectPath, terminalId, active, searchOpen, fontSize, onFontSize, onCloseSearch, onTitle, onStatus, onKillReady, onInputReady }: Props) {
+export function TerminalSession({ projectPath, terminalId, active, searchOpen, commandBarVisible, fontSize, onFontSize, onCloseSearch, onTitle, onStatus, onKillReady, onActionsReady }: Props) {
+  const { t } = useTranslation('common');
+  // The socket effect reads messages through a ref so a language change does not reconnect the PTY.
+  const tRef = useRef(t);
+  tRef.current = t;
   const containerRef = useRef<HTMLDivElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
+  const readyRef = useRef(false);
+  const queuedInput = useRef('');
   // Connection state controls the tab's status dot and reconnect notice.
   const [status, setStatus] = useState<'connected' | 'reconnecting' | 'closed'>('reconnecting');
   useEffect(() => { onStatus(status); }, [onStatus, status]);
@@ -23,9 +33,22 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, f
   modifiersRef.current = modifiers;
   // Search text is retained while navigating results in this tab.
   const [query, setQuery] = useState('');
+  // Pending text waits for explicit approval before xterm sends it to the PTY.
+  const [pendingPaste, setPendingPaste] = useState<{ text: string; run: boolean } | null>(null);
+  // Clipboard fallback needs native paste in a focused textarea on insecure origins.
+  const [pasteDialogOpen, setPasteDialogOpen] = useState(false);
+  // The fallback textarea retains text until the user chooses an insert action.
+  const [pasteDraft, setPasteDraft] = useState('');
+  const pasteInputRef = useRef<HTMLTextAreaElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const send = useCallback((data: string) => {
-    if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'input', data }));
+    if (!data) return;
+    if (readyRef.current && socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send(JSON.stringify({ type: 'input', data }));
+      return;
+    }
+    // Bound memory during disconnects, keeping the most recent input.
+    queuedInput.current = (queuedInput.current + data).slice(-65536);
   }, []);
   const applyInput = useCallback((key: string, source: 'accessory' | 'typed') => {
     const current = modifiersRef.current;
@@ -57,7 +80,7 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, f
       const token = getStoredAuthToken();
       if (!token) {
         setStatus('closed');
-        terminalRef.current?.writeln('Authentication token unavailable');
+        terminalRef.current?.writeln(tRef.current('terminal.authUnavailable'));
         return;
       }
       const url = `${protocol}//${window.location.host}/shell${token ? `?token=${encodeURIComponent(token)}` : ''}`;
@@ -70,15 +93,23 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, f
       ws.onmessage = (event) => {
         try {
           const frame = JSON.parse(event.data) as { type: string; data?: string; message?: string };
-          if (frame.type === 'ready') setStatus('connected');
+          if (frame.type === 'ready') {
+            readyRef.current = true;
+            setStatus('connected');
+            if (queuedInput.current) {
+              ws.send(JSON.stringify({ type: 'input', data: queuedInput.current }));
+              queuedInput.current = '';
+            }
+          }
           if (frame.type === 'output' && frame.data) terminalRef.current?.write(frame.data);
-          if (frame.type === 'error') { terminalRef.current?.writeln(`\r\n${frame.message ?? 'Terminal error'}`); terminalExited = true; setStatus('closed'); ws.close(); }
+          if (frame.type === 'error') { terminalRef.current?.writeln(`\r\n${frame.message ?? tRef.current('terminal.terminalError')}`); terminalExited = true; setStatus('closed'); ws.close(); }
           if (frame.type === 'exit') { terminalExited = true; setStatus('closed'); ws.close(); }
         } catch { /* Ignore malformed frames. */ }
       };
       ws.onclose = () => {
         if (stopped || socketRef.current !== ws) return;
         socketRef.current = null;
+        readyRef.current = false;
         if (terminalExited) return;
         setStatus('reconnecting');
         timer = setTimeout(connect, Math.min(1000 * 2 ** attempt++, 10000));
@@ -88,10 +119,43 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, f
     onKillReady(() => {
       if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'kill' }));
     });
-    return () => { stopped = true; clearTimeout(timer); socketRef.current?.close(); onKillReady(() => undefined); };
+    return () => { stopped = true; readyRef.current = false; clearTimeout(timer); socketRef.current?.close(); onKillReady(() => undefined); };
   }, [projectPath, terminalId]);
 
-  useEffect(() => { onInputReady(send); }, [onInputReady, send]);
+  const paste = useCallback((text: string) => {
+    if (pastedLineCount(text) > 1) setPendingPaste({ text, run: false });
+    else terminalRef.current?.paste(text);
+  }, [terminalRef]);
+  const copy = useCallback(() => {
+    const selection = terminalRef.current?.getSelection();
+    if (selection) void copyTextToClipboard(selection);
+    terminalRef.current?.clearSelection();
+  }, [terminalRef]);
+  const requestPaste = useCallback(async () => {
+    try {
+      if (!navigator.clipboard?.readText) throw new Error('Clipboard read unavailable');
+      paste(await navigator.clipboard.readText());
+    } catch {
+      setPasteDraft('');
+      setPasteDialogOpen(true);
+    }
+  }, [paste]);
+  useEffect(() => { onActionsReady({ input: send, pasteDirect: (text) => terminalRef.current?.paste(text), copy, requestPaste: () => { void requestPaste(); }, focus: () => terminalRef.current?.focus() }); }, [onActionsReady, send, copy, requestPaste, terminalRef]);
+  useEffect(() => { if (pasteDialogOpen) pasteInputRef.current?.focus(); }, [pasteDialogOpen]);
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const guard = (event: ClipboardEvent) => {
+      const text = event.clipboardData?.getData('text/plain');
+      if (text && pastedLineCount(text) > 1) {
+        event.preventDefault();
+        event.stopPropagation();
+        setPendingPaste({ text, run: false });
+      }
+    };
+    container.addEventListener('paste', guard, true);
+    return () => container.removeEventListener('paste', guard, true);
+  }, []);
   useEffect(() => { if (active && !searchOpen) { terminalRef.current?.focus(); } }, [active, searchOpen, terminalRef]);
   useEffect(() => { if (searchOpen && active) searchInputRef.current?.focus(); }, [searchOpen, active]);
   useEffect(() => { if (!searchOpen) { searchRef.current?.clearDecorations(); terminalRef.current?.clearSelection(); } }, [searchOpen, searchRef, terminalRef]);
@@ -110,26 +174,37 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, f
 
   return (
     <div className={`${active ? 'flex' : 'hidden'} relative h-full min-h-0 flex-col bg-[#141729] p-3`}>
-      {status === 'reconnecting' && <span className="absolute right-5 top-4 z-10 rounded-full border border-[#262B40] bg-[#0F1222] px-3 py-1 text-xs text-[#8A93A8]">Reconnecting…</span>}
+      {status === 'reconnecting' && <span className="absolute right-5 top-4 z-10 rounded-full border border-[#262B40] bg-[#0F1222] px-3 py-1 text-xs text-[#8A93A8]">{t('terminal.reconnecting')}</span>}
       {searchOpen && (
         <div className="absolute right-4 top-3 z-20 flex max-w-[calc(100%-2rem)] items-center gap-1 rounded-lg border border-[#262B40] bg-[#0F1222] p-1 shadow-lg">
-          <input ref={searchInputRef} aria-label="Search terminal text" placeholder="Find in terminal" value={query}
+          <input ref={searchInputRef} aria-label={t('terminal.searchText')} placeholder={t('terminal.findPlaceholder')} value={query}
             onChange={(event) => { setQuery(event.target.value); find(false, event.target.value); }}
             onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); onCloseSearch(); } else if (event.key === 'Enter') { event.preventDefault(); find(event.shiftKey); } }}
             className="min-w-0 w-40 bg-transparent px-2 text-sm text-[#E6E9F0] outline-hidden placeholder:text-[#8A93A8]" />
-          <button type="button" aria-label="Previous match" className="p-1 text-[#8A93A8]" onClick={() => find(true)}><ChevronUp size={16} /></button>
-          <button type="button" aria-label="Next match" className="p-1 text-[#8A93A8]" onClick={() => find(false)}><ChevronDown size={16} /></button>
-          <button type="button" aria-label="Close search" className="p-1 text-[#8A93A8]" onClick={onCloseSearch}><X size={16} /></button>
+          <button type="button" aria-label={t('terminal.previousMatch')} className="p-1 text-[#8A93A8]" onClick={() => find(true)}><ChevronUp size={16} /></button>
+          <button type="button" aria-label={t('terminal.nextMatch')} className="p-1 text-[#8A93A8]" onClick={() => find(false)}><ChevronDown size={16} /></button>
+          <button type="button" aria-label={t('terminal.closeSearch')} className="p-1 text-[#8A93A8]" onClick={onCloseSearch}><X size={16} /></button>
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
         <div ref={containerRef} className="h-full overflow-hidden" />
       </div>
+      {pendingPaste !== null && <div role="dialog" aria-label={t('terminal.confirmPasteTitle', { count: pastedLineCount(pendingPaste.text) })} className="absolute bottom-14 left-3 right-3 z-30 rounded-lg border border-[#4FD1C5] bg-[#0F1222] p-3 shadow-xl">
+        <strong>{t('terminal.confirmPasteTitle', { count: pastedLineCount(pendingPaste.text) })}</strong>
+        <pre className="my-2 max-h-24 overflow-auto whitespace-pre-wrap break-all text-xs text-[#8A93A8]">{pendingPaste.text.slice(0, 500)}</pre>
+        <div className="flex justify-end gap-2"><button type="button" onClick={() => setPendingPaste(null)}>{t('terminal.cancel')}</button><button type="button" className="rounded bg-[#4FD1C5] px-2 text-[#0F1222]" onClick={() => { terminalRef.current?.paste(pendingPaste.text); if (pendingPaste.run) send('\r'); setPendingPaste(null); terminalRef.current?.focus(); }}>{t('terminal.paste')}</button></div>
+      </div>}
+      {pasteDialogOpen && <div role="dialog" aria-label={t('terminal.pasteDialogTitle')} className="absolute bottom-14 left-3 right-3 z-30 rounded-lg border border-[#4FD1C5] bg-[#0F1222] p-3 shadow-xl">
+        <strong>{t('terminal.pasteDialogTitle')}</strong>
+        <textarea ref={pasteInputRef} value={pasteDraft} onChange={(event) => setPasteDraft(event.target.value)} placeholder={t('terminal.pasteDialogPlaceholder')} className="mt-2 w-full rounded border border-[#262B40] bg-[#141729] p-2 text-sm" rows={4} />
+        <div className="flex justify-end gap-2"><button type="button" onClick={() => setPasteDialogOpen(false)}>{t('terminal.cancel')}</button><button type="button" onClick={() => { setPasteDialogOpen(false); paste(pasteDraft); }}>{t('terminal.insert')}</button><button type="button" className="rounded bg-[#4FD1C5] px-2 text-[#0F1222]" onClick={() => { setPasteDialogOpen(false); if (pastedLineCount(pasteDraft) > 1) setPendingPaste({ text: pasteDraft, run: true }); else { terminalRef.current?.paste(pasteDraft); send('\r'); } }}>{t('terminal.insertRun')}</button></div>
+      </div>}
+      {commandBarVisible && <TerminalCommandBar projectPath={projectPath} onRun={(command) => send(command + '\r')} onEscape={() => terminalRef.current?.focus()} />}
       <TerminalAccessories modifiers={modifiers} onModifier={(key) => setModifiers((current) => {
         const next = { ...current, [key]: toggleModifier(current[key]) };
         modifiersRef.current = next;
         return next;
-      })} onKey={sendKey} onCopy={() => { const selection = terminalRef.current?.getSelection(); if (selection) void copyTextToClipboard(selection); }} onPaste={() => { void navigator.clipboard?.readText().then((text) => { if (text) send(text); }).catch(() => undefined); }} onHide={hideKeyboard} onFontSize={(delta) => onFontSize((size) => Math.max(10, Math.min(22, size + delta)))} />
+      })} onKey={sendKey} onCopy={copy} onPaste={() => { void requestPaste(); }} onHide={hideKeyboard} onFontSize={(delta) => onFontSize((size) => Math.max(10, Math.min(22, size + delta)))} />
       <span className="sr-only" data-terminal-status={terminalId}>{status}</span>
     </div>
   );

@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Copy, Check } from 'lucide-react';
+import { ChevronRight, Copy, Check, Play, Terminal, Loader2, Square } from 'lucide-react';
 
-import { cn,copyTextToClipboard } from '@/shared/utils';
+import { cn, copyTextToClipboard, requestTerminalCommand } from '@/shared/utils';
+import { useInlineShellRunsContext } from '@/modules/chat/context/InlineShellRunsContext';
+import { InlineShellResult } from '@/modules/chat/tools/InlineShellResult';
 import { ToolStatusBadge } from '@/modules/chat/tools/ToolStatusBadge';
 import { useIsExportingTranscript } from '@/modules/chat/context/TranscriptRenderContext';
 import type { ToolStatus } from '@/shared/types';
@@ -42,6 +44,8 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
   // `open` is raised by an effect once output arrives (below). A document is
   // rendered without effects, so it would show every command and no output.
   const isExporting = useIsExportingTranscript();
+  const shellRuns = useInlineShellRunsContext();
+  const localRun = shellRuns?.getRun(command);
   const [openState, setOpen] = useState(false);
   const open = openState || isExporting;
   const [copied, setCopied] = useState(false);
@@ -131,7 +135,17 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
           </span>
         )}
 
-        <button
+        {!isExporting && !isRunning && shellRuns && command.trim() && <button type="button"
+          onClick={(event) => { event.stopPropagation(); if (localRun?.status === 'running') shellRuns.cancel(command); else shellRuns.run(command); }}
+          className={cn('rounded p-0.5 text-muted-foreground/60 group-hover/cmd:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100', localRun?.status === 'running' ? 'opacity-100' : 'opacity-0')}
+          title={t(localRun?.status === 'running' ? 'chat:inlineRun.cancel' : 'chat:inlineRun.run')}
+          aria-label={t(localRun?.status === 'running' ? 'chat:inlineRun.cancel' : 'chat:inlineRun.run')}>
+          {localRun?.status === 'running' ? <><Loader2 className="inline h-3.5 w-3.5 animate-spin" /><Square className="inline h-3 w-3" /></> : <Play className="h-3.5 w-3.5" />}
+        </button>}
+        {!isExporting && <button type="button" onClick={(event) => { event.stopPropagation(); requestTerminalCommand(command, false); }}
+          className="rounded p-0.5 text-muted-foreground/60 opacity-0 group-hover/cmd:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100"
+          title={t('chat:inlineRun.openInTerminal')} aria-label={t('chat:inlineRun.openInTerminal')}><Terminal className="h-3.5 w-3.5" /></button>}
+        {!isExporting && <button
           onClick={handleCopy}
           onKeyDown={(event) => event.stopPropagation()}
           className="shrink-0 rounded p-0.5 text-muted-foreground/60 opacity-0 transition-all hover:bg-foreground/10 hover:text-foreground focus:opacity-100 group-hover/cmd:opacity-100"
@@ -139,7 +153,7 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
           aria-label={t('chat:misc.copyCommand')}
         >
           {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-        </button>
+        </button>}
       </div>
 
       {description && !open && (
@@ -147,6 +161,8 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
           {description}
         </div>
       )}
+
+      {!isExporting && localRun && <InlineShellResult run={localRun} sharedOnNextMessage={shellRuns?.isPending(command) ?? false} />}
 
       {/* Expanded output */}
       {open && hasOutput && (

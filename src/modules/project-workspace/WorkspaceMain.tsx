@@ -16,6 +16,7 @@ import WorkspaceHeader from '@/modules/project-workspace/WorkspaceHeader';
 import WorkspaceStateView from '@/modules/project-workspace/WorkspaceStateView';
 import WorkspaceErrorBoundary from '@/modules/project-workspace/WorkspaceErrorBoundary';
 import WorkspaceSidePanel from '@/modules/project-workspace/WorkspaceSidePanel';
+import { subscribeTerminalCommands } from '@/shared/utils';
 
 type WorkspaceMainProps = {
   selectedProject: Project | null;
@@ -68,6 +69,7 @@ function WorkspaceMain({
 
   useLinearProjectSync(selectedProject);
   useEffect(() => { prefetchEditorSidebar(); }, []);
+  useEffect(() => subscribeTerminalCommands(() => setActiveTab('shell')), [setActiveTab]);
   // The folder an in-chat `path/` reference asked to reveal. Held as an object
   // so that re-clicking the same folder is a new request the tree acts on.
   const [revealDirectory, setRevealDirectory] = useState<DirectoryRevealRequest | null>(null);

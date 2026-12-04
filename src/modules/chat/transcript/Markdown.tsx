@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useMemo, useState } from 'react';
+import React, { memo, useContext, useEffect, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
@@ -11,7 +11,12 @@ import { MermaidDiagram } from '@/modules/code-editor';
 import { MarkdownImage } from '@/modules/chat/transcript/MarkdownImage';
 import { normalizeInlineCodeFences } from '@/modules/chat/utils/chatFormatting';
 import { normalizeLatexDelimiters } from '@/modules/chat/utils/latexDelimiters';
-import { copyTextToClipboard } from '@/shared/utils';
+import { copyTextToClipboard, requestTerminalCommand } from '@/shared/utils';
+import { useInlineShellRunsContext } from '@/modules/chat/context/InlineShellRunsContext';
+import { InlineShellResult } from '@/modules/chat/tools/InlineShellResult';
+import { useIsExportingTranscript } from '@/modules/chat/context/TranscriptRenderContext';
+import { stripConsolePrompts } from '@/modules/chat/utils/shellContext';
+import { Play, Terminal, Loader2, Square } from 'lucide-react';
 import { SyntaxHighlighter } from '@/shared/syntaxHighlighter';
 import { usePaletteOps } from '@/modules/command-palette';
 import { buildSyntaxTheme } from '@/modules/chat/utils/syntaxHighlightTheme';
@@ -22,7 +27,10 @@ type MarkdownProps = {
   className?: string;
   /** Render single newlines as hard line breaks (for user-typed messages). */
   breaks?: boolean;
+  allowCommandActions?: boolean;
 };
+
+const CommandActionsContext = React.createContext(true);
 
 // Links to the wider web (or in-page anchors) keep normal browser navigation;
 // everything else is treated as a workspace file reference.
@@ -100,6 +108,9 @@ type CodeBlockProps = {
 // `node` is destructured out so react-markdown's hast node never reaches the DOM.
 const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: CodeBlockProps) => {
   const { t } = useTranslation('chat');
+  const shellRuns = useInlineShellRunsContext();
+  const isExporting = useIsExportingTranscript();
+  const allowCommandActions = useContext(CommandActionsContext);
   const [copied, setCopied] = useState(false);
   // Fenced blocks carry a trailing newline in the tree; trim it so the
   // highlighter doesn't render an empty final line.
@@ -122,6 +133,9 @@ const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: C
 
   const match = /language-(\w+)/.exec(className || '');
   const language = match ? match[1] : 'text';
+  const runnable = allowCommandActions && /^(bash|sh|shell|zsh|console|terminal)$/.test(language);
+  const runnableCommand = language === 'console' ? stripConsolePrompts(raw) : raw;
+  const run = runnable ? shellRuns?.getRun(runnableCommand) : undefined;
   const languageLabel = language.charAt(0).toUpperCase() + language.slice(1);
 
   if (language === 'mermaid') {
@@ -133,7 +147,19 @@ const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: C
       {/* Label row shares the block's background — no divider, ChatGPT-style */}
       <div className="flex items-center justify-between px-4 pt-2">
         <span className="select-none text-xs text-muted-foreground">{languageLabel}</span>
-        <button
+        <div className="flex items-center gap-1">
+        {!isExporting && runnable && shellRuns && runnableCommand.trim() && <button type="button"
+          onClick={() => run?.status === 'running' ? shellRuns.cancel(runnableCommand) : shellRuns.run(runnableCommand)}
+          title={t(run?.status === 'running' ? 'inlineRun.cancel' : 'inlineRun.run')}
+          aria-label={t(run?.status === 'running' ? 'inlineRun.cancel' : 'inlineRun.run')}
+          className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs text-foreground hover:bg-foreground/10">
+          {run?.status === 'running'
+            ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /><Square className="h-3 w-3" />{t('inlineRun.cancel')}</>
+            : <><Play className="h-3.5 w-3.5" />{t('inlineRun.run')}</>}
+        </button>}
+        {!isExporting && runnable && <button type="button" onClick={() => requestTerminalCommand(runnableCommand, false)}
+          title={t('inlineRun.openInTerminal')} aria-label={t('inlineRun.openInTerminal')} className="rounded p-1 text-muted-foreground opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100"><Terminal className="h-4 w-4" /></button>}
+        {!isExporting && <button
           type="button"
           onClick={() =>
             copyTextToClipboard(raw).then((success) => {
@@ -172,7 +198,8 @@ const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: C
               <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
             </svg>
           )}
-        </button>
+        </button>}
+        </div>
       </div>
 
       <SyntaxHighlighter
@@ -197,6 +224,7 @@ const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: C
       >
         {raw}
       </SyntaxHighlighter>
+      {!isExporting && run && <InlineShellResult run={run} sharedOnNextMessage={shellRuns?.isPending(runnableCommand) ?? false} />}
     </div>
   );
 };
@@ -386,10 +414,12 @@ function MarkdownBodyRenderer({ children, breaks = false }: Omit<MarkdownProps, 
 export const MarkdownBody = memo(MarkdownBodyRenderer);
 
 /** Markdown in its own prose container. The form every non-streaming caller uses. */
-export const Markdown = memo(function Markdown({ children, className, breaks }: MarkdownProps) {
+export const Markdown = memo(function Markdown({ children, className, breaks, allowCommandActions = true }: MarkdownProps) {
   return (
-    <div className={className}>
-      <MarkdownBody breaks={breaks}>{children}</MarkdownBody>
-    </div>
+    <CommandActionsContext.Provider value={allowCommandActions}>
+      <div className={className}>
+        <MarkdownBody breaks={breaks}>{children}</MarkdownBody>
+      </div>
+    </CommandActionsContext.Provider>
   );
 });
