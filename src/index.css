@@ -1179,28 +1179,3 @@ body.pwa-mode .workspace-shell.fixed.inset-0 {
     }
   }
 }
-
-/* Let coarse-pointer users paste through xterm's native input on HTTP too. */
-.terminal-touch-input .xterm-helpers {
-  position: absolute !important;
-  inset: 0 !important;
-}
-
-.terminal-touch-input .xterm-helper-textarea {
-  left: 0 !important;
-  top: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  z-index: 10 !important;
-  opacity: 0.01 !important; /* iOS may skip the edit menu on fully transparent fields */
-  color: transparent !important;
-  caret-color: transparent !important;
-  background: transparent !important;
-  font-size: 16px !important;
-  resize: none !important;
-  -webkit-user-select: text !important;
-  user-select: text !important;
-  -webkit-touch-callout: default !important;
-  white-space: pre !important;
-  overflow: hidden !important;
-}
