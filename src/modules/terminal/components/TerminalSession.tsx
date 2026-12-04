@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { TerminalAccessories } from '@/modules/terminal/components/TerminalAccessories';
-import { TerminalTouchMenu } from '@/modules/terminal/components/TerminalTouchMenu';
 import { TerminalCommandBar } from '@/modules/terminal/components/TerminalCommandBar';
+import { useTerminalTouchScroll } from '@/modules/terminal/hooks/useTerminalTouchScroll';
 import { useXterm } from '@/modules/terminal/hooks/useXterm';
 import { terminalInput, toggleModifier } from '@/modules/terminal/utils/terminalInput';
 import { pastedLineCount } from '@/modules/terminal/utils/terminalShortcuts';
@@ -37,11 +36,8 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
   const [query, setQuery] = useState('');
   // Pending text waits for explicit approval before xterm sends it to the PTY.
   const [pendingPaste, setPendingPaste] = useState<{ text: string; run: boolean } | null>(null);
-  // Clipboard fallback needs native paste in a focused textarea on insecure origins.
-  const [pasteDialogOpen, setPasteDialogOpen] = useState(false);
-  // The fallback textarea retains text until the user chooses an insert action.
-  const [pasteDraft, setPasteDraft] = useState('');
-  const pasteInputRef = useRef<HTMLTextAreaElement>(null);
+  // Pointer mode is fixed for this mount so desktop selection stays on xterm's normal path.
+  const [touchInput] = useState(() => window.matchMedia?.('(pointer: coarse)').matches ?? false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const send = useCallback((data: string) => {
     if (!data) return;
@@ -71,6 +67,8 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
     onResize: (cols, rows) => { if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'resize', cols, rows })); },
     onTitle,
   });
+
+  useTerminalTouchScroll(containerRef, terminalRef, touchInput);
 
   useEffect(() => {
     let stopped = false;
@@ -133,22 +131,16 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
     if (selection) void copyTextToClipboard(selection);
     terminalRef.current?.clearSelection();
   }, [terminalRef]);
-  const hasSelection = useCallback(() => terminalRef.current?.hasSelection() ?? false, [terminalRef]);
   const requestPaste = useCallback(async () => {
-    try {
-      if (!navigator.clipboard?.readText) throw new Error('Clipboard read unavailable');
-      paste(await navigator.clipboard.readText());
-    } catch {
-      // Mount and focus before the click gesture ends so iOS opens its keyboard on HTTP.
-      flushSync(() => {
-        setPasteDraft('');
-        setPasteDialogOpen(true);
-      });
-      pasteInputRef.current?.focus();
+    if (typeof navigator.clipboard?.readText === 'function') {
+      try {
+        paste(await navigator.clipboard.readText());
+        return;
+      } catch { /* A denied clipboard read leaves native paste available in xterm. */ }
     }
-  }, [paste]);
+    terminalRef.current?.focus();
+  }, [paste, terminalRef]);
   useEffect(() => { onActionsReady({ input: send, pasteDirect: (text) => terminalRef.current?.paste(text), copy, requestPaste: () => { void requestPaste(); }, focus: () => terminalRef.current?.focus() }); }, [onActionsReady, send, copy, requestPaste, terminalRef]);
-  useEffect(() => { if (pasteDialogOpen) pasteInputRef.current?.focus(); }, [pasteDialogOpen]);
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -194,19 +186,12 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
-        <div ref={containerRef} className="h-full overflow-hidden" style={{ WebkitTouchCallout: 'none' }} />
-        <TerminalTouchMenu containerRef={containerRef} active={active} hasSelection={hasSelection} requestPaste={requestPaste} copy={copy} />
+        <div ref={containerRef} className={`h-full overflow-hidden${touchInput ? ' terminal-touch-input' : ''}`} />
       </div>
       {pendingPaste !== null && <div role="dialog" aria-label={t('terminal.confirmPasteTitle', { count: pastedLineCount(pendingPaste.text) })} className="absolute bottom-14 left-3 right-3 z-30 rounded-lg border border-[#4FD1C5] bg-[#0F1222] p-3 shadow-xl">
         <strong>{t('terminal.confirmPasteTitle', { count: pastedLineCount(pendingPaste.text) })}</strong>
         <pre className="my-2 max-h-24 overflow-auto whitespace-pre-wrap break-all text-xs text-[#8A93A8]">{pendingPaste.text.slice(0, 500)}</pre>
         <div className="flex justify-end gap-2"><button type="button" onClick={() => setPendingPaste(null)}>{t('terminal.cancel')}</button><button type="button" className="rounded bg-[#4FD1C5] px-2 text-[#0F1222]" onClick={() => { terminalRef.current?.paste(pendingPaste.text); if (pendingPaste.run) send('\r'); setPendingPaste(null); terminalRef.current?.focus(); }}>{t('terminal.paste')}</button></div>
-      </div>}
-      {pasteDialogOpen && <div role="dialog" aria-label={t('terminal.pasteDialogTitle')} className="absolute bottom-14 left-3 right-3 z-30 rounded-lg border border-[#4FD1C5] bg-[#0F1222] p-3 shadow-xl">
-        <strong>{t('terminal.pasteDialogTitle')}</strong>
-        {!window.isSecureContext && <p className="mt-2 text-xs text-[#8A93A8]">{t('terminal.pasteDialogHint')}</p>}
-        <textarea ref={pasteInputRef} value={pasteDraft} onChange={(event) => setPasteDraft(event.target.value)} placeholder={t('terminal.pasteDialogPlaceholder')} className="mt-2 w-full rounded border border-[#262B40] bg-[#141729] p-2 text-sm" rows={4} />
-        <div className="flex justify-end gap-2"><button type="button" onClick={() => setPasteDialogOpen(false)}>{t('terminal.cancel')}</button><button type="button" onClick={() => { setPasteDialogOpen(false); paste(pasteDraft); }}>{t('terminal.insert')}</button><button type="button" className="rounded bg-[#4FD1C5] px-2 text-[#0F1222]" onClick={() => { setPasteDialogOpen(false); if (pastedLineCount(pasteDraft) > 1) setPendingPaste({ text: pasteDraft, run: true }); else { terminalRef.current?.paste(pasteDraft); send('\r'); } }}>{t('terminal.insertRun')}</button></div>
       </div>}
       {commandBarVisible && <TerminalCommandBar projectPath={projectPath} onRun={(command) => send(command + '\r')} onEscape={() => terminalRef.current?.focus()} />}
       <TerminalAccessories modifiers={modifiers} onModifier={(key) => setModifiers((current) => {

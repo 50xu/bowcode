@@ -1,0 +1,135 @@
+import { useEffect, useRef } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { TerminalSession } from '@/modules/terminal/components/TerminalSession';
+import type { TerminalActions } from '@/modules/terminal/components/TerminalSession';
+
+const terminal = vi.hoisted(() => ({
+  focus: vi.fn(), paste: vi.fn(), clearSelection: vi.fn(), writeln: vi.fn(), scrollLines: vi.fn(),
+  element: null as HTMLDivElement | null, options: { fontSize: 14, lineHeight: 1.2 },
+}));
+
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('@/modules/terminal/hooks/useXterm', () => ({
+  useXterm: (containerRef: { current: HTMLDivElement | null }) => {
+    const terminalRef = useRef(terminal);
+    const searchRef = useRef({ clearDecorations: vi.fn() });
+    useEffect(() => {
+      const container = containerRef.current!;
+      const element = document.createElement('div');
+      element.innerHTML = '<div class="xterm-helpers"><textarea class="xterm-helper-textarea"></textarea></div><div class="xterm-rows"><div></div></div>';
+      terminal.element = element;
+      container.append(element);
+      // Model xterm's native paste listener, below the container's capture guard.
+      const paste = (event: ClipboardEvent) => terminal.paste(event.clipboardData?.getData('text/plain'));
+      element.addEventListener('paste', paste);
+      return () => { element.removeEventListener('paste', paste); element.remove(); };
+    }, [containerRef]);
+    return { terminalRef, searchRef };
+  },
+}));
+vi.mock('@/shared/authToken', () => ({ getStoredAuthToken: () => null }));
+
+const touch = (clientY: number, identifier = 1) => ({ clientY, identifier });
+
+function setup(coarse = true) {
+  const matchMedia = vi.fn(() => ({ matches: coarse }));
+  vi.stubGlobal('matchMedia', matchMedia);
+  let actions: TerminalActions | undefined;
+  const props = {
+    projectPath: '/tmp', terminalId: 'test', active: true, searchOpen: false, commandBarVisible: false,
+    fontSize: 14, onFontSize: vi.fn(), onCloseSearch: vi.fn(), onTitle: vi.fn(), onStatus: vi.fn(),
+    onKillReady: vi.fn(), onActionsReady: (value: TerminalActions) => { actions = value; },
+  };
+  const result = render(<TerminalSession {...props} />);
+  const textarea = result.container.querySelector('textarea')!;
+  const container = textarea.closest('.h-full.overflow-hidden')!;
+  return { ...result, textarea, container, matchMedia, props, actions: actions! };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal('navigator', Object.create(navigator));
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+});
+afterEach(() => { vi.unstubAllGlobals(); });
+
+describe('terminal native input', () => {
+  it('enables touch input once per mount and leaves native holds and taps alone', () => {
+    const { container, textarea, rerender, props, matchMedia } = setup();
+    expect(container.classList.contains('terminal-touch-input')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'terminal.paste' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'terminal.copy' })).toBeTruthy();
+    expect(fireEvent.touchStart(textarea, { touches: [touch(100)] })).toBe(true);
+    expect(fireEvent.touchMove(textarea, { touches: [touch(105)] })).toBe(true);
+    expect(fireEvent.contextMenu(textarea)).toBe(true);
+    expect(fireEvent.touchEnd(textarea, { touches: [] })).toBe(true);
+    expect(terminal.scrollLines).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(<TerminalSession {...props} fontSize={16} />);
+    expect(matchMedia).toHaveBeenCalledOnce();
+  });
+
+  it('focuses xterm when a clipboard read is unavailable', () => {
+    const { actions } = setup();
+    terminal.focus.mockClear();
+    actions.requestPaste();
+    expect(terminal.focus).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('allows single-line native paste and intercepts multiline paste from the textarea', () => {
+    const { textarea } = setup();
+    fireEvent.paste(textarea, { clipboardData: { getData: () => 'pwd' } });
+    expect(terminal.paste).toHaveBeenCalledWith('pwd');
+    terminal.paste.mockClear();
+    expect(fireEvent.paste(textarea, { clipboardData: { getData: () => 'pwd\nls' } })).toBe(false);
+    expect(terminal.paste).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'terminal.paste' }));
+    expect(terminal.paste).toHaveBeenCalledWith('pwd\nls');
+  });
+
+  it('shows the accessory paste chip when clipboard reads are available', async () => {
+    const readText = vi.fn().mockResolvedValue('echo hello');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText } });
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'terminal.paste' }));
+    await vi.waitFor(() => expect(terminal.paste).toHaveBeenCalledWith('echo hello'));
+  });
+
+  it('scrolls whole rows after the threshold, preserving remainders and direction changes', () => {
+    const { textarea } = setup();
+    vi.spyOn(terminal.element!.querySelector('.xterm-rows > div')!, 'getBoundingClientRect')
+      .mockReturnValue({ height: 20 } as DOMRect);
+    fireEvent.touchStart(textarea, { touches: [touch(100)] });
+    expect(fireEvent.touchMove(textarea, { touches: [touch(107)] })).toBe(true);
+    expect(fireEvent.touchMove(textarea, { touches: [touch(145)] })).toBe(false);
+    expect(terminal.scrollLines).toHaveBeenLastCalledWith(-2);
+    fireEvent.touchMove(textarea, { touches: [touch(120)] });
+    expect(terminal.scrollLines).toHaveBeenLastCalledWith(1);
+    fireEvent.touchCancel(textarea);
+    expect(fireEvent.touchMove(textarea, { touches: [touch(80)] })).toBe(true);
+  });
+
+  it('uses the font metrics fallback and abandons multi-touch gestures', () => {
+    const { textarea } = setup();
+    fireEvent.touchStart(textarea, { touches: [touch(100)] });
+    fireEvent.touchMove(textarea, { touches: [touch(65)] });
+    expect(terminal.scrollLines).toHaveBeenLastCalledWith(2);
+    terminal.scrollLines.mockClear();
+    expect(fireEvent.touchMove(textarea, { touches: [touch(40), touch(50, 2)] })).toBe(true);
+    expect(fireEvent.touchMove(textarea, { touches: [touch(10)] })).toBe(true);
+    expect(terminal.scrollLines).not.toHaveBeenCalled();
+  });
+
+  it('leaves fine-pointer input and selection alone', () => {
+    const { container, textarea } = setup(false);
+    expect(container.classList.contains('terminal-touch-input')).toBe(false);
+    fireEvent.touchStart(textarea, { touches: [touch(100)] });
+    expect(fireEvent.touchMove(textarea, { touches: [touch(145)] })).toBe(true);
+    expect(fireEvent.mouseDown(textarea)).toBe(true);
+    expect(terminal.scrollLines).not.toHaveBeenCalled();
+  });
+});
