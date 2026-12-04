@@ -138,6 +138,11 @@ const pendingToolApprovals = new Map<string, ToolApprovalResolver>();
 // terminal `complete` (aborted: true) to the client, so the run loop must not
 // emit a second one when its generator winds down.
 const abortedSessionIds = new Set<string>();
+// Abort calls still running, by session key. A run loop that winds down
+// because of an abort waits for the call before settling its caller: the
+// chat gateway sends the aborted `complete` once the abort returns, and a
+// run promise that settled first would let its exitCode-1 safety net win.
+const abortsInFlight = new Map<string, Promise<boolean>>();
 // Query instances interrupted because a newer run took over their session id
 // (see addSession). Their run loops must stay silent on wind-down: the map
 // entry, the abort flag, and all client-facing events belong to the new run.
@@ -1724,6 +1729,12 @@ async function queryClaudeSDK(
     alive = false;
     notifyIdle(false);
     markRunFinished();
+    const pendingAbort = sessionKey() ? abortsInFlight.get(sessionKey()!) : undefined;
+    if (pendingAbort) {
+      await pendingAbort;
+      // Let the abort's caller finish reporting before this run settles.
+      await new Promise<void>((resolve) => { setImmediate(resolve); });
+    }
     owner.settle();
   }
     };
@@ -1748,6 +1759,17 @@ async function queryClaudeSDK(
  * @returns {boolean} True if session was aborted, false if not found
  */
 async function abortClaudeSDKSession(sessionId: string) {
+  const aborting = abortSession(sessionId);
+  abortsInFlight.set(sessionId, aborting);
+  try {
+    return await aborting;
+  } finally {
+    if (abortsInFlight.get(sessionId) === aborting) abortsInFlight.delete(sessionId);
+  }
+}
+
+/** Interrupts and, if needed, kills the session's process; see abortClaudeSDKSession. */
+async function abortSession(sessionId: string) {
   const session = getSession(sessionId);
 
   if (!session) {

@@ -186,3 +186,17 @@ test('a running background agent\'s own traffic does not count as a turn in flig
     await second;
   });
 });
+
+test('an aborted run settles only after the abort call has returned', async () => {
+  await setup(async ({ fake, first, next }) => {
+    const order: string[] = [];
+    const second = next().then(() => { order.push('run settled'); });
+    await first;
+    await until(() => fake.prompts.length === 2);
+    await abortClaudeSDKSession(ID).then(() => { order.push('abort returned'); });
+    await second;
+    // The chat gateway reports the aborted `complete` when the abort returns;
+    // a run that settled first would let its exitCode-1 safety net win.
+    assert.deepEqual(order, ['abort returned', 'run settled']);
+  });
+});
