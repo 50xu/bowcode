@@ -49,13 +49,14 @@ export function executeShellCommand({ cwd, command, signal, timeoutMs = 120_000,
     let tail = '';
     let total = 0;
     let timedOut = false;
-    let forceKillTimer: ReturnType<typeof setTimeout> | undefined;
-    const append = (data: Buffer) => {
-      const clean = stripAnsi(data.toString());
+    const append = (data: string) => {
+      const clean = stripAnsi(data);
       total += clean.length;
       head = (head + clean).slice(0, OUTPUT_HEAD);
       tail = (tail + clean).slice(-OUTPUT_TAIL);
     };
+    child.stdout?.setEncoding('utf8');
+    child.stderr?.setEncoding('utf8');
     child.stdout?.on('data', append);
     child.stderr?.on('data', append);
 
@@ -69,7 +70,7 @@ export function executeShellCommand({ cwd, command, signal, timeoutMs = 120_000,
         } catch { /* The process already exited. */ }
       };
       send('SIGTERM');
-      forceKillTimer = setTimeout(() => send('SIGKILL'), 2_000);
+      const forceKillTimer = setTimeout(() => send('SIGKILL'), 2_000);
       forceKillTimer.unref?.();
     };
     const onAbort = () => kill();
@@ -79,7 +80,6 @@ export function executeShellCommand({ cwd, command, signal, timeoutMs = 120_000,
     timeout.unref?.();
     const cleanup = () => {
       clearTimeout(timeout);
-      if (forceKillTimer) clearTimeout(forceKillTimer);
       if (detachTimer) clearTimeout(detachTimer);
       signal?.removeEventListener('abort', onAbort);
     };

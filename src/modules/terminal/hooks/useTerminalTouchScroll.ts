@@ -70,6 +70,7 @@ export function useTouchCaretAlignment(terminalRef: RefObject<Terminal | null>, 
   useEffect(() => {
     const terminal = terminalRef.current;
     if (!enabled || !terminal) return;
+    const lastStyle = { padding: '', lineHeight: '' };
     const align = () => {
       const textarea = terminal.textarea;
       const screen = terminal.element?.querySelector<HTMLElement>('.xterm-screen');
@@ -79,11 +80,21 @@ export function useTouchCaretAlignment(terminalRef: RefObject<Terminal | null>, 
       // Rows count from the top of the visible viewport; a cursor scrolled out of view clamps to the edge.
       const row = Math.min(Math.max(buffer.baseY + buffer.cursorY - buffer.viewportY, 0), terminal.rows - 1);
       const { left, top } = touchCaretPadding({ col: Math.min(buffer.cursorX, terminal.cols - 1), row }, cell);
-      textarea.style.setProperty('padding', `${top}px 0 0 ${left}px`, 'important');
-      textarea.style.setProperty('line-height', `${cell.height}px`, 'important');
+      const padding = `${top}px 0 0 ${left}px`;
+      const lineHeight = `${cell.height}px`;
+      if (lastStyle.padding !== padding) { textarea.style.setProperty('padding', padding, 'important'); lastStyle.padding = padding; }
+      if (lastStyle.lineHeight !== lineHeight) { textarea.style.setProperty('line-height', lineHeight, 'important'); lastStyle.lineHeight = lineHeight; }
     };
     align();
-    const disposables = [terminal.onCursorMove(align), terminal.onResize(align), terminal.onScroll(align), terminal.onRender(align)];
-    return () => disposables.forEach((disposable) => disposable.dispose());
+    const frame: { id?: number } = {};
+    const scheduleAlign = () => {
+      if (frame.id !== undefined) return;
+      frame.id = requestAnimationFrame(() => { frame.id = undefined; align(); });
+    };
+    const disposables = [terminal.onCursorMove(scheduleAlign), terminal.onResize(scheduleAlign), terminal.onScroll(scheduleAlign), terminal.onRender(scheduleAlign)];
+    return () => {
+      if (frame.id !== undefined) cancelAnimationFrame(frame.id);
+      disposables.forEach((disposable) => disposable.dispose());
+    };
   }, [terminalRef, enabled]);
 }

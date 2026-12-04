@@ -1186,6 +1186,18 @@ body.pwa-mode .workspace-shell.fixed.inset-0 {
   inset: 0 !important;
 }
 
+/* While the touch input has focus, iOS draws its own caret at xterm's cursor cell
+   (see useTouchCaretAlignment). Hide xterm's focused cursor so only one shows;
+   the unfocused outline cursor stays visible when the keyboard is closed. */
+.terminal-touch-input .xterm-rows.xterm-focus .xterm-cursor.xterm-cursor {
+  box-shadow: none !important;
+  outline: none !important;
+  border-bottom: none !important;
+  background-color: transparent !important;
+  color: inherit !important;
+  animation: none !important;
+}
+
 .terminal-touch-input .xterm-helper-textarea::selection {
   background: transparent !important;
 }
@@ -1202,7 +1214,8 @@ body.pwa-mode .workspace-shell.fixed.inset-0 {
   -webkit-text-fill-color: transparent !important;
   outline: none !important;
   color: transparent !important;
-  caret-color: transparent !important;
+  /* The native caret is the only visible cursor while typing (xterm's is hidden below). */
+  caret-color: #4FD1C5 !important;
   background: transparent !important;
   font-size: 16px !important;
   resize: none !important;

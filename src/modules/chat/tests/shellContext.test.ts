@@ -3,7 +3,20 @@ import { formatShellContext, stripConsolePrompts } from '@/modules/chat/utils/sh
 
 describe('shell context helpers', () => {
   it('strips console prompts per line', () => {
-    expect(stripConsolePrompts('$ pwd\n$ echo ok\nresult')).toBe('pwd\necho ok\nresult');
+    expect(stripConsolePrompts('$ pwd\n$ echo ok\nresult')).toBe('pwd\necho ok');
+  });
+
+  it('drops output lines from prompted blocks', () => {
+    expect(stripConsolePrompts('$ npm test\n> bowcode@1.0 test\nok')).toBe('npm test');
+  });
+
+  it('keeps backslash continuations directly after a command', () => {
+    expect(stripConsolePrompts(['output', '  $ echo \\', '  hello \\', '  world', 'result'].join('\n')))
+      .toBe(['echo \\', '  hello \\', '  world'].join('\n'));
+  });
+
+  it('leaves blocks without prompts unchanged', () => {
+    expect(stripConsolePrompts('ls\npwd')).toBe('ls\npwd');
   });
 
   it('formats and truncates oldest command output', () => {

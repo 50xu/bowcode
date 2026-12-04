@@ -12,7 +12,7 @@ import type { Modifiers } from '@/modules/terminal/utils/terminalInput';
 import { copyTextToClipboard } from '@/shared/utils';
 import { getStoredAuthToken } from '@/shared/authToken';
 
-export type TerminalActions = { input: (data: string) => void; pasteDirect: (text: string) => void; copy: () => void; requestPaste: () => void; focus: () => void };
+export type TerminalActions = { input: (data: string) => void; paste: (text: string) => void; copy: () => void; requestPaste: () => void; focus: () => void };
 type Props = { projectPath: string; terminalId: string; active: boolean; searchOpen: boolean; commandBarVisible: boolean; fontSize: number; onFontSize: (update: (size: number) => number) => void; onCloseSearch: () => void; onTitle: (title: string) => void; onStatus: (status: 'connected' | 'reconnecting' | 'closed') => void; onKillReady: (kill: () => void) => void; onActionsReady: (actions: TerminalActions) => void };
 
 /** Rendered by TerminalView for each retained terminal tab. */
@@ -141,7 +141,7 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
     }
     terminalRef.current?.focus();
   }, [paste, terminalRef]);
-  useEffect(() => { onActionsReady({ input: send, pasteDirect: (text) => terminalRef.current?.paste(text), copy, requestPaste: () => { void requestPaste(); }, focus: () => terminalRef.current?.focus() }); }, [onActionsReady, send, copy, requestPaste, terminalRef]);
+  useEffect(() => { onActionsReady({ input: send, paste, copy, requestPaste: () => { void requestPaste(); }, focus: () => terminalRef.current?.focus() }); }, [onActionsReady, send, paste, copy, requestPaste, terminalRef]);
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;

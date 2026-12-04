@@ -2,7 +2,21 @@ import type { PendingShellContext } from '@/shared/types';
 
 /** Removes shell prompts from console snippets before inserting them before execution. */
 export function stripConsolePrompts(input: string): string {
-  return input.split('\n').map((line) => line.replace(/^\s*\$ /, '')).join('\n').trim();
+  const lines = input.split('\n');
+  if (!lines.some((line) => /^\s*\$ /.test(line))) return input.trim();
+  const commands: string[] = [];
+  let continuing = false;
+  for (const line of lines) {
+    const prompted = /^\s*\$ /.test(line);
+    if (prompted || continuing) {
+      const command = prompted ? line.replace(/^\s*\$ /, '') : line;
+      commands.push(command);
+      continuing = command.endsWith('\\');
+    } else {
+      continuing = false;
+    }
+  }
+  return commands.join('\n').trim();
 }
 
 /** Prepends completed commands to a user prompt, trimming oldest output first to fit the context budget. */

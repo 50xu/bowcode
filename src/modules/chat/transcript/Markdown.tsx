@@ -13,6 +13,7 @@ import { normalizeInlineCodeFences } from '@/modules/chat/utils/chatFormatting';
 import { normalizeLatexDelimiters } from '@/modules/chat/utils/latexDelimiters';
 import { copyTextToClipboard, requestTerminalCommand } from '@/shared/utils';
 import { useInlineShellRunsContext } from '@/modules/chat/context/InlineShellRunsContext';
+import { CommandActionsContext } from '@/modules/chat/context/CommandActionsContext';
 import { InlineShellResult } from '@/modules/chat/tools/InlineShellResult';
 import { useIsExportingTranscript } from '@/modules/chat/context/TranscriptRenderContext';
 import { stripConsolePrompts } from '@/modules/chat/utils/shellContext';
@@ -29,8 +30,6 @@ type MarkdownProps = {
   breaks?: boolean;
   allowCommandActions?: boolean;
 };
-
-const CommandActionsContext = React.createContext(true);
 
 // Links to the wider web (or in-page anchors) keep normal browser navigation;
 // everything else is treated as a workspace file reference.
@@ -134,7 +133,7 @@ const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: C
   const match = /language-(\w+)/.exec(className || '');
   const language = match ? match[1] : 'text';
   const runnable = allowCommandActions && /^(bash|sh|shell|zsh|console|terminal)$/.test(language);
-  const runnableCommand = language === 'console' ? stripConsolePrompts(raw) : raw;
+  const runnableCommand = stripConsolePrompts(raw);
   const run = runnable ? shellRuns?.getRun(runnableCommand) : undefined;
   const languageLabel = language.charAt(0).toUpperCase() + language.slice(1);
 
@@ -414,7 +413,7 @@ function MarkdownBodyRenderer({ children, breaks = false }: Omit<MarkdownProps, 
 export const MarkdownBody = memo(MarkdownBodyRenderer);
 
 /** Markdown in its own prose container. The form every non-streaming caller uses. */
-export const Markdown = memo(function Markdown({ children, className, breaks, allowCommandActions = true }: MarkdownProps) {
+export const Markdown = memo(function Markdown({ children, className, breaks, allowCommandActions = false }: MarkdownProps) {
   return (
     <CommandActionsContext.Provider value={allowCommandActions}>
       <div className={className}>

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TerminalSession } from '@/modules/terminal/components/TerminalSession';
@@ -91,6 +91,15 @@ describe('terminal native input', () => {
     expect(terminal.paste).toHaveBeenCalledWith('pwd');
     terminal.paste.mockClear();
     expect(fireEvent.paste(textarea, { clipboardData: { getData: () => 'pwd\nls' } })).toBe(false);
+    expect(terminal.paste).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'terminal.paste' }));
+    expect(terminal.paste).toHaveBeenCalledWith('pwd\nls');
+  });
+
+  it('confirms multiline commands delivered through terminal actions', () => {
+    const { actions } = setup();
+    act(() => actions.paste('pwd\nls'));
     expect(terminal.paste).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'terminal.paste' }));

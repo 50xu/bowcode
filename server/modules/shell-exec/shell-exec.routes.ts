@@ -29,9 +29,6 @@ export function createShellExecRouter({ resolveProjectPathById, execute = execut
       const abort = new AbortController();
       const onClose = () => { if (!res.writableEnded) abort.abort(); };
       res.once('close', onClose);
-      // Request close also fires after the request body is read. Only an incomplete
-      // request indicates a lost client here; response close covers later loss.
-      req.once('close', () => { if (!req.complete && !res.writableEnded) abort.abort(); });
       const result = await execute({ cwd: path.resolve(projectPath), command, signal: abort.signal });
       res.removeListener('close', onClose);
       if (!res.destroyed) res.json(result);

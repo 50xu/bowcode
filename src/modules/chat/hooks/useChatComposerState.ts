@@ -848,7 +848,7 @@ export function useChatComposerState({
             // Browser files cannot follow it into a composer that is not open.
             writeDraftText(queuedSessionKey, withTypedSince(readDraftText(queuedSessionKey)));
           }
-          return false;
+          return;
         }
       }
 
@@ -861,7 +861,7 @@ export function useChatComposerState({
       // sessions meanwhile, the durable record is already enough; do not
       // attach its UI card to the newly opened composer.
       if (queuedSessionKey && sessionKeyRef.current !== queuedSessionKey) {
-        return true;
+        return;
       }
 
       queuedDraftSessionRef.current = queuedSessionKey;
@@ -874,7 +874,6 @@ export function useChatComposerState({
           ? [...previous.attachments, ...queuedCard.attachments]
           : queuedCard.attachments,
       }));
-      return true;
     },
     [addMessage, recordSentMessage, resetCommandMenuState, setInput, t],
   );
@@ -936,13 +935,13 @@ export function useChatComposerState({
           return;
         }
 
-        const queued = await queueMessage({
+        await queueMessage({
           content: messageContent,
           attachments: currentAttachments,
           uploadedAttachments,
           options: queuedOptions,
         }, queuedSessionKey);
-        if (queued && messageContent !== currentInput) clearShellContext(pendingShellContext);
+        if (messageContent !== currentInput) clearShellContext(pendingShellContext);
         return;
       }
 
@@ -1075,13 +1074,13 @@ export function useChatComposerState({
             return;
           }
           // Attachments were uploaded above; queue the same descriptors.
-          const queued = await queueMessage({
+          await queueMessage({
             content: messageContent,
             attachments: currentAttachments,
             uploadedAttachments,
             options: buildSendOptions(messageContent),
           }, targetSessionId);
-          if (queued && messageContent !== currentInput) clearShellContext(pendingShellContext);
+          if (messageContent !== currentInput) clearShellContext(pendingShellContext);
           return;
         }
       }
@@ -1089,9 +1088,7 @@ export function useChatComposerState({
       const attachmentRecords = uploadedAttachments as ChatAttachment[];
       const userMessage: ChatMessage = {
         type: 'user',
-        content: pendingShellContext.length && messageContent !== currentInput
-          ? `${currentInput}${currentInput ? '\n\n' : ''}${t('inlineRun.commandOutputsNote', { count: pendingShellContext.length })}`
-          : currentInput,
+        content: messageContent,
         images: attachmentRecords.filter(isImageAttachment),
         files: attachmentRecords.filter((attachment) => !isImageAttachment(attachment)),
         timestamp: new Date(),

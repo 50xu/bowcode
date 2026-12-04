@@ -17,13 +17,14 @@ export function TerminalCommandBar({ projectPath, onRun, onEscape }: Props) {
   const run = () => {
     if (!draft.trim()) return;
     onRun(draft);
-    historyRef.current = appendTerminalHistory(projectPath, historyRef.current, draft);
+    historyRef.current = appendTerminalHistory(projectPath, loadTerminalHistory(projectPath), draft);
     positionRef.current = historyRef.current.length;
     savedDraftRef.current = '';
     setDraft('');
   };
   return <div className="-mx-3 flex shrink-0 items-end gap-2 border-t border-[#262B40] bg-[#0F1222] px-3 py-1.5">
     <textarea aria-label={t('terminal.commandBarLabel')} placeholder={t('terminal.commandBarPlaceholder')} value={draft} rows={1} autoCapitalize="off" autoCorrect="off" spellCheck={false} className="max-h-24 min-w-0 flex-1 resize-none rounded-md border border-[#262B40] bg-[#141729] px-2 py-1.5 font-mono text-sm outline-none [field-sizing:content] focus:border-[#4FD1C5]" onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
+      if (event.nativeEvent.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') { event.preventDefault(); onEscape(); return; }
       if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); run(); return; }
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
@@ -32,6 +33,10 @@ export function TerminalCommandBar({ projectPath, onRun, onEscape }: Props) {
       const after = draft.slice(textarea.selectionStart);
       if (event.key === 'ArrowUp' && before.includes('\n')) return;
       if (event.key === 'ArrowDown' && after.includes('\n')) return;
+      if (event.key === 'ArrowUp' && positionRef.current === historyRef.current.length) {
+        historyRef.current = loadTerminalHistory(projectPath);
+        positionRef.current = historyRef.current.length;
+      }
       const history = historyRef.current;
       if (event.key === 'ArrowUp' && positionRef.current > 0) {
         event.preventDefault();

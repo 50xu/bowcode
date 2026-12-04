@@ -65,3 +65,12 @@ test('returns once the shell exits even if a background child keeps the pipes op
   assert.equal(result.timedOut, false);
   assert.ok(Date.now() - started < 10_000);
 });
+
+
+test('preserves multi-byte UTF-8 output across chunks', async () => {
+  const result = await executeShellCommand({
+    cwd: process.cwd(),
+    command: `"${process.execPath}" -e 'const data = Buffer.from("tiếng Việt ✓"); let i = 0; const timer = setInterval(() => { process.stdout.write(data.subarray(i, ++i)); if (i === data.length) clearInterval(timer); }, 10)'`,
+  });
+  assert.equal(result.output, 'tiếng Việt ✓');
+});

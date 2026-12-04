@@ -59,7 +59,7 @@ export function TerminalView({ projectPath }: Props) {
     const actions = actionsRef.current.get(activeIdRef.current);
     if (!request || !actions) return;
     pendingRequestRef.current = null;
-    if (request.command.includes('\n')) actions.pasteDirect(request.command);
+    if (request.command.includes('\n')) actions.paste(request.command);
     else actions.input(request.command);
     if (request.run) actions.input('\r');
     actions.focus();
