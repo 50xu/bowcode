@@ -22,8 +22,8 @@ export function TerminalCommandBar({ projectPath, onRun, onEscape }: Props) {
     savedDraftRef.current = '';
     setDraft('');
   };
-  return <div className="flex shrink-0 items-end gap-2 border-t border-[#262B40] bg-[#0F1222] p-2">
-    <textarea aria-label={t('terminal.commandBarLabel')} placeholder={t('terminal.commandBarPlaceholder')} value={draft} rows={2} className="min-w-0 flex-1 resize-y rounded border border-[#262B40] bg-[#141729] px-2 py-1 font-mono text-sm outline-none focus:border-[#4FD1C5]" onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
+  return <div className="-mx-3 flex shrink-0 items-end gap-2 border-t border-[#262B40] bg-[#0F1222] px-3 py-1.5">
+    <textarea aria-label={t('terminal.commandBarLabel')} placeholder={t('terminal.commandBarPlaceholder')} value={draft} rows={1} autoCapitalize="off" autoCorrect="off" spellCheck={false} className="max-h-24 min-w-0 flex-1 resize-none rounded-md border border-[#262B40] bg-[#141729] px-2 py-1.5 font-mono text-sm outline-none [field-sizing:content] focus:border-[#4FD1C5]" onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
       if (event.key === 'Escape') { event.preventDefault(); onEscape(); return; }
       if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); run(); return; }
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
@@ -42,6 +42,6 @@ export function TerminalCommandBar({ projectPath, onRun, onEscape }: Props) {
         setDraft(positionRef.current === history.length ? savedDraftRef.current : history[positionRef.current]);
       }
     }} />
-    <button type="button" onClick={run} className="rounded bg-[#4FD1C5] px-3 py-1 text-sm text-[#0F1222]">{t('terminal.run')}</button>
+    <button type="button" onClick={run} className="shrink-0 rounded-md bg-[#4FD1C5] px-3 py-1.5 text-sm font-medium text-[#0F1222]">{t('terminal.run')}</button>
   </div>;
 }

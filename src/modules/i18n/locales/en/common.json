@@ -401,6 +401,7 @@
     "cancel": "Cancel",
     "pasteDialogTitle": "Paste into terminal",
     "pasteDialogPlaceholder": "Paste text here",
+    "pasteDialogHint": "Long-press here and tap Paste",
     "insert": "Insert",
     "insertRun": "Insert & run",
     "keys": "Terminal keys",
@@ -412,7 +413,7 @@
     },
     "hideKeyboard": "Hide keyboard",
     "commandBarLabel": "Command bar",
-    "commandBarPlaceholder": "Type or paste a command — Enter to run, Shift+Enter for newline",
+    "commandBarPlaceholder": "Command…",
     "authUnavailable": "Authentication token unavailable",
     "terminalError": "Terminal error"
   }
