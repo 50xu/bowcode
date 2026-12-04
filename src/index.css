@@ -1186,13 +1186,21 @@ body.pwa-mode .workspace-shell.fixed.inset-0 {
   inset: 0 !important;
 }
 
+.terminal-touch-input .xterm-helper-textarea::selection {
+  background: transparent !important;
+}
+
 .terminal-touch-input .xterm-helper-textarea {
   left: 0 !important;
   top: 0 !important;
   width: 100% !important;
   height: 100% !important;
   z-index: 10 !important;
-  opacity: 0.01 !important; /* iOS may skip the edit menu on fully transparent fields */
+  /* WebKit suppresses the caret and edit menu (Paste) on transparent editables,
+     so the field stays opaque and only its text, caret and selection are invisible. */
+  opacity: 1 !important;
+  -webkit-text-fill-color: transparent !important;
+  outline: none !important;
   color: transparent !important;
   caret-color: transparent !important;
   background: transparent !important;
