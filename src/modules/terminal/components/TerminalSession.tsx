@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 
 import { TerminalAccessories } from '@/modules/terminal/components/TerminalAccessories';
 import { TerminalCommandBar } from '@/modules/terminal/components/TerminalCommandBar';
-import { useTerminalTouchScroll } from '@/modules/terminal/hooks/useTerminalTouchScroll';
 import { useXterm } from '@/modules/terminal/hooks/useXterm';
 import { terminalInput, toggleModifier } from '@/modules/terminal/utils/terminalInput';
 import { pastedLineCount } from '@/modules/terminal/utils/terminalShortcuts';
@@ -36,8 +35,6 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
   const [query, setQuery] = useState('');
   // Pending text waits for explicit approval before xterm sends it to the PTY.
   const [pendingPaste, setPendingPaste] = useState<{ text: string; run: boolean } | null>(null);
-  // Pointer mode is fixed for this mount so desktop selection stays on xterm's normal path.
-  const [touchInput] = useState(() => window.matchMedia?.('(pointer: coarse)').matches ?? false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const send = useCallback((data: string) => {
     if (!data) return;
@@ -68,7 +65,6 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
     onTitle,
   });
 
-  useTerminalTouchScroll(containerRef, terminalRef, touchInput);
 
   useEffect(() => {
     let stopped = false;
@@ -186,7 +182,7 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
-        <div ref={containerRef} className={`h-full overflow-hidden${touchInput ? ' terminal-touch-input' : ''}`} />
+        <div ref={containerRef} className="h-full overflow-hidden" />
       </div>
       {pendingPaste !== null && <div role="dialog" aria-label={t('terminal.confirmPasteTitle', { count: pastedLineCount(pendingPaste.text) })} className="absolute bottom-14 left-3 right-3 z-30 rounded-lg border border-[#4FD1C5] bg-[#0F1222] p-3 shadow-xl">
         <strong>{t('terminal.confirmPasteTitle', { count: pastedLineCount(pendingPaste.text) })}</strong>
