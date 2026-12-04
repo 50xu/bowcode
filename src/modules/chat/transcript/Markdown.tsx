@@ -16,7 +16,7 @@ import { useInlineShellRunsContext } from '@/modules/chat/context/InlineShellRun
 import { InlineShellResult } from '@/modules/chat/tools/InlineShellResult';
 import { useIsExportingTranscript } from '@/modules/chat/context/TranscriptRenderContext';
 import { stripConsolePrompts } from '@/modules/chat/utils/shellContext';
-import { Play, Terminal, Loader2, Square } from 'lucide-react';
+import { Play, Terminal, Square } from 'lucide-react';
 import { SyntaxHighlighter } from '@/shared/syntaxHighlighter';
 import { usePaletteOps } from '@/modules/command-palette';
 import { buildSyntaxTheme } from '@/modules/chat/utils/syntaxHighlightTheme';
@@ -152,9 +152,9 @@ const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: C
           onClick={() => run?.status === 'running' ? shellRuns.cancel(runnableCommand) : shellRuns.run(runnableCommand)}
           title={t(run?.status === 'running' ? 'inlineRun.cancel' : 'inlineRun.run')}
           aria-label={t(run?.status === 'running' ? 'inlineRun.cancel' : 'inlineRun.run')}
-          className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs text-foreground hover:bg-foreground/10">
+          className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
           {run?.status === 'running'
-            ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /><Square className="h-3 w-3" />{t('inlineRun.cancel')}</>
+            ? <><Square className="h-3.5 w-3.5" />{t('inlineRun.cancel')}</>
             : <><Play className="h-3.5 w-3.5" />{t('inlineRun.run')}</>}
         </button>}
         {!isExporting && runnable && <button type="button" onClick={() => requestTerminalCommand(runnableCommand, false)}
@@ -171,7 +171,7 @@ const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: C
           }
           className={`rounded-md p-1 transition-opacity focus-visible:opacity-100 ${copied
             ? 'text-green-600 opacity-100 dark:text-green-500'
-            : 'text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100'
+            : 'text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100 [@media(hover:none)]:opacity-100'
             }`}
           title={copied ? t('codeBlock.copied') : t('codeBlock.copyCode')}
           aria-label={copied ? t('codeBlock.copied') : t('codeBlock.copyCode')}

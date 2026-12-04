@@ -29,8 +29,8 @@ export function TerminalView({ projectPath }: Props) {
   const activeIdRef = useRef(state.activeId);
   const pendingRequestRef = useRef<TerminalCommandRequest | null>(null);
   useEffect(() => { activeIdRef.current = state.activeId; }, [state.activeId]);
-  // The command bar preference is shared across projects and survives remounts.
-  const [commandBarVisible, setCommandBarVisible] = useState(() => storage()?.getItem('terminal:commandBarVisible') !== 'false');
+  // The command bar is opt-in (hidden by default); the preference is shared across projects and survives remounts.
+  const [commandBarVisible, setCommandBarVisible] = useState(() => storage()?.getItem('terminal:commandBarOpen') === 'true');
   // Tracks live PTY connections so tab dots reflect actual socket status.
   const [statuses, setStatuses] = useState<Record<string, 'connected' | 'reconnecting' | 'closed'>>({});
   // The same controls apply to all tabs; font size is shared and persisted locally.
@@ -53,7 +53,7 @@ export function TerminalView({ projectPath }: Props) {
   useEffect(() => { const target = storage(); if (target) saveTabs(projectPath, state, target); }, [projectPath, state]);
   useEffect(() => { const target = storage(); if (target) saveSnippets(snippets, target); }, [snippets]);
   useEffect(() => { try { storage()?.setItem('terminal:fontSize', String(fontSize)); } catch { /* Storage unavailable. */ } }, [fontSize]);
-  useEffect(() => { try { storage()?.setItem('terminal:commandBarVisible', String(commandBarVisible)); } catch { /* Storage unavailable. */ } }, [commandBarVisible]);
+  useEffect(() => { try { storage()?.setItem('terminal:commandBarOpen', String(commandBarVisible)); } catch { /* Storage unavailable. */ } }, [commandBarVisible]);
   const deliverPending = useCallback(() => {
     const request = pendingRequestRef.current;
     const actions = actionsRef.current.get(activeIdRef.current);

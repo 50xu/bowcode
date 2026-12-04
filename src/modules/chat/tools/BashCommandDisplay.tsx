@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Copy, Check, Play, Terminal, Loader2, Square } from 'lucide-react';
+import { ChevronRight, Copy, Check, Play, Terminal, Square } from 'lucide-react';
 
 import { cn, copyTextToClipboard, requestTerminalCommand } from '@/shared/utils';
 import { useInlineShellRunsContext } from '@/modules/chat/context/InlineShellRunsContext';
@@ -140,7 +140,7 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
           className={cn('rounded p-0.5 text-muted-foreground/60 group-hover/cmd:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100', localRun?.status === 'running' ? 'opacity-100' : 'opacity-0')}
           title={t(localRun?.status === 'running' ? 'chat:inlineRun.cancel' : 'chat:inlineRun.run')}
           aria-label={t(localRun?.status === 'running' ? 'chat:inlineRun.cancel' : 'chat:inlineRun.run')}>
-          {localRun?.status === 'running' ? <><Loader2 className="inline h-3.5 w-3.5 animate-spin" /><Square className="inline h-3 w-3" /></> : <Play className="h-3.5 w-3.5" />}
+          {localRun?.status === 'running' ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
         </button>}
         {!isExporting && <button type="button" onClick={(event) => { event.stopPropagation(); requestTerminalCommand(command, false); }}
           className="rounded p-0.5 text-muted-foreground/60 opacity-0 group-hover/cmd:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100"
