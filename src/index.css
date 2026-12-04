@@ -1211,4 +1211,5 @@ body.pwa-mode .workspace-shell.fixed.inset-0 {
   -webkit-touch-callout: default !important;
   white-space: pre !important;
   overflow: hidden !important;
+  box-sizing: border-box !important;
 }
