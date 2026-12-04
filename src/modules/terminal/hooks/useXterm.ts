@@ -8,6 +8,8 @@ import { SearchAddon } from '@xterm/addon-search';
 import { WebglAddon } from '@xterm/addon-webgl';
 
 import { MIN_TERMINAL_COLS, withMinimumCols } from '@/modules/terminal/utils/terminalSize';
+import { terminalShortcut } from '@/modules/terminal/utils/terminalShortcuts';
+import { copyTextToClipboard } from '@/shared/utils';
 
 const theme = {
   background: '#141729', foreground: '#E6E9F0', cursor: '#4FD1C5', selectionBackground: 'rgba(79,209,197,0.30)',
@@ -69,6 +71,19 @@ export function useXterm(containerRef: React.RefObject<HTMLDivElement | null>, c
     terminal.loadAddon(new ClipboardAddon());
     terminal.loadAddon(search);
     terminal.open(container);
+    const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform);
+    terminal.attachCustomKeyEventHandler((event) => {
+      const action = terminalShortcut(event, isMac, terminal.hasSelection());
+      if (action === 'paste') return false;
+      if (action === 'copy') {
+        event.preventDefault();
+        const selection = terminal.getSelection();
+        if (selection) void copyTextToClipboard(selection);
+        terminal.clearSelection();
+        return false;
+      }
+      return true;
+    });
     // WebGL is loaded only once the container has a real size (a renderer created
     // at 0x0 stays blank), and only for fine pointers: on touch devices the DOM
     // renderer gives better text selection and IME behaviour.

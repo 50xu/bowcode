@@ -115,6 +115,7 @@ const MessageComponent = memo(({ message, prevMessage, createDiff, onFileOpen, s
                 <div dir="auto" className="break-words text-base leading-[1.45] sm:text-[15px]">
                   <Markdown
                     breaks
+                    allowCommandActions={false}
                     className="prose prose-sm max-w-none text-inherit dark:prose-invert prose-headings:text-inherit prose-p:text-inherit prose-a:text-inherit prose-strong:text-inherit prose-code:text-inherit"
                   >
                     {message.content}

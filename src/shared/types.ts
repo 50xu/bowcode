@@ -161,6 +161,28 @@ export type Project = {
   [key: string]: unknown;
 };
 
+//----------------- SHELL EXECUTION ------------
+/** Result of a project shell command; output combines stdout and stderr in arrival order. */
+export type ShellExecResponse = {
+  exitCode: number | null;
+  signal: string | null;
+  output: string;
+  truncated: boolean;
+  timedOut: boolean;
+  durationMs: number;
+};
+/** Completed local shell output waiting to be included in the next agent prompt. */
+export type PendingShellContext = { id: string; command: string; result: ShellExecResponse };
+/** Execution state for one inline command in a chat session scope. */
+export type InlineShellRun = {
+  status: 'running' | 'done' | 'error' | 'cancelled';
+  result?: ShellExecResponse;
+  error?: string;
+  abort?: AbortController;
+};
+
+// ---------------------------
+
 /** Progress payload streamed while the backend enumerates projects, used to drive the sidebar loading bar. */
 export type LoadingProgress = {
   kind?: 'loading_progress';

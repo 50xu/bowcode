@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Plus, Search, X, Zap } from 'lucide-react';
+import { ClipboardPaste, Copy, Plus, Search, SquareTerminal, X, Zap } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import '@xterm/xterm/css/xterm.css';
 
 import { TerminalSession } from '@/modules/terminal/components/TerminalSession';
+import type { TerminalActions } from '@/modules/terminal/components/TerminalSession';
 import { addSnippet, deleteSnippet, editSnippet, loadSnippets, saveSnippets } from '@/modules/terminal/utils/terminalSnippets';
 import type { Snippet } from '@/modules/terminal/utils/terminalSnippets';
 import { addTab, closeTab, renameTab, restoreTabs, saveTabs } from '@/modules/terminal/utils/terminalTabs';
 import type { TerminalTabsState } from '@/modules/terminal/utils/terminalTabs';
+import { subscribeTerminalCommands, takePendingTerminalCommand } from '@/shared/utils';
+import type { TerminalCommandRequest } from '@/shared/types';
 
 type Props = { projectPath: string };
 
@@ -16,10 +20,17 @@ function storage(): Storage | null {
 
 /** Rendered by project-workspace and command/setup modals as the plain multi-tab terminal workspace. */
 export function TerminalView({ projectPath }: Props) {
+  const { t } = useTranslation('common');
+  const rootRef = useRef<HTMLDivElement>(null);
   // Per-project tabs and active selection survive workspace remounts.
-  const [state, setState] = useState<TerminalTabsState>(() => restoreTabs(projectPath, storage() ?? { getItem: () => null, setItem: () => undefined }));
+  const [state, setState] = useState<TerminalTabsState>(() => restoreTabs(projectPath, storage() ?? { getItem: () => null, setItem: () => undefined }, t('terminal.defaultTab', { count: 1 })));
   const killHandlers = useRef(new Map<string, () => void>());
-  const inputHandlers = useRef(new Map<string, (data: string) => void>());
+  const actionsRef = useRef(new Map<string, TerminalActions>());
+  const activeIdRef = useRef(state.activeId);
+  const pendingRequestRef = useRef<TerminalCommandRequest | null>(null);
+  useEffect(() => { activeIdRef.current = state.activeId; }, [state.activeId]);
+  // The command bar preference is shared across projects and survives remounts.
+  const [commandBarVisible, setCommandBarVisible] = useState(() => storage()?.getItem('terminal:commandBarVisible') !== 'false');
   // Tracks live PTY connections so tab dots reflect actual socket status.
   const [statuses, setStatuses] = useState<Record<string, 'connected' | 'reconnecting' | 'closed'>>({});
   // The same controls apply to all tabs; font size is shared and persisted locally.
@@ -42,9 +53,25 @@ export function TerminalView({ projectPath }: Props) {
   useEffect(() => { const target = storage(); if (target) saveTabs(projectPath, state, target); }, [projectPath, state]);
   useEffect(() => { const target = storage(); if (target) saveSnippets(snippets, target); }, [snippets]);
   useEffect(() => { try { storage()?.setItem('terminal:fontSize', String(fontSize)); } catch { /* Storage unavailable. */ } }, [fontSize]);
+  useEffect(() => { try { storage()?.setItem('terminal:commandBarVisible', String(commandBarVisible)); } catch { /* Storage unavailable. */ } }, [commandBarVisible]);
+  const deliverPending = useCallback(() => {
+    const request = pendingRequestRef.current;
+    const actions = actionsRef.current.get(activeIdRef.current);
+    if (!request || !actions) return;
+    pendingRequestRef.current = null;
+    if (request.command.includes('\n')) actions.pasteDirect(request.command);
+    else actions.input(request.command);
+    if (request.run) actions.input('\r');
+    actions.focus();
+  }, []);
+  useEffect(() => {
+    const receive = () => { pendingRequestRef.current = takePendingTerminalCommand(); deliverPending(); };
+    receive();
+    return subscribeTerminalCommands(receive);
+  }, [deliverPending]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'f') {
+      if (rootRef.current?.contains(document.activeElement) && (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'f') {
         event.preventDefault();
         setPanel('search');
       }
@@ -60,11 +87,11 @@ export function TerminalView({ projectPath }: Props) {
   const handleClose = (id: string) => {
     killHandlers.current.get(id)?.();
     killHandlers.current.delete(id);
-    inputHandlers.current.delete(id);
+    actionsRef.current.delete(id);
     setState((current) => closeTab(current, id));
   };
   const sendSnippet = (command: string, run: boolean) => {
-    inputHandlers.current.get(state.activeId)?.(command + (run ? '\r' : ''));
+    actionsRef.current.get(state.activeId)?.input(command + (run ? '\r' : ''));
     setPanel(null);
   };
   const saveDraft = () => {
@@ -77,42 +104,45 @@ export function TerminalView({ projectPath }: Props) {
   const toolButton = 'shrink-0 rounded-lg p-2 text-[#8A93A8] hover:bg-[#262B40] hover:text-white';
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#141729] text-[#E6E9F0]">
+    <div ref={rootRef} className="flex h-full min-h-0 flex-col bg-[#141729] text-[#E6E9F0]">
       <div className="flex min-h-12 items-center border-b border-[#262B40] bg-[#0F1222] px-3">
-        <div role="tablist" aria-label="Terminals" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+        <div role="tablist" aria-label={t('terminal.terminals')} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
           {state.tabs.map((tab) => (
             <div key={tab.id} className={`flex h-9 max-w-52 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm ${state.activeId === tab.id ? 'border-[#262B40] bg-[#141729] text-[#E6E9F0]' : 'border-transparent text-[#8A93A8] hover:bg-[#1C2033]'}`}>
               <span className={`h-2 w-2 shrink-0 rounded-full ${statuses[tab.id] === 'connected' ? 'bg-[#4FD1C5]' : 'bg-[#5C6378]'}`} />
               <button type="button" role="tab" aria-selected={state.activeId === tab.id} className="min-w-0 flex-1 truncate text-left" onClick={() => setState((current) => ({ ...current, activeId: tab.id }))}>{tab.title}</button>
-              <button type="button" aria-label={`Close ${tab.title}`} className="rounded p-0.5 hover:bg-[#262B40]" onClick={() => handleClose(tab.id)}><X size={14} /></button>
+              <button type="button" aria-label={t('terminal.closeTab', { title: tab.title })} className="rounded p-0.5 hover:bg-[#262B40]" onClick={() => handleClose(tab.id)}><X size={14} /></button>
             </div>
           ))}
-          <button type="button" aria-label="New terminal" className={toolButton} onClick={() => setState(addTab)}><Plus size={18} /></button>
+          <button type="button" aria-label={t('terminal.newTerminal')} className={toolButton} onClick={() => setState((current) => addTab(current, (count) => t('terminal.defaultTab', { count })))}><Plus size={18} /></button>
         </div>
-        <button type="button" aria-label="Search terminal" title="Search (Ctrl/⌘+Shift+F)" className={toolButton} onClick={() => setPanel((value) => value === 'search' ? null : 'search')}><Search size={18} /></button>
-        <button type="button" aria-label="Snippets" title="Snippets" className={toolButton} onClick={() => setPanel((value) => value === 'snippets' ? null : 'snippets')}><Zap size={18} /></button>
+        <button type="button" aria-label={t('terminal.copy')} title={t(/Mac|iPhone|iPad|iPod/.test(navigator.platform) ? 'terminal.copyMacShortcut' : 'terminal.copyShortcut')} className={toolButton} onClick={() => actionsRef.current.get(state.activeId)?.copy()}><Copy size={18} /></button>
+        <button type="button" aria-label={t('terminal.paste')} title={t(/Mac|iPhone|iPad|iPod/.test(navigator.platform) ? 'terminal.pasteMacShortcut' : 'terminal.pasteShortcut')} className={toolButton} onClick={() => actionsRef.current.get(state.activeId)?.requestPaste()}><ClipboardPaste size={18} /></button>
+        <button type="button" aria-label={t('terminal.toggleCommandBar')} title={t('terminal.toggleCommandBar')} aria-pressed={commandBarVisible} className={toolButton} onClick={() => setCommandBarVisible((value) => !value)}><SquareTerminal size={18} /></button>
+        <button type="button" aria-label={t('terminal.search')} title={t('terminal.searchShortcut')} className={toolButton} onClick={() => setPanel((value) => value === 'search' ? null : 'search')}><Search size={18} /></button>
+        <button type="button" aria-label={t('terminal.snippets')} title={t('terminal.snippets')} className={toolButton} onClick={() => setPanel((value) => value === 'snippets' ? null : 'snippets')}><Zap size={18} /></button>
         <div className="hidden items-center gap-1 border-l border-[#262B40] pl-2 sm:flex">
-          <button type="button" aria-label="Decrease terminal font size" className={toolButton} onClick={() => setFontSize((value) => Math.max(10, value - 1))}>A-</button>
-          <button type="button" aria-label="Increase terminal font size" className={toolButton} onClick={() => setFontSize((value) => Math.min(22, value + 1))}>A+</button>
+          <button type="button" aria-label={t('terminal.decreaseFont')} className={toolButton} onClick={() => setFontSize((value) => Math.max(10, value - 1))}>A-</button>
+          <button type="button" aria-label={t('terminal.increaseFont')} className={toolButton} onClick={() => setFontSize((value) => Math.min(22, value + 1))}>A+</button>
         </div>
       </div>
       <div className="relative min-h-0 flex-1">
-        {state.tabs.map((tab) => <TerminalSession key={tab.id} projectPath={projectPath} terminalId={tab.id} active={tab.id === state.activeId} searchOpen={panel === 'search' && tab.id === state.activeId} onCloseSearch={() => setPanel(null)} fontSize={fontSize} onFontSize={setFontSize} onTitle={(title) => handleTitle(tab.id, title)} onStatus={(status) => handleStatus(tab.id, status)} onKillReady={(kill) => killHandlers.current.set(tab.id, kill)} onInputReady={(input) => inputHandlers.current.set(tab.id, input)} />)}
+        {state.tabs.map((tab) => <TerminalSession key={tab.id} projectPath={projectPath} terminalId={tab.id} active={tab.id === state.activeId} searchOpen={panel === 'search' && tab.id === state.activeId} commandBarVisible={commandBarVisible} onCloseSearch={() => setPanel(null)} fontSize={fontSize} onFontSize={setFontSize} onTitle={(title) => handleTitle(tab.id, title)} onStatus={(status) => handleStatus(tab.id, status)} onKillReady={(kill) => killHandlers.current.set(tab.id, kill)} onActionsReady={(actions) => { actionsRef.current.set(tab.id, actions); deliverPending(); }} />)}
         {panel === 'snippets' && (
-          <div className="absolute right-2 top-2 z-20 w-[min(22rem,calc(100%-1rem))] max-h-[80%] overflow-y-auto rounded-xl border border-[#262B40] bg-[#0F1222] p-3 shadow-xl" aria-label="Saved snippets">
-            <div className="mb-2 flex items-center justify-between"><strong className="text-sm">Snippets</strong><button type="button" aria-label="Close snippets" onClick={() => setPanel(null)}><X size={16} /></button></div>
+          <div className="absolute right-2 top-2 z-20 w-[min(22rem,calc(100%-1rem))] max-h-[80%] overflow-y-auto rounded-xl border border-[#262B40] bg-[#0F1222] p-3 shadow-xl" aria-label={t('terminal.savedSnippets')}>
+            <div className="mb-2 flex items-center justify-between"><strong className="text-sm">{t('terminal.snippets')}</strong><button type="button" aria-label={t('terminal.closeSnippets')} onClick={() => setPanel(null)}><X size={16} /></button></div>
             {snippets.map((snippet) => (
               <div key={snippet.id} className="mb-1 flex items-center gap-1 rounded-md border border-[#262B40] p-2 text-xs">
-                <button type="button" className="min-w-0 flex-1 text-left" title="Paste command" onClick={() => sendSnippet(snippet.command, false)}><span className="block font-medium text-[#E6E9F0]">{snippet.name}</span><code className="block truncate text-[#8A93A8]">{snippet.command}</code></button>
-                <button type="button" className="rounded px-1 text-[#4FD1C5]" aria-label={`Run ${snippet.name}`} onClick={() => sendSnippet(snippet.command, true)}>Run</button>
-                <button type="button" className="rounded px-1 text-[#8A93A8]" aria-label={`Edit ${snippet.name}`} onClick={() => { setEditingId(snippet.id); setDraftName(snippet.name); setDraftCommand(snippet.command); }}>Edit</button>
-                <button type="button" className="text-[#8A93A8]" aria-label={`Delete ${snippet.name}`} onClick={() => setSnippets((current) => deleteSnippet(current, snippet.id))}><X size={14} /></button>
+                <button type="button" className="min-w-0 flex-1 text-left" title={t('terminal.pasteCommand')} onClick={() => sendSnippet(snippet.command, false)}><span className="block font-medium text-[#E6E9F0]">{snippet.name}</span><code className="block truncate text-[#8A93A8]">{snippet.command}</code></button>
+                <button type="button" className="rounded px-1 text-[#4FD1C5]" aria-label={t('terminal.runNamed', { name: snippet.name })} onClick={() => sendSnippet(snippet.command, true)}>{t('terminal.run')}</button>
+                <button type="button" className="rounded px-1 text-[#8A93A8]" aria-label={t('terminal.editNamed', { name: snippet.name })} onClick={() => { setEditingId(snippet.id); setDraftName(snippet.name); setDraftCommand(snippet.command); }}>{t('terminal.edit')}</button>
+                <button type="button" className="text-[#8A93A8]" aria-label={t('terminal.deleteNamed', { name: snippet.name })} onClick={() => setSnippets((current) => deleteSnippet(current, snippet.id))}><X size={14} /></button>
               </div>
             ))}
             <div className="mt-2 flex flex-col gap-2 border-t border-[#262B40] pt-2">
-              <input aria-label="Snippet name" placeholder="Name" value={draftName} onChange={(event) => setDraftName(event.target.value)} className="rounded border border-[#262B40] bg-[#141729] px-2 py-1 text-sm" />
-              <input aria-label="Snippet command" placeholder="Command" value={draftCommand} onChange={(event) => setDraftCommand(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') saveDraft(); }} className="rounded border border-[#262B40] bg-[#141729] px-2 py-1 font-mono text-sm" />
-              <button type="button" className="self-end rounded bg-[#4FD1C5] px-3 py-1 text-sm text-[#0F1222]" onClick={saveDraft}>{editingId ? 'Save' : 'Add snippet'}</button>
+              <input aria-label={t('terminal.snippetName')} placeholder={t('terminal.name')} value={draftName} onChange={(event) => setDraftName(event.target.value)} className="rounded border border-[#262B40] bg-[#141729] px-2 py-1 text-sm" />
+              <input aria-label={t('terminal.snippetCommand')} placeholder={t('terminal.command')} value={draftCommand} onChange={(event) => setDraftCommand(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') saveDraft(); }} className="rounded border border-[#262B40] bg-[#141729] px-2 py-1 font-mono text-sm" />
+              <button type="button" className="self-end rounded bg-[#4FD1C5] px-3 py-1 text-sm text-[#0F1222]" onClick={saveDraft}>{editingId ? t('terminal.save') : t('terminal.addSnippet')}</button>
             </div>
           </div>
         )}

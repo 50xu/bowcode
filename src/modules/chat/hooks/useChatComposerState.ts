@@ -31,9 +31,13 @@ import { describeBackgroundTask, ownBackgroundTasks } from '@/modules/chat/utils
 import { useFileMentions } from '@/modules/chat/hooks/useFileMentions';
 import { useInputHistory } from '@/modules/chat/hooks/useInputHistory';
 import { useSlashCommands } from '@/modules/chat/hooks/useSlashCommands';
+import { formatShellContext } from '@/modules/chat/utils/shellContext';
+import type { PendingShellContext } from '@/shared/types';
 
 type UseChatComposerStateArgs = {
   selectedProject: Project | null;
+  pendingShellContext?: PendingShellContext[];
+  clearShellContext?: (items: PendingShellContext[]) => void;
   selectedSession: ProjectSession | null;
   currentSessionId: string | null;
   provider: LLMProvider;
@@ -215,6 +219,8 @@ function isSoftKeyboardEnvironment(): boolean {
 /** The composer's input state machine — text, drafts, sending, queueing and the keyboard handling around them; used by ChatInterface. */
 export function useChatComposerState({
   selectedProject,
+  pendingShellContext = [],
+  clearShellContext = () => undefined,
   selectedSession,
   currentSessionId,
   provider,
@@ -842,7 +848,7 @@ export function useChatComposerState({
             // Browser files cannot follow it into a composer that is not open.
             writeDraftText(queuedSessionKey, withTypedSince(readDraftText(queuedSessionKey)));
           }
-          return;
+          return false;
         }
       }
 
@@ -855,7 +861,7 @@ export function useChatComposerState({
       // sessions meanwhile, the durable record is already enough; do not
       // attach its UI card to the newly opened composer.
       if (queuedSessionKey && sessionKeyRef.current !== queuedSessionKey) {
-        return;
+        return true;
       }
 
       queuedDraftSessionRef.current = queuedSessionKey;
@@ -868,6 +874,7 @@ export function useChatComposerState({
           ? [...previous.attachments, ...queuedCard.attachments]
           : queuedCard.attachments,
       }));
+      return true;
     },
     [addMessage, recordSentMessage, resetCommandMenuState, setInput, t],
   );
@@ -882,9 +889,14 @@ export function useChatComposerState({
       const currentInput = queuedSubmission?.content ?? inputValueRef.current;
       const currentAttachments = queuedSubmission?.attachments ?? attachedFiles;
       const previouslyUploadedAttachments = queuedSubmission?.uploadedAttachments ?? [];
+      // Queued drafts already hold the augmented prompt, so this is the only
+      // place that adds pending shell output to a normal new submission.
+      const messageContent = queuedSubmission || currentInput.trimStart().startsWith('/')
+        ? currentInput : formatShellContext(pendingShellContext, currentInput);
       if (
         (
           !currentInput.trim()
+          && (queuedSubmission || pendingShellContext.length === 0)
           && currentAttachments.length === 0
           && previouslyUploadedAttachments.length === 0
         )
@@ -908,7 +920,7 @@ export function useChatComposerState({
           return;
         }
 
-        const queuedOptions = buildSendOptions(currentInput);
+        const queuedOptions = buildSendOptions(messageContent);
         const queuedSessionKey = sessionKey;
         let uploadedAttachments: unknown[] = [];
         try {
@@ -924,12 +936,13 @@ export function useChatComposerState({
           return;
         }
 
-        await queueMessage({
-          content: currentInput,
+        const queued = await queueMessage({
+          content: messageContent,
           attachments: currentAttachments,
           uploadedAttachments,
           options: queuedOptions,
         }, queuedSessionKey);
+        if (queued && messageContent !== currentInput) clearShellContext(pendingShellContext);
         return;
       }
 
@@ -969,8 +982,6 @@ export function useChatComposerState({
           return;
         }
       }
-
-      const messageContent = currentInput;
 
       let uploadedAttachments = previouslyUploadedAttachments;
       if (uploadedAttachments.length === 0 && currentAttachments.length > 0) {
@@ -1064,12 +1075,13 @@ export function useChatComposerState({
             return;
           }
           // Attachments were uploaded above; queue the same descriptors.
-          await queueMessage({
-            content: currentInput,
+          const queued = await queueMessage({
+            content: messageContent,
             attachments: currentAttachments,
             uploadedAttachments,
-            options: buildSendOptions(currentInput),
+            options: buildSendOptions(messageContent),
           }, targetSessionId);
+          if (queued && messageContent !== currentInput) clearShellContext(pendingShellContext);
           return;
         }
       }
@@ -1077,7 +1089,9 @@ export function useChatComposerState({
       const attachmentRecords = uploadedAttachments as ChatAttachment[];
       const userMessage: ChatMessage = {
         type: 'user',
-        content: currentInput,
+        content: pendingShellContext.length && messageContent !== currentInput
+          ? `${currentInput}${currentInput ? '\n\n' : ''}${t('inlineRun.commandOutputsNote', { count: pendingShellContext.length })}`
+          : currentInput,
         images: attachmentRecords.filter(isImageAttachment),
         files: attachmentRecords.filter((attachment) => !isImageAttachment(attachment)),
         timestamp: new Date(),
@@ -1130,6 +1144,7 @@ export function useChatComposerState({
       // navigated to. Queued drafts were recorded when they were queued; the
       // consecutive-duplicate check keeps this second call a no-op.
       recordSentMessage(currentInput, targetSessionId);
+      if (messageContent !== currentInput) clearShellContext(pendingShellContext);
       setInput('');
       inputValueRef.current = '';
       resetCommandMenuState();
@@ -1170,6 +1185,8 @@ export function useChatComposerState({
       setIsUserScrolledUp,
       slashCommands,
       t,
+      pendingShellContext,
+      clearShellContext,
     ],
   );
 
