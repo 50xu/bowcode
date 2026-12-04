@@ -41,6 +41,8 @@ export interface IProviderRuntime {
     context: ProviderRuntimeContext,
   ): Promise<unknown>;
   abort(sessionId: string): boolean | Promise<boolean>;
+  /** Provider runtime service uses this to tell chat's leftover-process sweep which sessions it still owns. */
+  hasLiveProcess?(sessionId: string): boolean;
   permissions?: ProviderRuntimePermissionGateway;
   /**
    * Sessions with background tasks still outstanding, whether or not their

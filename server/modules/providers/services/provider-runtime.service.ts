@@ -83,6 +83,14 @@ export function createProviderRuntimeService(
       }
     },
 
+    hasLiveProcess(providerName: string, sessionId: string): boolean {
+      try {
+        return dependencies.resolveProvider(providerName).runtime.hasLiveProcess?.(sessionId) ?? false;
+      } catch {
+        return false;
+      }
+    },
+
     getRunner(provider: LLMProvider): ProviderRunFunction {
       return (command, options, writer) => run(provider, command, options, writer);
     },

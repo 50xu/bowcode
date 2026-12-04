@@ -74,6 +74,7 @@ export function filterImagesToUploadStore(
 /** Application boundary for dispatching provider runs and approvals. */
 export type ProviderRuntimeGateway = {
   hasRuntime(provider: string): boolean;
+  hasLiveProcess?(provider: string, sessionId: string): boolean;
   run(
     provider: LLMProvider,
     command: string,
@@ -307,6 +308,8 @@ async function dispatchRun(
     provider === 'claude'
     && session.provider_session_id
     && chatRunRegistry.getRun(sessionId)?.status !== 'running'
+    // The runtime owns a held CLI process and will reuse or stop it after checking the new turn's options.
+    && !dependencies.runtime.hasLiveProcess?.(provider, sessionId)
   ) {
     const leftovers = await (dependencies.findOwnedSessions ?? findOwnedClaudeCliSessions)(session.provider_session_id)
       .catch(() => []);
