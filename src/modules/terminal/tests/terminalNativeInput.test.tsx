@@ -83,9 +83,11 @@ describe('terminal native input', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('allows single-line native paste and intercepts multiline paste from the textarea', () => {
+  it('pastes once with the browser default cancelled, and confirms multiline paste', () => {
     const { textarea } = setup();
-    fireEvent.paste(textarea, { clipboardData: { getData: () => 'pwd' } });
+    // The default must be cancelled, or the text would also stay in the visible touch textarea.
+    expect(fireEvent.paste(textarea, { clipboardData: { getData: () => 'pwd' } })).toBe(false);
+    expect(terminal.paste).toHaveBeenCalledTimes(1);
     expect(terminal.paste).toHaveBeenCalledWith('pwd');
     terminal.paste.mockClear();
     expect(fireEvent.paste(textarea, { clipboardData: { getData: () => 'pwd\nls' } })).toBe(false);

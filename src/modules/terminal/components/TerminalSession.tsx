@@ -145,17 +145,19 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    // Every paste is handled here instead of by xterm. xterm forwards the text but does not
+    // cancel the browser default, so the text would also land in its helper textarea: visible
+    // on touch (where that textarea covers the screen) and re-sent by IMEs such as Vietnamese
+    // Telex that read the field. `paste` sends it once via xterm, which also clears the field.
     const guard = (event: ClipboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
       const text = event.clipboardData?.getData('text/plain');
-      if (text && pastedLineCount(text) > 1) {
-        event.preventDefault();
-        event.stopPropagation();
-        setPendingPaste({ text, run: false });
-      }
+      if (text) paste(text);
     };
     container.addEventListener('paste', guard, true);
     return () => container.removeEventListener('paste', guard, true);
-  }, []);
+  }, [paste]);
   useEffect(() => { if (active && !searchOpen) { terminalRef.current?.focus(); } }, [active, searchOpen, terminalRef]);
   useEffect(() => { if (searchOpen && active) searchInputRef.current?.focus(); }, [searchOpen, active]);
   useEffect(() => { if (!searchOpen) { searchRef.current?.clearDecorations(); terminalRef.current?.clearSelection(); } }, [searchOpen, searchRef, terminalRef]);
