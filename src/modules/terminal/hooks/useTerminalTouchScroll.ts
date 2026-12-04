@@ -1,0 +1,57 @@
+import { useEffect } from 'react';
+import type { RefObject } from 'react';
+import type { Terminal } from '@xterm/xterm';
+
+/** Retains partial cells so slow swipes scroll as accurately as fast ones. */
+export function touchScrollLines(deltaY: number, cellHeight: number) {
+  if (!Number.isFinite(cellHeight) || cellHeight <= 0) return { lines: 0, remainder: deltaY };
+  const lines = Math.trunc(deltaY / cellHeight) || 0;
+  return { lines, remainder: deltaY - lines * cellHeight };
+}
+
+/** Restores terminal scrollback gestures when the native textarea covers the screen. */
+export function useTerminalTouchScroll(containerRef: RefObject<HTMLDivElement | null>, terminalRef: RefObject<Terminal | null>, enabled: boolean) {
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!enabled || !container) return;
+    let gesture: { identifier: number; startY: number; lastY: number; remainder: number; scrolling: boolean } | null = null;
+    const start = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      gesture = event.touches.length === 1 && touch
+        ? { identifier: touch.identifier, startY: touch.clientY, lastY: touch.clientY, remainder: 0, scrolling: false }
+        : null;
+    };
+    const move = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!gesture || event.touches.length !== 1 || touch?.identifier !== gesture.identifier) {
+        gesture = null;
+        return;
+      }
+      const deltaY = touch.clientY - gesture.lastY;
+      gesture.lastY = touch.clientY;
+      gesture.remainder += deltaY;
+      // Leave taps and stationary holds alone so Safari can show its native edit menu.
+      if (!gesture.scrolling && Math.abs(touch.clientY - gesture.startY) <= 8) return;
+      gesture.scrolling = true;
+      event.preventDefault();
+      const terminal = terminalRef.current;
+      if (!terminal) return;
+      const rowHeight = terminal.element?.querySelector('.xterm-rows > div')?.getBoundingClientRect().height;
+      const cellHeight = rowHeight || (terminal.options.fontSize ?? 14) * (terminal.options.lineHeight ?? 1.2);
+      const { lines, remainder } = touchScrollLines(gesture.remainder, cellHeight);
+      gesture.remainder = remainder;
+      if (lines) terminal.scrollLines(-lines);
+    };
+    const end = () => { gesture = null; };
+    container.addEventListener('touchstart', start, { passive: true });
+    container.addEventListener('touchmove', move, { passive: false });
+    container.addEventListener('touchend', end);
+    container.addEventListener('touchcancel', end);
+    return () => {
+      container.removeEventListener('touchstart', start);
+      container.removeEventListener('touchmove', move);
+      container.removeEventListener('touchend', end);
+      container.removeEventListener('touchcancel', end);
+    };
+  }, [containerRef, terminalRef, enabled]);
+}

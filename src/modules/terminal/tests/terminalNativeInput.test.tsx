@@ -31,6 +31,7 @@ vi.mock('@/modules/terminal/hooks/useXterm', () => ({
 }));
 vi.mock('@/shared/authToken', () => ({ getStoredAuthToken: () => null }));
 
+const touch = (clientY: number, identifier = 1) => ({ clientY, identifier });
 
 function setup(coarse = true) {
   const matchMedia = vi.fn(() => ({ matches: coarse }));
@@ -55,6 +56,21 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('terminal native input', () => {
+  it('enables touch input once per mount and leaves native holds and taps alone', () => {
+    const { container, textarea, rerender, props, matchMedia } = setup();
+    expect(container.classList.contains('terminal-touch-input')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'terminal.paste' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'terminal.copy' })).toBeTruthy();
+    expect(fireEvent.touchStart(textarea, { touches: [touch(100)] })).toBe(true);
+    expect(fireEvent.touchMove(textarea, { touches: [touch(105)] })).toBe(true);
+    expect(fireEvent.contextMenu(textarea)).toBe(true);
+    expect(fireEvent.touchEnd(textarea, { touches: [] })).toBe(true);
+    expect(terminal.scrollLines).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(<TerminalSession {...props} fontSize={16} />);
+    expect(matchMedia).toHaveBeenCalledOnce();
+  });
+
   it('focuses xterm when a clipboard read is unavailable', () => {
     const { actions } = setup();
     terminal.focus.mockClear();
@@ -81,5 +97,39 @@ describe('terminal native input', () => {
     setup();
     fireEvent.click(screen.getByRole('button', { name: 'terminal.paste' }));
     await vi.waitFor(() => expect(terminal.paste).toHaveBeenCalledWith('echo hello'));
+  });
+
+  it('scrolls whole rows after the threshold, preserving remainders and direction changes', () => {
+    const { textarea } = setup();
+    vi.spyOn(terminal.element!.querySelector('.xterm-rows > div')!, 'getBoundingClientRect')
+      .mockReturnValue({ height: 20 } as DOMRect);
+    fireEvent.touchStart(textarea, { touches: [touch(100)] });
+    expect(fireEvent.touchMove(textarea, { touches: [touch(107)] })).toBe(true);
+    expect(fireEvent.touchMove(textarea, { touches: [touch(145)] })).toBe(false);
+    expect(terminal.scrollLines).toHaveBeenLastCalledWith(-2);
+    fireEvent.touchMove(textarea, { touches: [touch(120)] });
+    expect(terminal.scrollLines).toHaveBeenLastCalledWith(1);
+    fireEvent.touchCancel(textarea);
+    expect(fireEvent.touchMove(textarea, { touches: [touch(80)] })).toBe(true);
+  });
+
+  it('uses the font metrics fallback and abandons multi-touch gestures', () => {
+    const { textarea } = setup();
+    fireEvent.touchStart(textarea, { touches: [touch(100)] });
+    fireEvent.touchMove(textarea, { touches: [touch(65)] });
+    expect(terminal.scrollLines).toHaveBeenLastCalledWith(2);
+    terminal.scrollLines.mockClear();
+    expect(fireEvent.touchMove(textarea, { touches: [touch(40), touch(50, 2)] })).toBe(true);
+    expect(fireEvent.touchMove(textarea, { touches: [touch(10)] })).toBe(true);
+    expect(terminal.scrollLines).not.toHaveBeenCalled();
+  });
+
+  it('leaves fine-pointer input and selection alone', () => {
+    const { container, textarea } = setup(false);
+    expect(container.classList.contains('terminal-touch-input')).toBe(false);
+    fireEvent.touchStart(textarea, { touches: [touch(100)] });
+    expect(fireEvent.touchMove(textarea, { touches: [touch(145)] })).toBe(true);
+    expect(fireEvent.mouseDown(textarea)).toBe(true);
+    expect(terminal.scrollLines).not.toHaveBeenCalled();
   });
 });
