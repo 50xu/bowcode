@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { TerminalAccessories } from '@/modules/terminal/components/TerminalAccessories';
 import { TerminalCommandBar } from '@/modules/terminal/components/TerminalCommandBar';
-import { useTerminalTouchScroll } from '@/modules/terminal/hooks/useTerminalTouchScroll';
+import { useTerminalTouchScroll, useTouchCaretAlignment } from '@/modules/terminal/hooks/useTerminalTouchScroll';
 import { useXterm } from '@/modules/terminal/hooks/useXterm';
 import { terminalInput, toggleModifier } from '@/modules/terminal/utils/terminalInput';
 import { pastedLineCount } from '@/modules/terminal/utils/terminalShortcuts';
@@ -69,6 +69,7 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
   });
 
   useTerminalTouchScroll(containerRef, terminalRef, touchInput);
+  useTouchCaretAlignment(terminalRef, touchInput);
 
   useEffect(() => {
     let stopped = false;

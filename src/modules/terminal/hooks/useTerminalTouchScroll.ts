@@ -55,3 +55,35 @@ export function useTerminalTouchScroll(containerRef: RefObject<HTMLDivElement | 
     };
   }, [containerRef, terminalRef, enabled]);
 }
+
+/** Places the caret of a text field that starts at the screen's top-left corner on the given terminal cell. */
+export function touchCaretPadding(cursor: { col: number; row: number }, cell: { width: number; height: number }) {
+  return { left: Math.max(0, cursor.col) * cell.width, top: Math.max(0, cursor.row) * cell.height };
+}
+
+/**
+ * The touch input covers the whole screen, so iOS draws its caret and anchors the
+ * Paste menu at the field's first character. Padding moves that spot onto xterm's
+ * cursor, so both carets coincide and the menu opens at the prompt.
+ */
+export function useTouchCaretAlignment(terminalRef: RefObject<Terminal | null>, enabled: boolean) {
+  useEffect(() => {
+    const terminal = terminalRef.current;
+    if (!enabled || !terminal) return;
+    const align = () => {
+      const textarea = terminal.textarea;
+      const screen = terminal.element?.querySelector<HTMLElement>('.xterm-screen');
+      if (!textarea || !screen || terminal.cols === 0 || terminal.rows === 0) return;
+      const cell = { width: screen.clientWidth / terminal.cols, height: screen.clientHeight / terminal.rows };
+      const buffer = terminal.buffer.active;
+      // Rows count from the top of the visible viewport; a cursor scrolled out of view clamps to the edge.
+      const row = Math.min(Math.max(buffer.baseY + buffer.cursorY - buffer.viewportY, 0), terminal.rows - 1);
+      const { left, top } = touchCaretPadding({ col: Math.min(buffer.cursorX, terminal.cols - 1), row }, cell);
+      textarea.style.setProperty('padding', `${top}px 0 0 ${left}px`, 'important');
+      textarea.style.setProperty('line-height', `${cell.height}px`, 'important');
+    };
+    align();
+    const disposables = [terminal.onCursorMove(align), terminal.onResize(align), terminal.onScroll(align), terminal.onRender(align)];
+    return () => disposables.forEach((disposable) => disposable.dispose());
+  }, [terminalRef, enabled]);
+}
