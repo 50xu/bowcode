@@ -1180,6 +1180,11 @@ body.pwa-mode .workspace-shell.fixed.inset-0 {
   }
 }
 
+/* With the keyboard up the shell already sits above it, so the home-indicator inset would be an empty band. */
+.keyboard-open .terminal-accessories {
+  padding-bottom: 0 !important;
+}
+
 /* Let coarse-pointer users paste through xterm's native input on HTTP too. */
 .terminal-touch-input .xterm-helpers {
   position: absolute !important;

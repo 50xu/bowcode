@@ -17,19 +17,21 @@ const theme = {
   brightBlack: '#5C6378', brightRed: '#FF8787', brightGreen: '#7EE8DD', brightYellow: '#FFE29A', brightBlue: '#8CC4FF', brightMagenta: '#DDB4F6', brightCyan: '#9AF1EE', brightWhite: '#FFFFFF',
 };
 
-type XtermCallbacks = { onInput: (data: string) => void; onResize: (cols: number, rows: number) => void; onTitle: (title: string) => void; fontSize: number };
+type XtermCallbacks = { onInput: (data: string) => void; onResize: (cols: number, rows: number) => void; onTitle: (title: string) => void; fontSize: number; enforceMinCols: boolean };
 
 /**
- * Fits the terminal to its container but never below MIN_TERMINAL_COLS. The container
- * (FitAddon's measured element) gets a pixel min-width for those columns, so it stays
- * as wide as the visible area when that is larger and the outer wrapper scrolls otherwise.
+ * Fits the terminal to its container. With enforceMinCols (fine pointers) it never goes below
+ * MIN_TERMINAL_COLS: the container (FitAddon's measured element) gets a pixel min-width for
+ * those columns and the outer wrapper scrolls horizontally. Touch screens fit exactly, since
+ * a phone-width terminal forced to 80 columns hides the right half of every line.
  */
-function applyFit(terminal: Terminal, fit: FitAddon | null, container: HTMLElement | null) {
-  const dims = withMinimumCols(fit?.proposeDimensions());
+function applyFit(terminal: Terminal, fit: FitAddon | null, container: HTMLElement | null, enforceMinCols: boolean) {
+  if (container && !enforceMinCols) container.style.minWidth = '';
+  const dims = enforceMinCols ? withMinimumCols(fit?.proposeDimensions()) : fit?.proposeDimensions();
   if (!dims) return;
   if (dims.cols !== terminal.cols || dims.rows !== terminal.rows) terminal.resize(dims.cols, dims.rows);
   const screen = terminal.element?.querySelector<HTMLElement>('.xterm-screen');
-  if (container && screen && terminal.cols > 0 && screen.clientWidth > 0) {
+  if (enforceMinCols && container && screen && terminal.cols > 0 && screen.clientWidth > 0) {
     // Extra room for xterm's scrollbar so the measured width still yields the minimum columns.
     const cellWidth = screen.clientWidth / terminal.cols;
     container.style.minWidth = `${Math.ceil(cellWidth * MIN_TERMINAL_COLS) + 16}px`;
@@ -48,7 +50,7 @@ export function useXterm(containerRef: React.RefObject<HTMLDivElement | null>, c
     const terminal = terminalRef.current;
     if (terminal && terminal.options.fontSize !== callbacks.fontSize) {
       terminal.options.fontSize = callbacks.fontSize;
-      applyFit(terminal, fitRef.current, containerRef.current);
+      applyFit(terminal, fitRef.current, containerRef.current, callbacks.enforceMinCols);
       callbacksRef.current.onResize(terminal.cols, terminal.rows);
     }
   }, [callbacks.fontSize, containerRef]);
@@ -112,7 +114,7 @@ export function useXterm(containerRef: React.RefObject<HTMLDivElement | null>, c
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
         if (!container.isConnected || container.clientWidth === 0 || container.clientHeight === 0) return;
-        applyFit(terminal, fit, container);
+        applyFit(terminal, fit, container, callbacksRef.current.enforceMinCols);
         loadWebglOnce();
         callbacksRef.current.onResize(terminal.cols, terminal.rows);
       }, 50);

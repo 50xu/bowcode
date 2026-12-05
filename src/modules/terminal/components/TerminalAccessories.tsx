@@ -21,7 +21,7 @@ export function TerminalAccessories({ modifiers, onModifier, onKey, onCopy, onPa
   const chipBase = 'h-9 shrink-0 rounded-md border bg-[#1C2033] px-2.5 text-xs active:bg-[#262B40]';
   const chip = `${chipBase} border-[#262B40] text-[#E6E9F0]`;
   return (
-    <div className="-mx-3 -mb-3 shrink-0 border-t border-[#262B40] bg-[#0F1222] pb-[env(safe-area-inset-bottom)] [@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:hidden">
+    <div className="terminal-accessories -mx-3 -mb-3 shrink-0 border-t border-[#262B40] bg-[#0F1222] pb-[env(safe-area-inset-bottom)] [@media(min-width:768px)_and_(hover:hover)_and_(pointer:fine)]:hidden">
       <div className="flex gap-1.5 overflow-x-auto px-3 py-2 [scrollbar-width:none]" aria-label={t('terminal.keys')}>
         {typeof navigator.clipboard?.readText === 'function' && <button type="button" className={`${chipBase} border-[#4FD1C5] text-[#4FD1C5]`} onPointerDown={(event) => event.preventDefault()} onClick={onPaste}>{t('terminal.paste')}</button>}
         <button type="button" className={chip} onPointerDown={(event) => event.preventDefault()} onClick={onCopy}>{t('terminal.copy')}</button>

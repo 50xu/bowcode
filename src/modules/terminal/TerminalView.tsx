@@ -27,8 +27,10 @@ export function TerminalView({ projectPath }: Props) {
   const killHandlers = useRef(new Map<string, () => void>());
   const actionsRef = useRef(new Map<string, TerminalActions>());
   const activeIdRef = useRef(state.activeId);
-  const pendingRequestRef = useRef<TerminalCommandRequest | null>(null);
-  useEffect(() => { activeIdRef.current = state.activeId; }, [state.activeId]);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  activeIdRef.current = state.activeId;
+  const pendingRequestRef = useRef<{ request: TerminalCommandRequest; targetId: string } | null>(null);
   // The command bar is opt-in (hidden by default); the preference is shared across projects and survives remounts.
   const [commandBarVisible, setCommandBarVisible] = useState(() => storage()?.getItem('terminal:commandBarOpen') === 'true');
   // Tracks live PTY connections so tab dots reflect actual socket status.
@@ -55,17 +57,22 @@ export function TerminalView({ projectPath }: Props) {
   useEffect(() => { try { storage()?.setItem('terminal:fontSize', String(fontSize)); } catch { /* Storage unavailable. */ } }, [fontSize]);
   useEffect(() => { try { storage()?.setItem('terminal:commandBarOpen', String(commandBarVisible)); } catch { /* Storage unavailable. */ } }, [commandBarVisible]);
   const deliverPending = useCallback(() => {
-    const request = pendingRequestRef.current;
-    const actions = actionsRef.current.get(activeIdRef.current);
-    if (!request || !actions) return;
+    const pending = pendingRequestRef.current;
+    if (!pending) return;
+    const actions = actionsRef.current.get(pending.targetId);
+    if (!actions) return;
+    if (actions.isBusy()) {
+      const next = addTab(stateRef.current, (count) => t('terminal.defaultTab', { count }));
+      stateRef.current = next;
+      pendingRequestRef.current = { ...pending, targetId: next.activeId };
+      setState(next);
+      return;
+    }
     pendingRequestRef.current = null;
-    if (request.command.includes('\n')) actions.paste(request.command);
-    else actions.input(request.command);
-    if (request.run) actions.input('\r');
-    actions.focus();
-  }, []);
+    actions.inject(pending.request.command, pending.request.run);
+  }, [t]);
   useEffect(() => {
-    const receive = () => { pendingRequestRef.current = takePendingTerminalCommand(); deliverPending(); };
+    const receive = () => { const request = takePendingTerminalCommand(); if (request) pendingRequestRef.current = { request, targetId: activeIdRef.current }; deliverPending(); };
     receive();
     return subscribeTerminalCommands(receive);
   }, [deliverPending]);

@@ -6,10 +6,10 @@ import { TerminalSession } from '@/modules/terminal/components/TerminalSession';
 import type { TerminalActions } from '@/modules/terminal/components/TerminalSession';
 
 const terminal = vi.hoisted(() => ({
-  focus: vi.fn(), paste: vi.fn(), clearSelection: vi.fn(), writeln: vi.fn(), scrollLines: vi.fn(),
+  focus: vi.fn(), paste: vi.fn(), clearSelection: vi.fn(), writeln: vi.fn(), scrollLines: vi.fn(), write: vi.fn(), reset: vi.fn(),
   element: null as HTMLDivElement | null, options: { fontSize: 14, lineHeight: 1.2 },
   textarea: undefined as HTMLTextAreaElement | undefined, cols: 80, rows: 24,
-  buffer: { active: { baseY: 0, cursorY: 0, viewportY: 0, cursorX: 0 } },
+  buffer: { active: { type: 'normal', baseY: 0, cursorY: 0, viewportY: 0, cursorX: 0 } },
   onCursorMove: () => ({ dispose: () => undefined }), onResize: () => ({ dispose: () => undefined }),
   onScroll: () => ({ dispose: () => undefined }), onRender: () => ({ dispose: () => undefined }),
 }));
@@ -33,7 +33,23 @@ vi.mock('@/modules/terminal/hooks/useXterm', () => ({
     return { terminalRef, searchRef };
   },
 }));
-vi.mock('@/shared/authToken', () => ({ getStoredAuthToken: () => null }));
+const auth = vi.hoisted(() => ({ token: null as string | null }));
+vi.mock('@/shared/authToken', () => ({ getStoredAuthToken: () => auth.token }));
+
+class MockWebSocket {
+  static OPEN = 1;
+  static sockets: MockWebSocket[] = [];
+  readyState = 0;
+  sent: Array<{ type: string; data?: string; cols?: number; rows?: number }> = [];
+  onopen: (() => void) | null = null;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  constructor(_url: string) { MockWebSocket.sockets.push(this); }
+  send(value: string) { this.sent.push(JSON.parse(value)); }
+  open() { this.readyState = MockWebSocket.OPEN; this.onopen?.(); }
+  frame(value: object) { this.onmessage?.({ data: JSON.stringify(value) }); }
+  close() { this.readyState = 3; this.onclose?.(); }
+}
 
 const touch = (clientY: number, identifier = 1) => ({ clientY, identifier });
 
@@ -57,7 +73,7 @@ beforeEach(() => {
   vi.stubGlobal('navigator', Object.create(navigator));
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
 });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { auth.token = null; MockWebSocket.sockets = []; vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('terminal native input', () => {
   it('enables touch input once per mount and leaves native holds and taps alone', () => {
@@ -146,5 +162,69 @@ describe('terminal native input', () => {
     expect(fireEvent.touchMove(textarea, { touches: [touch(145)] })).toBe(true);
     expect(fireEvent.mouseDown(textarea)).toBe(true);
     expect(terminal.scrollLines).not.toHaveBeenCalled();
+  });
+});
+
+describe('terminal socket injection', () => {
+  function connected() {
+    auth.token = 'test-token';
+    vi.stubGlobal('WebSocket', MockWebSocket);
+    vi.useFakeTimers();
+    const view = setup();
+    const socket = MockWebSocket.sockets[0];
+    socket.open();
+    return { ...view, socket };
+  }
+
+  it('waits for output to settle before injecting and sends current size after ready', () => {
+    const { actions, socket } = connected();
+    act(() => actions.inject('echo ready', true));
+    act(() => socket.frame({ type: 'ready' }));
+    expect(socket.sent).toContainEqual({ type: 'resize', cols: 80, rows: 24 });
+    act(() => vi.advanceTimersByTime(500));
+    expect(socket.sent.some((frame) => frame.type === 'input')).toBe(false);
+    act(() => socket.frame({ type: 'output', data: 'prompt' }));
+    act(() => vi.advanceTimersByTime(299));
+    expect(socket.sent.some((frame) => frame.type === 'input')).toBe(false);
+    act(() => vi.advanceTimersByTime(101));
+    expect(socket.sent.filter((frame) => frame.type === 'input')).toEqual([{ type: 'input', data: 'echo ready' }, { type: 'input', data: '\r' }]);
+  });
+
+  it('uses the four-second cap for a silent shell and keeps only the latest inject', () => {
+    const { actions, socket } = connected();
+    act(() => socket.frame({ type: 'ready' }));
+    act(() => { actions.inject('old', true); actions.inject('new', false); });
+    act(() => vi.advanceTimersByTime(3999));
+    expect(socket.sent.some((frame) => frame.type === 'input')).toBe(false);
+    act(() => vi.advanceTimersByTime(101));
+    expect(socket.sent.filter((frame) => frame.type === 'input')).toEqual([{ type: 'input', data: 'new' }]);
+  });
+
+  it('waits for multiline confirmation before sending Enter', () => {
+    const { actions, socket } = connected();
+    act(() => socket.frame({ type: 'ready' }));
+    act(() => actions.inject('pwd\nls', true));
+    act(() => vi.advanceTimersByTime(4000));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(socket.sent.some((frame) => frame.type === 'input')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'terminal.paste' }));
+    expect(terminal.paste).toHaveBeenCalledWith('pwd\nls');
+    expect(socket.sent.filter((frame) => frame.type === 'input')).toEqual([{ type: 'input', data: '\r' }]);
+  });
+
+  it('resets xterm only when reconnecting', () => {
+    const { socket } = connected();
+    expect(terminal.reset).not.toHaveBeenCalled();
+    act(() => socket.close());
+    act(() => vi.advanceTimersByTime(1000));
+    expect(MockWebSocket.sockets).toHaveLength(2);
+    // A retry that has not answered yet keeps the old screen.
+    expect(terminal.reset).not.toHaveBeenCalled();
+    const replacement = MockWebSocket.sockets[1];
+    replacement.open();
+    act(() => replacement.frame({ type: 'output', data: 'history' }));
+    act(() => replacement.frame({ type: 'output', data: 'more' }));
+    expect(terminal.reset).toHaveBeenCalledOnce();
+    expect(terminal.reset.mock.invocationCallOrder[0]).toBeLessThan(terminal.write.mock.invocationCallOrder[0]);
   });
 });

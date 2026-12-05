@@ -12,7 +12,7 @@ import type { Modifiers } from '@/modules/terminal/utils/terminalInput';
 import { copyTextToClipboard } from '@/shared/utils';
 import { getStoredAuthToken } from '@/shared/authToken';
 
-export type TerminalActions = { input: (data: string) => void; paste: (text: string) => void; copy: () => void; requestPaste: () => void; focus: () => void };
+export type TerminalActions = { input: (data: string) => void; paste: (text: string) => void; inject: (command: string, run: boolean) => void; isBusy: () => boolean; copy: () => void; requestPaste: () => void; focus: () => void };
 type Props = { projectPath: string; terminalId: string; active: boolean; searchOpen: boolean; commandBarVisible: boolean; fontSize: number; onFontSize: (update: (size: number) => number) => void; onCloseSearch: () => void; onTitle: (title: string) => void; onStatus: (status: 'connected' | 'reconnecting' | 'closed') => void; onKillReady: (kill: () => void) => void; onActionsReady: (actions: TerminalActions) => void };
 
 /** Rendered by TerminalView for each retained terminal tab. */
@@ -24,9 +24,15 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
   const containerRef = useRef<HTMLDivElement>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const readyRef = useRef(false);
+  const readyAtRef = useRef(0);
+  const outputSeenRef = useRef(false);
+  const lastOutputAtRef = useRef(0);
+  const pendingInjectRef = useRef<{ command: string; run: boolean } | null>(null);
   const queuedInput = useRef('');
   // Connection state controls the tab's status dot and reconnect notice.
   const [status, setStatus] = useState<'connected' | 'reconnecting' | 'closed'>('reconnecting');
+  const statusRef = useRef(status);
+  statusRef.current = status;
   useEffect(() => { onStatus(status); }, [onStatus, status]);
   // Modifier state is shared by physical typing and accessory keys.
   const [modifiers, setModifiers] = useState<Modifiers>({ ctrl: 'off', alt: 'off' });
@@ -64,6 +70,7 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
   const { terminalRef, searchRef } = useXterm(containerRef, {
     onInput: sendTyped,
     fontSize,
+    enforceMinCols: !touchInput,
     onResize: (cols, rows) => { if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'resize', cols, rows })); },
     onTitle,
   });
@@ -71,10 +78,30 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
   useTerminalTouchScroll(containerRef, terminalRef, touchInput);
   useTouchCaretAlignment(terminalRef, touchInput);
 
+  const injectTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Text typed before a fresh shell draws its prompt is echoed by the tty and again by the
+  // line editor, so an injected command waits until output has been quiet for 300 ms
+  // (or 4 s after ready for a silent shell). Polls only while a command is waiting.
+  const flushInject = useCallback(() => {
+    clearTimeout(injectTimerRef.current);
+    injectTimerRef.current = undefined;
+    const pending = pendingInjectRef.current;
+    if (!pending) return;
+    const now = Date.now();
+    const settled = readyRef.current && ((outputSeenRef.current && now - lastOutputAtRef.current >= 300) || now - readyAtRef.current >= 4000);
+    if (!settled) { injectTimerRef.current = setTimeout(flushInject, 100); return; }
+    pendingInjectRef.current = null;
+    if (pastedLineCount(pending.command) > 1) setPendingPaste({ text: pending.command, run: pending.run });
+    else { send(pending.command); if (pending.run) send('\r'); }
+    terminalRef.current?.focus();
+  }, [send, terminalRef]);
+  useEffect(() => () => { clearTimeout(injectTimerRef.current); pendingInjectRef.current = null; }, []);
+
   useEffect(() => {
     let stopped = false;
     let terminalExited = false;
     let attempt = 0;
+    let connectionCount = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const connect = () => {
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -85,6 +112,13 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
         return;
       }
       const url = `${protocol}//${window.location.host}/shell${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+      // The server replays the retained PTY buffer on every reattach, so a reconnection clears
+      // this xterm once its first frame arrives (not earlier: a failed retry keeps the old screen).
+      let resetOnFirstFrame = connectionCount++ > 0;
+      readyRef.current = false;
+      readyAtRef.current = 0;
+      outputSeenRef.current = false;
+      lastOutputAtRef.current = 0;
       const ws = new WebSocket(url);
       socketRef.current = ws;
       ws.onopen = () => {
@@ -94,15 +128,18 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
       ws.onmessage = (event) => {
         try {
           const frame = JSON.parse(event.data) as { type: string; data?: string; message?: string };
+          if (resetOnFirstFrame) { resetOnFirstFrame = false; terminalRef.current?.reset(); }
           if (frame.type === 'ready') {
             readyRef.current = true;
+            readyAtRef.current = Date.now();
             setStatus('connected');
+            ws.send(JSON.stringify({ type: 'resize', cols: terminalRef.current?.cols ?? 80, rows: terminalRef.current?.rows ?? 24 }));
             if (queuedInput.current) {
               ws.send(JSON.stringify({ type: 'input', data: queuedInput.current }));
               queuedInput.current = '';
             }
           }
-          if (frame.type === 'output' && frame.data) terminalRef.current?.write(frame.data);
+          if (frame.type === 'output') { outputSeenRef.current = true; lastOutputAtRef.current = Date.now(); if (frame.data) terminalRef.current?.write(frame.data); }
           if (frame.type === 'error') { terminalRef.current?.writeln(`\r\n${frame.message ?? tRef.current('terminal.terminalError')}`); terminalExited = true; setStatus('closed'); ws.close(); }
           if (frame.type === 'exit') { terminalExited = true; setStatus('closed'); ws.close(); }
         } catch { /* Ignore malformed frames. */ }
@@ -141,7 +178,7 @@ export function TerminalSession({ projectPath, terminalId, active, searchOpen, c
     }
     terminalRef.current?.focus();
   }, [paste, terminalRef]);
-  useEffect(() => { onActionsReady({ input: send, paste, copy, requestPaste: () => { void requestPaste(); }, focus: () => terminalRef.current?.focus() }); }, [onActionsReady, send, paste, copy, requestPaste, terminalRef]);
+  useEffect(() => { onActionsReady({ input: send, paste, inject: (command, run) => { pendingInjectRef.current = { command, run }; flushInject(); }, isBusy: () => statusRef.current === 'closed' || terminalRef.current?.buffer.active.type === 'alternate', copy, requestPaste: () => { void requestPaste(); }, focus: () => terminalRef.current?.focus() }); }, [onActionsReady, send, paste, copy, requestPaste, terminalRef, flushInject]);
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
