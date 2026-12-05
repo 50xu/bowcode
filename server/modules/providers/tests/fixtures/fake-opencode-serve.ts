@@ -34,6 +34,8 @@ type Step =
     resources: string[];
     save: string[];
     metadata?: Record<string, unknown>;
+    /** How rejection ends the turn: defaults to succeeded; OpenCode 2.4.5 uses interrupted. */
+    declineSettles?: 'succeeded' | 'interrupted';
     /** Session the request belongs to; defaults to the turn's own (a subagent's differs). */
     sessionID?: string;
   }
@@ -257,6 +259,10 @@ async function runTurn(sessionID: string): Promise<void> {
           error: { type: 'permission.rejected', message: 'The user rejected permission to use this specific tool call.' },
           executed: false,
         });
+        if (step.declineSettles === 'interrupted') {
+          emit('session.execution.interrupted', { sessionID, reason: 'user' });
+          return;
+        }
         break;
       }
       emit('session.tool.success', {

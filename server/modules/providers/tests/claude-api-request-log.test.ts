@@ -113,3 +113,62 @@ test('logged API requests do not repeat the prompt or tool call in history', { c
     await rm(tempRoot, { recursive: true, force: true });
   }
 });
+
+test('API request route metadata does not change history messages or total', { concurrency: false }, async () => {
+  const sessionId = 'claude-api-request-route';
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'claude-api-request-route-'));
+
+  /**
+   * Synthetic data written by Claude CLI 2.1.337: api-request-route metadata
+   * has no uuid, parentUuid, timestamp, or message, including after the final turn.
+   */
+  const routeRows = [
+    { type: 'api-request-route', sessionId, provider: 'anthropic', credential: 'login' },
+    {
+      type: 'user', uuid: 'u1', parentUuid: null, sessionId,
+      timestamp: '2026-12-05T12:48:39.978Z',
+      message: { role: 'user', content: PROMPT },
+    },
+    {
+      type: 'assistant', uuid: 'a1', parentUuid: 'u1', sessionId,
+      timestamp: '2026-12-05T12:49:00.557Z',
+      message: {
+        role: 'assistant', model: 'claude-sonnet-5-5',
+        content: [{ type: 'tool_use', id: 'toolu_edit', name: 'Edit', input: { file_path: '/tmp/test.txt' } }],
+      },
+    },
+    {
+      type: 'user', uuid: 'u2', parentUuid: 'a1', sessionId,
+      timestamp: '2026-12-05T12:49:00.723Z',
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_edit', content: 'updated' }] },
+    },
+    { type: 'api-request-route', sessionId, provider: 'anthropic', credential: 'login' },
+    {
+      type: 'assistant', uuid: 'a2', parentUuid: 'u2', sessionId,
+      timestamp: '2026-12-05T12:49:04.065Z',
+      message: { role: 'assistant', model: 'claude-sonnet-5-5', content: [{ type: 'text', text: 'Done.' }] },
+    },
+    { type: 'api-request-route', sessionId, provider: 'anthropic', credential: 'login' },
+  ];
+
+  try {
+    const transcriptPath = path.join(tempRoot, `${sessionId}.jsonl`);
+    await withIsolatedDatabase(async () => {
+      const now = new Date().toISOString();
+      sessionsDb.createSession(sessionId, 'claude', tempRoot, 'API request route', now, now, transcriptPath);
+      const provider = new ClaudeSessionsProvider();
+      // Compare the same transcript with and without metadata at all three positions.
+      for (const transcript of [routeRows.filter((row) => row.type !== 'api-request-route'), routeRows]) {
+        await writeFile(transcriptPath, `${transcript.map((row) => JSON.stringify(row)).join('\n')}\n`, 'utf8');
+        const history = await provider.fetchHistory(sessionId, { providerSessionId: sessionId });
+        const drawn = history.messages.map((message) =>
+          message.kind === 'tool_use' ? `${message.kind}:${message.toolName}` : `${message.kind}:${message.content}`);
+
+        assert.deepEqual(drawn, [`text:${PROMPT}`, 'tool_use:Edit', 'text:Done.']);
+        assert.equal(history.total, 3);
+      }
+    });
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
