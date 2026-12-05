@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { CommandActionsContext } from '@/modules/chat/context/CommandActionsContext';
 import { MarkdownBody } from '@/modules/chat/transcript/Markdown';
 import { splitStreamingMarkdown } from '@/modules/chat/utils/streamingMarkdown';
 
@@ -56,7 +57,7 @@ export default function StreamingMarkdown({
 
   return (
     <div className={className}>
-      {settled && <MarkdownBody>{settled}</MarkdownBody>}
+      {settled && <CommandActionsContext.Provider value={true}><MarkdownBody>{settled}</MarkdownBody></CommandActionsContext.Provider>}
       {pending && <MarkdownBody>{pending}</MarkdownBody>}
     </div>
   );

@@ -29,6 +29,8 @@ import {
 } from '@/shared/context/SessionProtectionContext';
 import ChatMessagesPane from '@/modules/chat/transcript/ChatMessagesPane';
 import ChatComposer from '@/modules/chat/composer/ChatComposer';
+import { InlineShellRunsContext } from '@/modules/chat/context/InlineShellRunsContext';
+import { useInlineShellRuns } from '@/modules/chat/hooks/useInlineShellRuns';
 import CommandResultModal from '@/modules/chat/modals/CommandResultModal';
 
 type ChatInterfaceProps = {
@@ -198,6 +200,8 @@ function ChatInterface({
   }, [setCurrentSessionId, onSessionEstablished, onNavigateToSession]);
 
   const viewedSessionId = selectedSession?.id || currentSessionId || null;
+  const shellScope = viewedSessionId ?? (selectedProject ? `project:${selectedProject.projectId}` : null);
+  const shellRuns = useInlineShellRuns(shellScope, selectedProject?.projectId ?? null);
   const externallyHeld = Boolean(viewedSessionId && externalHolders.has(viewedSessionId));
   const takeoverError = externalError?.sessionId === viewedSessionId ? externalError.message : null;
   const {
@@ -257,6 +261,8 @@ function ChatInterface({
     cancelEditMessage,
   } = useChatComposerState({
     selectedProject,
+    pendingShellContext: shellRuns.pendingShellContext,
+    clearShellContext: shellRuns.clearShellContext,
     selectedSession,
     currentSessionId,
     provider,
@@ -482,6 +488,7 @@ function ChatInterface({
       <div className="flex h-full min-h-0 flex-col">
         <MarkdownWorkspaceContext.Provider value={markdownWorkspaceValue}>
           <TranscriptSessionContext.Provider value={transcriptSessionValue}>
+            <InlineShellRunsContext.Provider value={shellRuns}>
             <ChatMessagesPane
               scrollContainerRef={scrollContainerRef}
               // Not redundant with the `scroll` listener. A first page is 20 rows,
@@ -538,6 +545,7 @@ function ChatInterface({
               onForkFromMessage={supportsSessionForking ? handleForkFromMessage : undefined}
               onLoadFullTranscript={loadFullTranscript}
             />
+            </InlineShellRunsContext.Provider>
           </TranscriptSessionContext.Provider>
         </MarkdownWorkspaceContext.Provider>
 
@@ -557,6 +565,8 @@ function ChatInterface({
           )}
 
           <ChatComposer
+          pendingShellContext={shellRuns.pendingShellContext}
+          onRemoveShellContext={shellRuns.removeShellContext}
           pendingPermissionRequests={pendingPermissionRequests}
           handlePermissionDecision={handlePermissionDecision}
           handleGrantToolPermission={handleGrantToolPermission}

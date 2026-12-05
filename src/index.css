@@ -1179,3 +1179,50 @@ body.pwa-mode .workspace-shell.fixed.inset-0 {
     }
   }
 }
+
+/* Let coarse-pointer users paste through xterm's native input on HTTP too. */
+.terminal-touch-input .xterm-helpers {
+  position: absolute !important;
+  inset: 0 !important;
+}
+
+/* While the touch input has focus, iOS draws its own caret at xterm's cursor cell
+   (see useTouchCaretAlignment). Hide xterm's focused cursor so only one shows;
+   the unfocused outline cursor stays visible when the keyboard is closed. */
+.terminal-touch-input .xterm-rows.xterm-focus .xterm-cursor.xterm-cursor {
+  box-shadow: none !important;
+  outline: none !important;
+  border-bottom: none !important;
+  background-color: transparent !important;
+  color: inherit !important;
+  animation: none !important;
+}
+
+.terminal-touch-input .xterm-helper-textarea::selection {
+  background: transparent !important;
+}
+
+.terminal-touch-input .xterm-helper-textarea {
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 10 !important;
+  /* WebKit suppresses the caret and edit menu (Paste) on transparent editables,
+     so the field stays opaque and only its text, caret and selection are invisible. */
+  opacity: 1 !important;
+  -webkit-text-fill-color: transparent !important;
+  outline: none !important;
+  color: transparent !important;
+  /* The native caret is the only visible cursor while typing (xterm's is hidden below). */
+  caret-color: #4FD1C5 !important;
+  background: transparent !important;
+  font-size: 16px !important;
+  resize: none !important;
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+  white-space: pre !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}

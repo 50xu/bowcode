@@ -8,7 +8,7 @@ const keyFor = (projectPath: string) => `terminal:tabs:${projectPath}`;
 const validId = (id: unknown): id is string => typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id);
 
 /** Restores only valid tab IDs and titles, keeping storage isolated per project. */
-export function restoreTabs(projectPath: string, storage: Storage): TerminalTabsState {
+export function restoreTabs(projectPath: string, storage: Storage, initialTitle: string): TerminalTabsState {
   try {
     const saved: unknown = JSON.parse(storage.getItem(keyFor(projectPath)) ?? 'null');
     if (saved && typeof saved === 'object' && 'tabs' in saved && Array.isArray(saved.tabs)) {
@@ -20,7 +20,7 @@ export function restoreTabs(projectPath: string, storage: Storage): TerminalTabs
     }
   } catch { /* Storage may be unavailable or contain stale data. */ }
   const id = createRandomId();
-  return { tabs: [{ id, title: 'Terminal 1' }], activeId: id };
+  return { tabs: [{ id, title: initialTitle }], activeId: id };
 }
 
 /** Persists the selected terminal and all titles for one project. */
@@ -29,10 +29,10 @@ export function saveTabs(projectPath: string, state: TerminalTabsState, storage:
 }
 
 /** Adds a fresh independent PTY tab, selecting it immediately. */
-export function addTab(state: TerminalTabsState): TerminalTabsState {
+export function addTab(state: TerminalTabsState, titleForNumber: (number: number) => string): TerminalTabsState {
   const numbers = state.tabs.map((tab) => /^Terminal (\d+)$/.exec(tab.title)?.[1]).map(Number).filter(Number.isFinite);
   const id = createRandomId();
-  return { tabs: [...state.tabs, { id, title: `Terminal ${Math.max(0, ...numbers) + 1}` }], activeId: id };
+  return { tabs: [...state.tabs, { id, title: titleForNumber(Math.max(0, ...numbers) + 1) }], activeId: id };
 }
 
 /** Removes a tab and selects its nearest neighbor, if any. */

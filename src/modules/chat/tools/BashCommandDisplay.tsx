@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Copy, Check } from 'lucide-react';
+import { ChevronRight, Copy, Check, Terminal } from 'lucide-react';
 
-import { cn,copyTextToClipboard } from '@/shared/utils';
+import { cn, copyTextToClipboard, requestTerminalCommand } from '@/shared/utils';
 import { ToolStatusBadge } from '@/modules/chat/tools/ToolStatusBadge';
 import { useIsExportingTranscript } from '@/modules/chat/context/TranscriptRenderContext';
 import type { ToolStatus } from '@/shared/types';
@@ -131,6 +131,9 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
           </span>
         )}
 
+        {!isExporting && <button type="button" onKeyDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); requestTerminalCommand(command, false); }}
+          className="rounded p-0.5 text-muted-foreground/60 opacity-0 group-hover/cmd:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100"
+          title={t('chat:inlineRun.openInTerminal')} aria-label={t('chat:inlineRun.openInTerminal')}><Terminal className="h-3.5 w-3.5" /></button>}
         <button
           onClick={handleCopy}
           onKeyDown={(event) => event.stopPropagation()}

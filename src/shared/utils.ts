@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
-import type { LLMProvider, PermissionMode, Project, ProjectSession, QuickSettingsTab, SlashCommand } from '@/shared/types';
+import type { LLMProvider, PermissionMode, Project, ProjectSession, QuickSettingsTab, SlashCommand, TerminalCommandRequest } from '@/shared/types';
 import { PROVIDER_PERMISSION_PREFERENCE_KEYS } from '@/shared/constants';
 import { readUserPreference } from '@/shared/userSettings';
 
@@ -288,3 +288,32 @@ export const getQuickSettingsTabId = (tab: QuickSettingsTab): string => `quick-s
 
 /** DOM id of the tabpanel a quick settings tab controls; pairs with `getQuickSettingsTabId`. */
 export const getQuickSettingsTabPanelId = (tab: QuickSettingsTab): string => `quick-settings-tabpanel-${tab}`;
+
+// ---------------------------
+
+//----------------- TERMINAL COMMAND HANDOFF ------------
+
+// One pending slot: the terminal may not be mounted yet when chat asks, so the
+// request waits here until the terminal takes it.
+let pendingTerminalCommand: TerminalCommandRequest | null = null;
+const terminalCommandListeners = new Set<(request: TerminalCommandRequest) => void>();
+
+/** Called by chat to hand a command to the workspace terminal; a newer request replaces an untaken one. */
+export function requestTerminalCommand(command: string, run = false): void {
+  const request: TerminalCommandRequest = { id: createRandomId(), command, run };
+  pendingTerminalCommand = request;
+  terminalCommandListeners.forEach((listener) => listener(request));
+}
+
+/** Subscribes the workspace (to switch tabs) and the terminal (to insert) to new requests; returns the unsubscribe. */
+export function subscribeTerminalCommands(listener: (request: TerminalCommandRequest) => void): () => void {
+  terminalCommandListeners.add(listener);
+  return () => { terminalCommandListeners.delete(listener); };
+}
+
+/** Takes the pending request (once) so a freshly mounted terminal can apply a request made before it existed. */
+export function takePendingTerminalCommand(): TerminalCommandRequest | null {
+  const request = pendingTerminalCommand;
+  pendingTerminalCommand = null;
+  return request;
+}

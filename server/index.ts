@@ -22,6 +22,7 @@ import { chatRunRegistry, createWebSocketServer } from '@/modules/websocket/inde
 import { getConnectableHost } from '../shared/networkHosts.js';
 
 import { createGitModule } from './modules/git/index.js';
+import { createShellExecModule } from './modules/shell-exec/index.js';
 import {
     authenticateToken,
     authenticateWebSocket,
@@ -161,6 +162,7 @@ app.use('/api/assets', authenticateToken, assetsRoutes);
 
 // Git API Routes (protected)
 app.use('/api/git', authenticateToken, gitRoutes);
+app.use('/api/shell', authenticateToken, createShellExecModule());
 
 // Git worktree management (protected)
 app.use('/api/worktrees', authenticateToken, worktreesRoutes);

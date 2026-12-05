@@ -4,7 +4,7 @@ import {
   storeAuthToken,
 } from '@/shared/authToken';
 import { readVoiceConfig, voiceConfigHeaders } from '@/shared/voiceConfig';
-import type { AppUpdateStatus, LLMProvider, ProviderQuota, ScheduleInput, SessionRetentionSettings } from '@/shared/types';
+import type { AppUpdateStatus, LLMProvider, ProviderQuota, ScheduleInput, SessionRetentionSettings, ShellExecResponse } from '@/shared/types';
 
 // Headers are a plain record rather than the full `HeadersInit` union so the
 // defaults below can be merged with a caller's headers by spreading.
@@ -216,6 +216,10 @@ const pluginAssetPath = (pluginName: string, assetFile: string) =>
 // import a named method instead of assembling URLs of their own.
 
 export const api = {
+  shell: {
+    exec: async (payload: { projectId: string; command: string }, signal?: AbortSignal): Promise<ShellExecResponse> =>
+      readApiJson<ShellExecResponse>(await post('/api/shell/exec', payload, { signal })),
+  },
   // Auth endpoints (no token required)
   auth: {
     status: () => fetch('/api/auth/status'),
