@@ -21,11 +21,12 @@ function fakePty() {
   return {
     killed: false,
     writes: [] as string[],
+    resizes: [] as Array<[number, number]>,
     emitData(chunk: string) { onData(chunk); },
     onData(callback: (chunk: string) => void) { onData = callback; return { dispose() {} }; },
     onExit() { return { dispose() {} }; },
     write(chunk: string) { this.writes.push(chunk); },
-    resize() {},
+    resize(cols: number, rows: number) { this.resizes.push([cols, rows]); },
     kill() { this.killed = true; },
   };
 }
@@ -68,6 +69,21 @@ test('different terminal IDs have independent PTYs and reconnect to the matching
   second.emit('message', JSON.stringify({ type: 'kill' }));
   assert.equal(processes[0].killed, true);
   assert.equal(processes[1].killed, true);
+});
+
+test('reattaching resizes the existing PTY before replaying its buffer', () => {
+  const processHandle = fakePty();
+  const deps = { spawnPty: () => processHandle as never };
+  const first = fakeSocket();
+  handleShellConnection(first as never, deps);
+  first.emit('message', JSON.stringify({ type: 'init', projectPath: process.cwd(), terminalId: 'resize-replay', cols: 80, rows: 24 }));
+  processHandle.emitData('history');
+  const replacement = fakeSocket();
+  handleShellConnection(replacement as never, deps);
+  replacement.emit('message', JSON.stringify({ type: 'init', projectPath: process.cwd(), terminalId: 'resize-replay', cols: 43, rows: 18 }));
+  assert.deepEqual(processHandle.resizes, [[43, 18]]);
+  assert.equal(JSON.parse(replacement.frames[0]).data, 'history');
+  replacement.emit('message', JSON.stringify({ type: 'kill' }));
 });
 
 test('invalid or non-directory cwd falls back to home', () => {

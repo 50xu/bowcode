@@ -30,6 +30,7 @@ export function useVisualViewportKeyboardOffset() {
       const covered = fullHeight - visualViewport.height - visualViewport.offsetTop;
       const keyboardHeight = covered >= MIN_KEYBOARD_HEIGHT_PX ? Math.round(covered) : 0;
       root.style.setProperty('--keyboard-height', `${keyboardHeight}px`);
+      root.classList.toggle('keyboard-open', keyboardHeight > 0);
     };
 
     // iOS fires the last resize before the keyboard has finished animating
@@ -52,6 +53,7 @@ export function useVisualViewportKeyboardOffset() {
       window.removeEventListener('focusout', updateAfterSettle);
       window.removeEventListener('orientationchange', updateAfterSettle);
       root.style.removeProperty('--keyboard-height');
+      root.classList.remove('keyboard-open');
       fullHeightProbe.remove();
     };
   }, []);

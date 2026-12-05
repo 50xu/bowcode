@@ -67,6 +67,7 @@ export function handleShellConnection(ws: WebSocket, dependencies: ShellWebSocke
         const key = JSON.stringify([userId, cwd, message.terminalId]);
         const existing = ptySessionsMap.get(key);
         if (existing) {
+          existing.pty.resize(readDimension(message.cols, 80), readDimension(message.rows, 24));
           if (existing.timeoutId) clearTimeout(existing.timeoutId);
           existing.timeoutId = null;
           existing.ws = ws;
