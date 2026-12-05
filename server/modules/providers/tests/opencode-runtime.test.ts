@@ -402,6 +402,27 @@ test('Deny rejects the request, which ends the turn like OpenCode\'s own Reject'
   assert.equal(turn.frames.at(-1)?.kind, 'complete');
 });
 
+test('Deny ends the turn cleanly when OpenCode 2.4.5 reports a user interruption', async () => {
+  const turn = await runTurn({
+    scenario: {
+      version: '2.4.5',
+      steps: [
+        { ...permissionStep(['rm -rf build'], ['rm *']), declineSettles: 'interrupted' },
+        { type: 'text', text: 'never reached' },
+      ],
+    },
+    onFrame: (frame) => (frame.kind === 'permission_request' ? { allow: false, message: 'User denied tool use' } : undefined),
+  });
+
+  assert.equal(turn.error, null);
+  assert.deepEqual(findRequest(turn.requests, 'POST', /\/permission\/per_1\/reply$/)?.body, { decision: 'reject' });
+  assert.equal(turn.frames.find((frame) => frame.kind === 'tool_use')?.toolResult?.isError, true);
+  assert.equal(turn.frames.some((frame) => frame.kind === 'text'), false);
+  assert.equal(turn.frames.at(-1)?.kind, 'complete');
+  assert.equal(turn.frames.at(-1)?.exitCode, 0);
+  assert.equal(turn.frames.some((frame) => frame.kind === 'error'), false);
+});
+
 test('a reply OpenCode has already settled is not a failure', async () => {
   // The chat's answer and OpenCode's own cascade raced: the reply gets the 404
   // OpenCode sends for a request it no longer knows.
