@@ -65,3 +65,42 @@ test('an interactive run still asks the user for AskUserQuestion', async () => {
     await cleanup();
   }
 });
+
+test('acceptEdits asks for permission when Bash moves a file', async () => {
+  const { canUseTool, sent, cleanup } = await captureCanUseTool({ permissionMode: 'acceptEdits' });
+  const controller = new AbortController();
+  let pending: ReturnType<CanUseTool> | undefined;
+  try {
+    pending = canUseTool('Bash', { command: 'mv a.txt b.txt' }, { signal: controller.signal });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const requests = sent.filter((message) => message.kind === 'permission_request');
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].toolName, 'Bash');
+    assert.deepEqual(requests[0].input, { command: 'mv a.txt b.txt' });
+    controller.abort();
+    assert.equal((await pending).behavior, 'deny');
+  } finally {
+    controller.abort();
+    await pending;
+    await cleanup();
+  }
+});
+
+test('acceptEdits allows Bash moves covered by an allowedTools rule', async () => {
+  const { canUseTool, sent, cleanup } = await captureCanUseTool({
+    permissionMode: 'acceptEdits',
+    toolsSettings: { allowedTools: ['Bash(mv:*)'] },
+  });
+  const controller = new AbortController();
+  let pending: ReturnType<CanUseTool> | undefined;
+  try {
+    pending = canUseTool('Bash', { command: 'mv a.txt b.txt' }, { signal: controller.signal });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(sent.filter((message) => message.kind === 'permission_request').length, 0);
+    assert.equal((await pending).behavior, 'allow');
+  } finally {
+    controller.abort();
+    await pending;
+    await cleanup();
+  }
+});
