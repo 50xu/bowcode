@@ -411,6 +411,19 @@ test('creating a schedule without a time limit stores zero', async () => {
   });
 });
 
+test('Codex schedules accept persistent effort and reject unknown efforts', async () => {
+  await withIsolatedDatabase((fixture) => {
+    const schedule = schedulesService.create(fixture.userId, cronInput(fixture, {
+      provider: 'codex', model: 'gpt-6.3-astra', effort: 'persistent',
+    }));
+    assert.equal(schedule.effort, 'persistent');
+    assert.equal(schedulesDb.getById(schedule.id)!.effort, 'persistent');
+    assert.throws(() => schedulesService.create(fixture.userId, cronInput(fixture, {
+      provider: 'codex', effort: 'turbo',
+    })), /effort/i);
+  });
+});
+
 test('schedule validation refuses bad cron, too-frequent cron, bad zone, plan mode, empty prompt and unknown projects', async () => {
   await withIsolatedDatabase(async (fixture) => {
     await withRoutes(fixture.userId, async (baseUrl) => {

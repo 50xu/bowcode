@@ -30,8 +30,8 @@ test('lists GPT-6 Sol and GPT-6 Luna with the effort levels the Codex CLI accept
   );
 });
 
-test('defaults to GPT-6.2 Sol and lists both GPT-6.2 models from the bundled Codex 0.170 catalog', () => {
-  assert.equal(CODEX_PREDEFINED_MODELS.DEFAULT, 'gpt-6.2-sol');
+test('defaults to GPT-6.3 Astra and retains both GPT-6.2 models', () => {
+  assert.equal(CODEX_PREDEFINED_MODELS.DEFAULT, 'gpt-6.3-astra');
   assert.ok(findCodexModel(CODEX_PREDEFINED_MODELS.DEFAULT), 'the default must be one of the listed models');
 
   assert.ok(findCodexModel('gpt-6.1-sol'));
@@ -48,6 +48,24 @@ test('defaults to GPT-6.2 Sol and lists both GPT-6.2 models from the bundled Cod
   }
 });
 
+test('lists GPT-6.3 Astra first as the default and offers persistent only for it', () => {
+  const model = CODEX_PREDEFINED_MODELS.OPTIONS[0];
+  assert.equal(model.value, 'gpt-6.3-astra');
+  assert.equal(CODEX_PREDEFINED_MODELS.DEFAULT, model.value);
+  assert.equal(model.label, 'GPT-6.3 Astra');
+  assert.equal(model.effort?.default, 'low');
+  assert.deepEqual(
+    model.effort?.values.map((effort) => effort.value),
+    ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'],
+  );
+  assert.deepEqual(
+    CODEX_PREDEFINED_MODELS.OPTIONS
+      .filter((option) => option.effort?.values.some((effort) => effort.value === 'persistent'))
+      .map((option) => option.value),
+    ['gpt-6.3-astra'],
+  );
+});
+
 test('no longer offers the GPT-5.4 models the Codex CLI stopped shipping metadata for', () => {
   // Codex 0.158 removed them from its bundled catalog; offering them would run
   // every turn on fallback metadata.
@@ -56,13 +74,16 @@ test('no longer offers the GPT-5.4 models the Codex CLI stopped shipping metadat
 });
 
 test('bundles a Codex CLI new enough to know every listed model', () => {
-  // Codex ships GPT-6.2 metadata from 0.170.0 on.
+  // Codex ships GPT-6.3 Astra and persistent effort metadata from 0.177.3 on.
   // An older CLI still sends the request, but on fallback
   // metadata: it warns "Model metadata ... not found" and quietly drops
   // `ultra` to `medium`.
   const { version } = require('@openai/codex/package.json') as { version: string };
-  const [major, minor] = version.split('.').map(Number);
-  assert.ok(major > 0 || minor >= 170, `bundled @openai/codex ${version} predates 0.170.0`);
+  const [major, minor, patch] = version.split('.').map(Number);
+  assert.ok(
+    major > 0 || (major === 0 && (minor > 177 || (minor === 177 && patch >= 3))),
+    `bundled @openai/codex ${version} predates 0.177.3`,
+  );
 });
 
 test('curated catalog matches the model catalog bundled in the installed Codex CLI', () => {

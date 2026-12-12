@@ -19,9 +19,9 @@ const FALLBACK_PROVIDER_EFFORT_VALUES: Partial<Record<LLMProvider, readonly stri
   // selection from being reset during catalog hydration.
   claude: ['low', 'medium', 'high', 'xhigh', 'max', 'ultracode'],
   // Superset used only before the model catalog loads. Per-model metadata
-  // narrows this once available; including the GPT-5.6 tiers here prevents a
-  // valid Max/Ultra selection from being reset during catalog hydration.
-  codex: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'],
+  // narrows this once available; including persistent keeps a stored GPT-6.3
+  // Astra persistent selection from being reset during catalog hydration.
+  codex: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'],
   opencode: ['none', 'low', 'medium', 'high', 'xhigh', 'max'],
 };
 
@@ -32,7 +32,7 @@ const toProviderEffortOptions = (
 const FALLBACK_DEFAULT_MODEL: Record<LLMProvider, string> = {
   claude: 'default',
   // Mirrors the backend Codex catalog DEFAULT; only used before it loads.
-  codex: 'gpt-6.2-sol',
+  codex: 'gpt-6.3-astra',
   opencode: 'anthropic/claude-sonnet-4-5',
 };
 
