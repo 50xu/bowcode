@@ -338,6 +338,22 @@ test('custom models carry declared effort levels into the merged catalog', async
   assert.equal('effort' in cleared.model, false);
 });
 
+test('Codex custom models can declare persistent effort', async () => {
+  const { service } = createTestService();
+  const created = await service.createCustomModel('codex', {
+    model: 'Persistent model',
+    id: 'persistent-model',
+    effort: { values: ['low', 'persistent'], default: 'persistent' },
+  });
+  const expectedEffort = {
+    default: 'persistent',
+    values: [{ value: 'low' }, { value: 'persistent' }],
+  };
+  assert.deepEqual(created.model.effort, expectedEffort);
+  const catalog = await service.getProviderModels('codex');
+  assert.deepEqual(catalog.OPTIONS.find((model) => model.value === 'persistent-model')?.effort, expectedEffort);
+});
+
 test('custom models without declared effort levels expose no effort', async () => {
   const { service } = createTestService();
 
@@ -378,7 +394,7 @@ test('allowed effort levels come from the provider, not from the built-in models
   // weakest first, and an empty list where effort is unsupported.
   const expectedLevels: Record<LLMProvider, string[]> = {
     claude: ['low', 'medium', 'high', 'xhigh', 'max', 'ultracode'],
-    codex: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'],
+    codex: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'],
     opencode: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'thinking'],
   };
   for (const [provider, levels] of Object.entries(expectedLevels) as Array<[LLMProvider, string[]]>) {

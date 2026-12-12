@@ -6,6 +6,7 @@ import { beforeEach, test, vi } from 'vitest';
 import '@/modules/i18n';
 import ModelLibraryPanel from '@/modules/chat/modals/ModelLibraryPanel';
 import { resetUserPreferences } from '@/shared/userSettings';
+import { writeSelectedProvider } from '@/shared/selectedProvider';
 import type {
   CustomProviderModelInput,
   LLMProvider,
@@ -55,6 +56,19 @@ const CATALOG: Partial<Record<LLMProvider, ProviderModelsDefinition>> = {
     ],
     DEFAULT: 'default',
     EFFORT_LEVELS: ['low', 'medium', 'high', 'xhigh', 'max', 'ultracode'],
+  },
+  codex: {
+    OPTIONS: [{
+      value: 'gpt-6.3-astra',
+      label: 'GPT-6.3 Astra',
+      effort: {
+        default: 'low',
+        values: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent']
+          .map((value) => ({ value })),
+      },
+    }],
+    DEFAULT: 'gpt-6.3-astra',
+    EFFORT_LEVELS: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'],
   },
   // What OpenCode serves on a machine with only OpenCode Zen connected: none of
   // the visible built-in models declares effort, yet the provider supports it.
@@ -184,4 +198,21 @@ test('the composer offers exactly the declared levels for a selected custom mode
   assert.equal(result.current.provider, 'claude');
   assert.equal(result.current.currentProviderModel, 'my-custom-model');
   assert.deepEqual(result.current.currentProviderEffortOptions, [{ value: 'low' }, { value: 'high' }]);
+});
+
+test('Codex defaults to GPT-6.3 Astra before loading and preserves persistent through hydration', async () => {
+  writeSelectedProvider('codex');
+  localStorage.setItem('codex-effort', 'persistent');
+  const { useChatProviderState } = await import('@/modules/chat/hooks/useChatProviderState');
+  const { result } = renderHook(() => useChatProviderState({ selectedSession: null, selectedProject: null }));
+
+  assert.equal(result.current.providerModelsLoading, true);
+  assert.equal(result.current.provider, 'codex');
+  assert.equal(result.current.currentProviderModel, 'gpt-6.3-astra');
+  assert.equal(result.current.currentProviderEffort, 'persistent');
+
+  await waitFor(() => assert.equal(result.current.providerModelsLoading, false));
+  assert.equal(result.current.currentProviderModel, 'gpt-6.3-astra');
+  assert.equal(result.current.currentProviderEffort, 'persistent');
+  assert.equal(localStorage.getItem('codex-effort'), 'persistent');
 });

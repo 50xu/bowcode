@@ -19,7 +19,7 @@ import {
  * Curated Codex catalog shipped as immutable Bowcode defaults.
  *
  * Mirrors the `list`-visible entries of the model catalog bundled in the
- * `@openai/codex` CLI this package depends on (0.172): the CLI only carries
+ * `@openai/codex` CLI this package depends on (0.177.3): the CLI only carries
  * metadata — effort levels, context window, tool shape — for those slugs, and
  * a slug it does not know runs on fallback metadata that warns and quietly
  * downgrades unsupported efforts. GPT-5.4 and GPT-5.4 Mini left the bundled
@@ -29,6 +29,23 @@ import {
  */
 export const CODEX_PREDEFINED_MODELS: ProviderModelsDefinition = {
   OPTIONS: [
+    {
+      value: 'gpt-6.3-astra',
+      label: 'GPT-6.3 Astra',
+      description: 'Our most capable and intuitive model.',
+      effort: {
+        default: 'low',
+        values: [
+          { value: 'low' },
+          { value: 'medium' },
+          { value: 'high' },
+          { value: 'xhigh' },
+          { value: 'max' },
+          { value: 'ultra' },
+          { value: 'persistent' },
+        ],
+      },
+    },
     {
       value: 'gpt-6.2-sol',
       label: 'GPT-6.2 Sol',
@@ -48,7 +65,7 @@ export const CODEX_PREDEFINED_MODELS: ProviderModelsDefinition = {
     {
       value: 'gpt-6.2-astra',
       label: 'GPT-6.2 Astra',
-      description: 'Our most capable model for complex coding and professional work.',
+      description: 'Previous generation model for complex coding and professional work.',
       effort: {
         default: 'low',
         values: [
@@ -197,7 +214,7 @@ export const CODEX_PREDEFINED_MODELS: ProviderModelsDefinition = {
       },
     },
   ],
-  DEFAULT: 'gpt-6.2-sol',
+  DEFAULT: 'gpt-6.3-astra',
 };
 
 const CODEX_CONFIG_PATH = path.join(os.homedir(), '.codex', 'config.toml');
