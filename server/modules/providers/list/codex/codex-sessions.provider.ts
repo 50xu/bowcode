@@ -2169,6 +2169,10 @@ export class CodexSessionsProvider implements IProviderSessions {
       const itemId = readNonEmptyString(raw.itemId as string | undefined) ?? baseId;
 
       switch (raw.itemType) {
+        case 'collab_tool_call':
+          // Exec reports spawns, never subagent completion: live Task rows would run forever.
+          // Rollout history already renders Tasks with results and hides orchestration calls.
+          return [];
         case 'agent_message': {
           const cited = readCodexMemoryCitations(String(raw.message?.content || ''));
           const text = cited.text;
