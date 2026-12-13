@@ -29,7 +29,7 @@ import {
   CLAUDE_PREDEFINED_MODELS,
   CLAUDE_ULTRACODE_EFFORT
 } from '@/modules/providers/list/claude/claude-models.provider.js';
-import { resolveClaudeCodeExecutablePath, resolveClaudeMcpServersDelivery } from '@/shared/claude-cli-path.js';
+import { resolveClaudeCodeExecutablePath, resolveClaudeMcpServersDelivery, resolveClaudeSettingsDelivery } from '@/shared/claude-cli-path.js';
 // eslint-disable-next-line boundaries/no-unknown -- Shared configuration helper is not classified by the legacy boundary map.
 import { readEnv } from '@/shared/env.js';
 import {
@@ -1046,7 +1046,7 @@ function createHeldPromptStream(messages: unknown[]) {
 
 function stableOptionsFingerprint(options: AnyRecord): string {
   const keys = [
-    'cwd', 'model', 'permissionMode', 'effort', 'settings', 'env',
+    'cwd', 'model', 'permissionMode', 'effort', 'settings', 'settingsDelivery', 'env',
     'pathToClaudeCodeExecutable', 'mcpServers', 'mcpServersDelivery',
     'tools', 'systemPrompt', 'settingSources',
   ];
@@ -1276,6 +1276,11 @@ async function queryClaudeSDK(
       sdkOptions.mcpServers = mcpServers;
       // SDK 0.3.333's default needs Claude Code >= 2.1.326; Bowcode runs the user's installed CLI.
       sdkOptions.mcpServersDelivery = await resolveClaudeMcpServersDelivery(sdkOptions.pathToClaudeCodeExecutable);
+    }
+
+    if (sdkOptions.settings) {
+      // SDK 0.3.345 deprecates leaving this unset; Bowcode runs the user's installed CLI.
+      sdkOptions.settingsDelivery = await resolveClaudeSettingsDelivery(sdkOptions.pathToClaudeCodeExecutable);
     }
 
     // Every turn uses streaming input so stdin stays open past the turn's
