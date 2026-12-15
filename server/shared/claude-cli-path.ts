@@ -9,18 +9,20 @@ const CLAUDE_WRAPPER_SEGMENTS = ['node_modules', '@anthropic-ai', 'claude-code',
 
 // SDK 0.3.333 defaults to initialize delivery, which requires Claude Code >= 2.1.326.
 const MINIMUM_MCP_INITIALIZE_VERSION = [2, 1, 326] as const;
-const MCP_DELIVERY_CACHE_TTL_MS = 60_000;
-const mcpDeliveryCache = new Map<string, {
+const CLI_VERSION_CACHE_TTL_MS = 60_000;
+const cliVersionCache = new Map<string, {
   expiresAt: number;
-  promise: Promise<'argv' | 'initialize'>;
+  promise: Promise<string | null>;
 }>();
 const warnedMcpVersions = new Map<string, Set<string>>();
+const warnedSettingsVersions = new Map<string, Set<string>>();
+const MINIMUM_SETTINGS_INITIALIZE_VERSION = [2, 1, 327] as const;
 
 function parseClaudeVersion(output: string): RegExpMatchArray | null {
   return stripVTControlCharacters(output).match(/\b(\d+)\.(\d+)\.(\d+)(-[\da-zA-Z.-]+)?/);
 }
 
-function probeClaudeMcpVersion(executablePath: string): Promise<string | null> {
+function probeClaudeVersion(executablePath: string): Promise<string | null> {
   return new Promise((resolve) => {
     const isScript = /\.(?:js|mjs|cjs)$/i.test(executablePath);
     const child = execFile(
@@ -34,6 +36,41 @@ function probeClaudeMcpVersion(executablePath: string): Promise<string | null> {
   });
 }
 
+// Both delivery thresholds use the same semver comparison; an exact prerelease is too old.
+function supportsInitialize(version: string | null, minimum: readonly number[]): boolean {
+  const parsed = version === null ? null : parseClaudeVersion(version);
+  if (!parsed) return false;
+  for (const [index, component] of minimum.entries()) {
+    const actual = Number(parsed[index + 1]);
+    if (actual !== component) return actual > component;
+  }
+  return !parsed[4];
+}
+
+function cachedClaudeVersion(
+  executablePath: string,
+  deps: { probeVersion?: (path: string) => Promise<string | null>; now?: () => number },
+): Promise<string | null> {
+  const now = deps.now ?? Date.now;
+  const cached = cliVersionCache.get(executablePath);
+  if (cached && cached.expiresAt > now()) return cached.promise;
+
+  // Pending probes never expire; the TTL starts when the probe finishes.
+  const entry = { expiresAt: Infinity, promise: Promise.resolve<string | null>(null) };
+  entry.promise = Promise.resolve().then(async () => {
+    let version: string | null;
+    try {
+      version = await (deps.probeVersion ?? probeClaudeVersion)(executablePath);
+    } catch {
+      version = null;
+    }
+    entry.expiresAt = now() + CLI_VERSION_CACHE_TTL_MS;
+    return version;
+  });
+  cliVersionCache.set(executablePath, entry);
+  return entry.promise;
+}
+
 /**
  * Used by the providers' Claude runtime to keep MCP delivery compatible with the
  * user's installed CLI. Undefined selects the SDK's bundled binary without probing.
@@ -44,61 +81,49 @@ export async function resolveClaudeMcpServersDelivery(
   executablePath: string | undefined,
   deps: { probeVersion?: (path: string) => Promise<string | null>; now?: () => number } = {},
 ): Promise<'argv' | 'initialize'> {
-  if (executablePath === undefined) {
-    return 'initialize';
-  }
+  if (executablePath === undefined) return 'initialize';
+  const version = await cachedClaudeVersion(executablePath, deps);
+  if (supportsInitialize(version, MINIMUM_MCP_INITIALIZE_VERSION)) return 'initialize';
 
-  const now = deps.now ?? Date.now;
-  const cached = mcpDeliveryCache.get(executablePath);
-  if (cached && cached.expiresAt > now()) {
-    return cached.promise;
+  const label = version === null ? 'unknown' : parseClaudeVersion(version)?.[0] ?? 'unknown';
+  const warnedVersions = warnedMcpVersions.get(executablePath) ?? new Set<string>();
+  if (!warnedVersions.has(label)) {
+    warnedVersions.add(label);
+    warnedMcpVersions.set(executablePath, warnedVersions);
+    console.warn(`[Claude SDK] Claude Code at ${executablePath} reports version ${label}, not 2.1.326 or newer; MCP servers are passed on the command line (--mcp-config). Update Claude Code to keep their env and headers off the command line.`);
   }
-
-  const entry = {
-    expiresAt: Infinity,
-    promise: Promise.resolve<'argv' | 'initialize'>('argv'),
-  };
-  entry.promise = Promise.resolve().then(async () => {
-    let version: string | null;
-    try {
-      version = await (deps.probeVersion ?? probeClaudeMcpVersion)(executablePath);
-    } catch {
-      version = null;
-    }
-    const parsed = version === null ? null : parseClaudeVersion(version);
-    let delivery: 'argv' | 'initialize' = 'argv';
-    if (parsed) {
-      for (const [index, minimum] of MINIMUM_MCP_INITIALIZE_VERSION.entries()) {
-        const actual = Number(parsed[index + 1]);
-        if (actual !== minimum) {
-          delivery = actual > minimum ? 'initialize' : 'argv';
-          break;
-        }
-        if (index === 2 && !parsed[4]) {
-          delivery = 'initialize';
-        }
-      }
-    }
-    if (delivery === 'argv') {
-      const label = parsed?.[0] ?? 'unknown';
-      const warnedVersions = warnedMcpVersions.get(executablePath) ?? new Set<string>();
-      if (!warnedVersions.has(label)) {
-        warnedVersions.add(label);
-        warnedMcpVersions.set(executablePath, warnedVersions);
-        console.warn(`[Claude SDK] Claude Code at ${executablePath} reports version ${label}, not 2.1.326 or newer; MCP servers are passed on the command line (--mcp-config). Update Claude Code to keep their env and headers off the command line.`);
-      }
-    }
-    entry.expiresAt = now() + MCP_DELIVERY_CACHE_TTL_MS;
-    return delivery;
-  });
-  mcpDeliveryCache.set(executablePath, entry);
-  return entry.promise;
+  return 'argv';
 }
 
-/** Test-only: used by shared MCP delivery tests to reset cached probes and warning deduplication. */
+/**
+ * Used by the providers' Claude runtime for inline settings with the installed CLI.
+ * Initialize delivery requires Claude Code 2.1.327 or newer; an exact prerelease,
+ * unknown version, or failed probe uses argv and warns once per path and version.
+ * Undefined uses the bundled CLI without probing. Shares the 60-second MCP probe cache.
+ */
+export async function resolveClaudeSettingsDelivery(
+  executablePath: string | undefined,
+  deps: { probeVersion?: (path: string) => Promise<string | null>; now?: () => number } = {},
+): Promise<'argv' | 'initialize'> {
+  if (executablePath === undefined) return 'initialize';
+  const version = await cachedClaudeVersion(executablePath, deps);
+  if (supportsInitialize(version, MINIMUM_SETTINGS_INITIALIZE_VERSION)) return 'initialize';
+
+  const label = version === null ? 'unknown' : parseClaudeVersion(version)?.[0] ?? 'unknown';
+  const warnedVersions = warnedSettingsVersions.get(executablePath) ?? new Set<string>();
+  if (!warnedVersions.has(label)) {
+    warnedVersions.add(label);
+    warnedSettingsVersions.set(executablePath, warnedVersions);
+    console.warn(`[Claude SDK] Claude Code at ${executablePath} reports version ${label}, not 2.1.327 or newer; inline settings are passed on the command line (--settings). Update Claude Code so a future Claude Agent SDK can keep starting it.`);
+  }
+  return 'argv';
+}
+
+/** Test-only: shared and provider delivery tests reset both resolvers' probes and warnings. */
 export function resetClaudeMcpServersDeliveryCache(): void {
-  mcpDeliveryCache.clear();
+  cliVersionCache.clear();
   warnedMcpVersions.clear();
+  warnedSettingsVersions.clear();
 }
 
 /** Used by shared CLI-path tests to inject platform and filesystem behavior without launching a CLI. */
