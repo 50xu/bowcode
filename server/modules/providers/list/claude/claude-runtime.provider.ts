@@ -336,11 +336,14 @@ function resolveToolApproval(requestId: string, decision: ToolApprovalDecision) 
   }
 }
 
-// Match stored permission entries against a tool + input combo.
+// SDK 0.3.347 routes more Bash commands to canUseTool; prefix allows must reject shell syntax.
+const BASH_SHELL_CONTROL_OR_SUBSTITUTION = /[;&|`<>\n\r]|\$\(/;
+
+// Match stored permission entries against a tool + input combo in allow or deny mode.
 // This only supports exact tool names and the Bash(command:*) shorthand
-// used by the UI; it intentionally does not implement full glob semantics,
-// introduced to stay consistent with the UI's "Allow rule" format.
-function matchesToolPermission(entry: string, toolName: string, input: unknown) {
+// used by the UI, without full glob semantics. Prefix allows reject shell control
+// and substitution syntax; denies retain prefix matching for all commands.
+function matchesToolPermission(entry: string, toolName: string, input: unknown, mode: 'allow' | 'deny') {
   if (!entry || !toolName) {
     return false;
   }
@@ -355,11 +358,16 @@ function matchesToolPermission(entry: string, toolName: string, input: unknown) 
     let command = '';
 
     if (typeof input === 'string') {
-      command = input.trim();
+      command = input;
     } else if (input && typeof input === 'object' && typeof (input as AnyRecord).command === 'string') {
-      command = (input as AnyRecord).command.trim();
+      command = (input as AnyRecord).command;
     }
 
+    if (mode === 'allow' && BASH_SHELL_CONTROL_OR_SUBSTITUTION.test(command)) {
+      return false;
+    }
+
+    command = command.trim();
     if (!command) {
       return false;
     }
@@ -1358,14 +1366,14 @@ async function queryClaudeSDK(
         }
 
         const isDisallowed = (sdkOptions.disallowedTools || []).some((entry: string) =>
-          matchesToolPermission(entry, toolName, input)
+          matchesToolPermission(entry, toolName, input, 'deny')
         );
         if (isDisallowed) {
           return { behavior: 'deny', message: 'Tool disallowed by settings' };
         }
 
         const isAllowed = (sdkOptions.allowedTools || []).some((entry: string) =>
-          matchesToolPermission(entry, toolName, input)
+          matchesToolPermission(entry, toolName, input, 'allow')
         );
         if (isAllowed) {
           return { behavior: 'allow', updatedInput: input };

@@ -104,3 +104,76 @@ test('acceptEdits allows Bash moves covered by an allowedTools rule', async () =
     await cleanup();
   }
 });
+
+for (const command of ['ls -la src', 'ls $HOME', 'ls ${HOME}', 'ls "src"', 'ls [ab]*', 'ls # comment']) {
+  test(`acceptEdits allows a Bash prefix rule for ${JSON.stringify(command)}`, async () => {
+    const { canUseTool, sent, cleanup } = await captureCanUseTool({
+      permissionMode: 'acceptEdits',
+      toolsSettings: { allowedTools: ['Bash(ls:*)'] },
+    });
+    const controller = new AbortController();
+    let pending: ReturnType<CanUseTool> | undefined;
+    try {
+      pending = canUseTool('Bash', { command }, { signal: controller.signal });
+      assert.equal(sent.filter((message) => message.kind === 'permission_request').length, 0);
+      assert.equal((await pending).behavior, 'allow');
+    } finally {
+      controller.abort();
+      await pending;
+      await cleanup();
+    }
+  });
+}
+
+for (const command of [
+  'ls; rm -rf x', 'ls && rm x', 'ls | sh', 'ls $(whoami)', 'ls `whoami`',
+  'ls > out.txt', 'ls\nrm x', 'ls & rm x', 'ls < in.txt', 'ls\rrm x', 'ls\n',
+]) {
+  test(`acceptEdits asks for Bash shell syntax despite a prefix allow for ${JSON.stringify(command)}`, async () => {
+    const { canUseTool, sent, cleanup } = await captureCanUseTool({
+      permissionMode: 'acceptEdits',
+      toolsSettings: { allowedTools: ['Bash(ls:*)'] },
+    });
+    const controller = new AbortController();
+    let pending: ReturnType<CanUseTool> | undefined;
+    try {
+      pending = canUseTool('Bash', { command }, { signal: controller.signal });
+      const requests = sent.filter((message) => message.kind === 'permission_request');
+      assert.equal(requests.length, 1);
+      assert.equal(requests[0].toolName, 'Bash');
+      assert.deepEqual(requests[0].input, { command });
+      controller.abort();
+      await pending;
+    } finally {
+      controller.abort();
+      await pending;
+      await cleanup();
+    }
+  });
+}
+
+test('acceptEdits allows compound Bash commands with an exact tool-name allow', async () => {
+  const { canUseTool, sent, cleanup } = await captureCanUseTool({
+    permissionMode: 'acceptEdits',
+    toolsSettings: { allowedTools: ['Bash'] },
+  });
+  try {
+    assert.equal((await canUseTool('Bash', { command: 'ls; rm x' })).behavior, 'allow');
+    assert.equal(sent.filter((message) => message.kind === 'permission_request').length, 0);
+  } finally {
+    await cleanup();
+  }
+});
+
+test('acceptEdits denies compound Bash commands covered by a prefix deny', async () => {
+  const { canUseTool, sent, cleanup } = await captureCanUseTool({
+    permissionMode: 'acceptEdits',
+    toolsSettings: { disallowedTools: ['Bash(rm:*)'] },
+  });
+  try {
+    assert.equal((await canUseTool('Bash', { command: 'rm -rf x; ls' })).behavior, 'deny');
+    assert.equal(sent.filter((message) => message.kind === 'permission_request').length, 0);
+  } finally {
+    await cleanup();
+  }
+});
