@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -15,6 +15,21 @@ import type { ProviderRuntimeContext } from '@/shared/index.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const codexPath = path.join(repoRoot, 'node_modules', '.bin', 'codex');
+const testHome = await mkdtemp(path.join(os.tmpdir(), 'bowcode-codex-test-home-'));
+const testCwd = await mkdtemp(path.join(os.tmpdir(), 'bowcode-codex-test-cwd-'));
+const previousCodexHome = process.env.CODEX_HOME;
+process.env.CODEX_HOME = testHome;
+test.after(async () => {
+  if (previousCodexHome === undefined) {
+    delete process.env.CODEX_HOME;
+  } else {
+    process.env.CODEX_HOME = previousCodexHome;
+  }
+  await Promise.all([
+    rm(testHome, { recursive: true, force: true }),
+    rm(testCwd, { recursive: true, force: true }),
+  ]);
+});
 const defaultModel = CODEX_PREDEFINED_MODELS.OPTIONS.find(
   (option) => option.value === CODEX_PREDEFINED_MODELS.DEFAULT,
 );
@@ -25,6 +40,7 @@ for (const permissionMode of ['default', 'acceptEdits', 'bypassPermissions']) {
   for (const { value: effort } of defaultModel.effort.values) {
     test(`Codex accepts runtime config overrides for ${permissionMode} with ${effort} effort`, async (t) => {
       let capturedOptions: ThreadOptions | undefined;
+      let capturedConfig: Record<string, unknown> | undefined;
       const messages: unknown[] = [];
       const thread = {
         id: 'config-probe',
@@ -34,8 +50,9 @@ for (const permissionMode of ['default', 'acceptEdits', 'bypassPermissions']) {
           })() };
         },
       } as unknown as Thread;
-      const start = t.mock.method(Codex.prototype, 'startThread', (options?: ThreadOptions) => {
+      const start = t.mock.method(Codex.prototype, 'startThread', function (this: Codex, options?: ThreadOptions) {
         capturedOptions = options;
+        capturedConfig = (this as unknown as { options?: { config?: Record<string, unknown> } }).options?.config;
         return thread;
       });
       const context: ProviderRuntimeContext = {
@@ -50,7 +67,7 @@ for (const permissionMode of ['default', 'acceptEdits', 'bypassPermissions']) {
         permissionMode,
         model: CODEX_PREDEFINED_MODELS.DEFAULT,
         effort,
-        cwd: repoRoot,
+        cwd: testCwd,
       }, { isWebSocketWriter: true, send: (message) => messages.push(message) }, context);
 
       assert.equal(start.mock.callCount(), 1);
@@ -58,6 +75,7 @@ for (const permissionMode of ['default', 'acceptEdits', 'bypassPermissions']) {
       assert.equal(capturedOptions.model, CODEX_PREDEFINED_MODELS.DEFAULT);
       assert.equal(capturedOptions.modelReasoningEffort, effort);
       assert.equal(capturedOptions.approvalPolicy, permissionMode === 'default' ? 'on-request' : 'never');
+      assert.deepEqual(capturedConfig, permissionMode === 'default' ? { approvals_reviewer: 'auto_review' } : undefined);
       assert.ok(!messages.some((message: any) => message.kind === 'error'));
       start.mock.restore();
 
@@ -77,7 +95,7 @@ for (const permissionMode of ['default', 'acceptEdits', 'bypassPermissions']) {
         ].join('\n'));
         await chmod(fakeExecutable, 0o755);
 
-        const codex = new Codex({ codexPathOverride: fakeExecutable });
+        const codex = new Codex({ codexPathOverride: fakeExecutable, config: capturedConfig as { [key: string]: string } | undefined });
         // The fake CLI only records argv; ignore a missing-turn failure from the SDK.
         await codex.startThread(capturedOptions).run('probe').catch(() => {});
         const argv = JSON.parse(await readFile(argvPath, 'utf8')) as string[];
@@ -90,6 +108,7 @@ for (const permissionMode of ['default', 'acceptEdits', 'bypassPermissions']) {
         }
         assert.ok(overrides.includes(`approval_policy="${capturedOptions?.approvalPolicy}"`));
         assert.ok(overrides.includes(`model_reasoning_effort="${effort}"`));
+        assert.equal(overrides.includes('approvals_reviewer="auto_review"'), permissionMode === 'default');
 
         const codexHome = await mkdtemp(path.join(os.tmpdir(), 'bowcode-codex-home-'));
         t.after(() => rm(codexHome, { recursive: true, force: true }));
@@ -108,6 +127,47 @@ for (const permissionMode of ['default', 'acceptEdits', 'bypassPermissions']) {
     });
   }
 }
+
+test('reviewer override follows user and project Codex config', async (t) => {
+  const userConfigPath = path.join(testHome, 'config.toml');
+  const projectConfigPath = path.join(testCwd, '.codex', 'config.toml');
+  const thread = {
+    id: 'config-probe',
+    async runStreamed() { return { events: (async function* () {})() }; },
+  } as unknown as Thread;
+  const context: ProviderRuntimeContext = {
+    resolveProviderSessionId: () => null,
+    resolveResumeModel: async () => 'test-model',
+    getProviderModels: async () => ({ OPTIONS: [], DEFAULT: 'test-model' }),
+    normalizeMessage: () => [],
+    isProviderInstalled: async () => true,
+  };
+
+  for (const { name, userConfig, projectConfig, expected } of [
+    { name: 'explicit user reviewer', userConfig: 'approvals_reviewer = "user"', expected: undefined },
+    { name: 'non OpenAI user provider', userConfig: 'model_provider = "azure"', expected: undefined },
+    { name: 'non OpenAI active profile', userConfig: 'profile = "p"\n[profiles.p]\nmodel_provider = "azure"', expected: undefined },
+    { name: 'explicit project reviewer', projectConfig: 'approvals_reviewer = "user"', expected: undefined },
+    { name: 'explicit OpenAI provider', userConfig: 'model_provider = "openai"', expected: 'auto_review' },
+  ]) {
+    await t.test(name, async (subtest) => {
+      await writeFile(userConfigPath, userConfig ?? '');
+      await mkdir(path.dirname(projectConfigPath), { recursive: true });
+      await writeFile(projectConfigPath, projectConfig ?? '');
+      let capturedConfig: Record<string, unknown> | undefined;
+      const start = subtest.mock.method(Codex.prototype, 'startThread', function (this: Codex) {
+        capturedConfig = (this as unknown as { options?: { config?: Record<string, unknown> } }).options?.config;
+        return thread;
+      });
+      await codexRuntime.run('probe', { permissionMode: 'default', cwd: testCwd }, {
+        isWebSocketWriter: true,
+        send: () => {},
+      }, context);
+      assert.equal(start.mock.callCount(), 1);
+      assert.equal(capturedConfig?.approvals_reviewer, expected);
+    });
+  }
+});
 
 test('Codex rejects an unknown config key (negative control for restricted --config)', async (t) => {
   const codexHome = await mkdtemp(path.join(os.tmpdir(), 'bowcode-codex-home-'));

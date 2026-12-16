@@ -11,6 +11,11 @@
  * - codexRuntime.abort(sessionId) - Cancel an active session
  */
 
+import { readFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+
+import TOML from '@iarna/toml';
 import { Codex } from '@openai/codex-sdk';
 import type { ModelReasoningEffort, Thread, ThreadOptions } from '@openai/codex-sdk';
 
@@ -21,6 +26,7 @@ import {
   createCompleteMessage,
   createNormalizedMessage,
 } from '@/shared/index.js';
+import { readObjectRecord, readOptionalString } from '@/shared/utils.js';
 import { notifyRunFailed, notifyRunStopped } from '@/modules/notifications/index.js';
 import type { AnyRecord, ProviderRuntimeContext, ProviderRuntimeWriter } from '@/shared/index.js';
 
@@ -138,6 +144,14 @@ function transformCodexEvent(event: AnyRecord): AnyRecord {
           };
 
         case 'error':
+          if (item.severity === 'warning') {
+            return {
+              type: 'item',
+              itemType: 'warning',
+              itemId: item.id,
+              content: item.message
+            };
+          }
           return {
             type: 'item',
             itemType: 'error',
@@ -146,6 +160,14 @@ function transformCodexEvent(event: AnyRecord): AnyRecord {
               role: 'error',
               content: item.message
             }
+          };
+
+        case 'tool_call':
+          return {
+            type: 'item',
+            itemType: 'tool_call',
+            itemId: item.id,
+            tool: item.tool
           };
 
         default:
@@ -215,11 +237,51 @@ function mapPermissionModeToCodexOptions(permissionMode: string): Pick<ThreadOpt
     default:
       return {
         sandboxMode: 'workspace-write',
-        // Current Codex CLI versions reject the retired `untrusted` policy.
-        // Keep sandboxing enabled; exec cannot grant interactive approval requests.
+        // Exec cannot ask a human for approval, so queryCodex restores the
+        // auto reviewer for the default mode when config does not choose one.
         approvalPolicy: 'on-request'
       };
   }
+}
+
+/**
+ * Whether a default-mode run should pass `approvals_reviewer = "auto_review"`.
+ *
+ * Codex 0.176 changed the default reviewer from auto review (for the OpenAI
+ * provider with a workspace-write sandbox) to `user`, and `codex exec` rejects
+ * every request routed to a human. This restores the pre-0.176 default, except
+ * when the user or project config.toml (top level or active profile) picks a
+ * reviewer or a model provider other than `openai`.
+ */
+async function shouldUseAutoReview(workingDirectory: string): Promise<boolean> {
+  const readConfig = async (configPath: string): Promise<AnyRecord> => {
+    try {
+      return readObjectRecord(TOML.parse(await readFile(configPath, 'utf8'))) ?? {};
+    } catch {
+      return {};
+    }
+  };
+
+  const codexHome = process.env.CODEX_HOME || path.join(os.homedir(), '.codex');
+  const [userConfig, projectConfig] = await Promise.all([
+    readConfig(path.join(codexHome, 'config.toml')),
+    readConfig(path.join(workingDirectory, '.codex', 'config.toml')),
+  ]);
+  const activeProfile = readOptionalString(projectConfig.profile)
+    ?? readOptionalString(userConfig.profile);
+  const userProfile = readObjectRecord(readObjectRecord(userConfig.profiles)?.[activeProfile ?? '']);
+  const projectProfile = readObjectRecord(readObjectRecord(projectConfig.profiles)?.[activeProfile ?? '']);
+
+  if ([userConfig, projectConfig, userProfile, projectProfile]
+    .some((config) => config && readOptionalString(config.approvals_reviewer) !== undefined)) {
+    return false;
+  }
+
+  const modelProvider = readOptionalString(projectProfile?.model_provider)
+    ?? readOptionalString(projectConfig.model_provider)
+    ?? readOptionalString(userProfile?.model_provider)
+    ?? readOptionalString(userConfig.model_provider);
+  return modelProvider === undefined || modelProvider === 'openai';
 }
 
 /**
@@ -280,7 +342,9 @@ async function queryCodex(
   const sessionKey = () => sessionId || capturedSessionId || null;
 
   try {
-    codex = new Codex();
+    codex = new Codex(permissionMode === 'default' && await shouldUseAutoReview(workingDirectory)
+      ? { config: { approvals_reviewer: 'auto_review' } }
+      : undefined);
 
     const threadOptions: ThreadOptions = {
       workingDirectory,
