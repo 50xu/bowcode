@@ -2169,6 +2169,49 @@ export class CodexSessionsProvider implements IProviderSessions {
       const itemId = readNonEmptyString(raw.itemId as string | undefined) ?? baseId;
 
       switch (raw.itemType) {
+        case 'collab_tool_call':
+          // Exec reports spawns, never subagent completion: live Task rows would run forever.
+          // Rollout history already renders Tasks with results and hides orchestration calls.
+          return [];
+        case 'function_call_output':
+        case 'hook_prompt':
+        case 'sub_agent_activity':
+          // These carry no content of their own; rollout history renders their calls and Tasks.
+          return [];
+        case 'warning':
+          return [createNormalizedMessage({
+            id: itemId,
+            sessionId,
+            timestamp: ts,
+            provider: PROVIDER,
+            kind: 'status',
+            text: `Warning: ${String(raw.content ?? '')}`,
+          })];
+        case 'tool_call': {
+          if (raw.tool === 'exec') {
+            return [];
+          }
+          return [createNormalizedMessage({
+            id: itemId,
+            sessionId,
+            timestamp: ts,
+            provider: PROVIDER,
+            kind: 'tool_use',
+            toolName: String(raw.tool ?? ''),
+            toolInput: {},
+            toolId: itemId,
+            status: 'completed',
+          }), createNormalizedMessage({
+            id: `${itemId}_result`,
+            sessionId,
+            timestamp: ts,
+            provider: PROVIDER,
+            kind: 'tool_result',
+            toolId: itemId,
+            content: '',
+            isError: false,
+          })];
+        }
         case 'agent_message': {
           const cited = readCodexMemoryCitations(String(raw.message?.content || ''));
           const text = cited.text;
@@ -2336,13 +2379,8 @@ export class CodexSessionsProvider implements IProviderSessions {
     }
 
     if (raw.type === 'turn_complete') {
-      return [createNormalizedMessage({
-        id: baseId,
-        sessionId,
-        timestamp: ts,
-        provider: PROVIDER,
-        kind: 'complete',
-      })];
+      // A process can run more turns; the runtime sends the single terminal complete after it exits.
+      return [];
     }
     if (raw.type === 'turn_failed') {
       return [createNormalizedMessage({
