@@ -29,7 +29,7 @@ import {
   CLAUDE_PREDEFINED_MODELS,
   CLAUDE_ULTRACODE_EFFORT
 } from '@/modules/providers/list/claude/claude-models.provider.js';
-import { resolveClaudeCodeExecutablePath, resolveClaudeMcpServersDelivery } from '@/shared/claude-cli-path.js';
+import { resolveClaudeCodeExecutablePath, resolveClaudeMcpServersDelivery, resolveClaudeSettingsDelivery } from '@/shared/claude-cli-path.js';
 // eslint-disable-next-line boundaries/no-unknown -- Shared configuration helper is not classified by the legacy boundary map.
 import { readEnv } from '@/shared/env.js';
 import {
@@ -336,11 +336,14 @@ function resolveToolApproval(requestId: string, decision: ToolApprovalDecision) 
   }
 }
 
-// Match stored permission entries against a tool + input combo.
+// SDK 0.3.347 routes more Bash commands to canUseTool; prefix allows must reject shell syntax.
+const BASH_SHELL_CONTROL_OR_SUBSTITUTION = /[;&|`<>\n\r]|\$\(/;
+
+// Match stored permission entries against a tool + input combo in allow or deny mode.
 // This only supports exact tool names and the Bash(command:*) shorthand
-// used by the UI; it intentionally does not implement full glob semantics,
-// introduced to stay consistent with the UI's "Allow rule" format.
-function matchesToolPermission(entry: string, toolName: string, input: unknown) {
+// used by the UI, without full glob semantics. Prefix allows reject shell control
+// and substitution syntax; denies retain prefix matching for all commands.
+function matchesToolPermission(entry: string, toolName: string, input: unknown, mode: 'allow' | 'deny') {
   if (!entry || !toolName) {
     return false;
   }
@@ -355,11 +358,16 @@ function matchesToolPermission(entry: string, toolName: string, input: unknown) 
     let command = '';
 
     if (typeof input === 'string') {
-      command = input.trim();
+      command = input;
     } else if (input && typeof input === 'object' && typeof (input as AnyRecord).command === 'string') {
-      command = (input as AnyRecord).command.trim();
+      command = (input as AnyRecord).command;
     }
 
+    if (mode === 'allow' && BASH_SHELL_CONTROL_OR_SUBSTITUTION.test(command)) {
+      return false;
+    }
+
+    command = command.trim();
     if (!command) {
       return false;
     }
@@ -1046,7 +1054,7 @@ function createHeldPromptStream(messages: unknown[]) {
 
 function stableOptionsFingerprint(options: AnyRecord): string {
   const keys = [
-    'cwd', 'model', 'permissionMode', 'effort', 'settings', 'env',
+    'cwd', 'model', 'permissionMode', 'effort', 'settings', 'settingsDelivery', 'env',
     'pathToClaudeCodeExecutable', 'mcpServers', 'mcpServersDelivery',
     'tools', 'systemPrompt', 'settingSources',
   ];
@@ -1278,6 +1286,11 @@ async function queryClaudeSDK(
       sdkOptions.mcpServersDelivery = await resolveClaudeMcpServersDelivery(sdkOptions.pathToClaudeCodeExecutable);
     }
 
+    if (sdkOptions.settings) {
+      // SDK 0.3.345 deprecates leaving this unset; Bowcode runs the user's installed CLI.
+      sdkOptions.settingsDelivery = await resolveClaudeSettingsDelivery(sdkOptions.pathToClaudeCodeExecutable);
+    }
+
     // Every turn uses streaming input so stdin stays open past the turn's
     // `result`. The message list is reusable, but each query attempt needs its
     // own stream because an async generator cannot be replayed once consumed.
@@ -1353,14 +1366,14 @@ async function queryClaudeSDK(
         }
 
         const isDisallowed = (sdkOptions.disallowedTools || []).some((entry: string) =>
-          matchesToolPermission(entry, toolName, input)
+          matchesToolPermission(entry, toolName, input, 'deny')
         );
         if (isDisallowed) {
           return { behavior: 'deny', message: 'Tool disallowed by settings' };
         }
 
         const isAllowed = (sdkOptions.allowedTools || []).some((entry: string) =>
-          matchesToolPermission(entry, toolName, input)
+          matchesToolPermission(entry, toolName, input, 'allow')
         );
         if (isAllowed) {
           return { behavior: 'allow', updatedInput: input };
