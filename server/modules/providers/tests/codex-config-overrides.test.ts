@@ -128,6 +128,81 @@ for (const permissionMode of ['default', 'acceptEdits', 'bypassPermissions']) {
   }
 }
 
+test('Codex resumes a thread with an image through CLI-supported arguments', {
+  skip: process.platform === 'win32' ? 'the fake executable requires a Unix shebang' : false,
+}, async (t) => {
+  const tempDir = await mkdtemp(path.join(os.tmpdir(), 'bowcode-codex-resume-'));
+  t.after(() => rm(tempDir, { recursive: true, force: true }));
+  const argvPath = path.join(tempDir, 'argv.json');
+  const fakeExecutable = path.join(tempDir, 'codex.cjs');
+  await writeFile(fakeExecutable, [
+    '#!/usr/bin/env node',
+    `require('node:fs').writeFileSync(${JSON.stringify(argvPath)}, JSON.stringify(process.argv.slice(2)));`,
+    'process.stdin.resume();',
+    "process.stdin.on('end', () => process.exit(0));",
+    '',
+  ].join('\n'));
+  await chmod(fakeExecutable, 0o755);
+
+  const original = Codex.prototype.resumeThread;
+  const resume = t.mock.method(Codex.prototype, 'resumeThread', function (this: Codex, id: string, options?: ThreadOptions) {
+    const config = (this as unknown as { options?: { config?: Record<string, unknown> } }).options?.config;
+    const fake = new Codex({ codexPathOverride: fakeExecutable, config: config as { [key: string]: string } | undefined });
+    return original.call(fake, id, options);
+  });
+  const start = t.mock.method(Codex.prototype, 'startThread', () => {
+    throw new Error('startThread must not be called when resuming');
+  });
+  const threadId = '019b0000-0000-7000-8000-000000000000';
+  const imagePath = path.join(repoRoot, 'public', 'favicon.png');
+  const messages: unknown[] = [];
+  const context: ProviderRuntimeContext = {
+    resolveProviderSessionId: () => threadId,
+    resolveResumeModel: async (_sessionId, model) => model ?? undefined,
+    getProviderModels: async () => CODEX_PREDEFINED_MODELS,
+    normalizeMessage: () => [],
+    isProviderInstalled: async () => true,
+  };
+  await codexRuntime.run('describe this image', {
+    sessionId: 'app-session',
+    permissionMode: 'default',
+    model: CODEX_PREDEFINED_MODELS.DEFAULT,
+    cwd: repoRoot,
+    images: [{ path: imagePath, mimeType: 'image/png' }],
+  }, { isWebSocketWriter: true, send: (message) => messages.push(message) }, context);
+
+  // SDK 0.179 moved the thread id behind `--`; SDK and CLI must stay on matching versions.
+  const argv = JSON.parse(await readFile(argvPath, 'utf8')) as string[];
+  assert.equal(argv[0], 'exec');
+  assert.equal(resume.mock.callCount(), 1);
+  assert.equal(start.mock.callCount(), 0);
+  const resumeIndex = argv.indexOf('resume');
+  const separator = argv.indexOf('--');
+  assert.ok(resumeIndex > 0);
+  assert.ok(separator > resumeIndex);
+  assert.deepEqual(argv.slice(separator + 1), [threadId]);
+  assert.ok(argv.some((arg, index) => arg === '--image'
+    && index > resumeIndex && index < separator && argv[index + 1] === imagePath));
+
+  const codexHome = await mkdtemp(path.join(os.tmpdir(), 'bowcode-codex-home-'));
+  t.after(() => rm(codexHome, { recursive: true, force: true }));
+  const env: NodeJS.ProcessEnv = { ...process.env, CODEX_HOME: codexHome };
+  delete env.OPENAI_API_KEY;
+  delete env.CODEX_API_KEY;
+  delete env.OPENAI_BASE_URL;
+  const result = spawnSync(codexPath, argv, {
+    input: 'describe this image',
+    encoding: 'utf8',
+    timeout: 60_000,
+    maxBuffer: 64 * 1024 * 1024,
+    env,
+  });
+  assert.ok(!result.error, `Codex failed: ${result.error}; stderr: ${result.stderr}`);
+  assert.notEqual(result.status, 2, result.stderr);
+  assert.doesNotMatch(result.stderr, /unexpected argument|error: invalid value|Usage: codex/i, result.stderr);
+  assert.match(result.stderr, /Not logged in/, result.stderr);
+});
+
 test('reviewer override follows user and project Codex config', async (t) => {
   const userConfigPath = path.join(testHome, 'config.toml');
   const projectConfigPath = path.join(testCwd, '.codex', 'config.toml');
