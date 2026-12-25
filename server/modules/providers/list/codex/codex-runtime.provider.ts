@@ -251,7 +251,9 @@ function mapPermissionModeToCodexOptions(permissionMode: string): Pick<ThreadOpt
  * provider with a workspace-write sandbox) to `user`, and `codex exec` rejects
  * every request routed to a human. This restores the pre-0.176 default, except
  * when the user or project config.toml (top level or active profile) picks a
- * reviewer or a model provider other than `openai`.
+ * reviewer or a model provider other than `openai`. Codex 0.180 again defaults
+ * eligible workspace-write sessions to auto review, but eligibility also
+ * depends on account and managed policy, so the explicit override stays.
  */
 async function shouldUseAutoReview(workingDirectory: string): Promise<boolean> {
   const readConfig = async (configPath: string): Promise<AnyRecord> => {

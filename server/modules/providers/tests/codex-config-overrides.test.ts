@@ -34,6 +34,23 @@ const defaultModel = CODEX_PREDEFINED_MODELS.OPTIONS.find(
   (option) => option.value === CODEX_PREDEFINED_MODELS.DEFAULT,
 );
 assert.ok(defaultModel?.effort?.values.length, 'the default model must define reasoning efforts');
+const defaultModelEffort = defaultModel.effort;
+
+async function writeFakeExecutable(fakeExecutable: string, argvPath: string) {
+  await writeFile(fakeExecutable, [
+    '#!/usr/bin/env node',
+    'const args = process.argv.slice(2);',
+    "if (args.length === 2 && args[0] === 'exec' && args[1] === '--help') {",
+    `  const { status } = require('node:child_process').spawnSync(${JSON.stringify(codexPath)}, args, { stdio: 'inherit' });`,
+    '  process.exit(status ?? 1);',
+    '}',
+    `require('node:fs').writeFileSync(${JSON.stringify(argvPath)}, JSON.stringify(args));`,
+    'process.stdin.resume();',
+    "process.stdin.on('end', () => process.exit(0));",
+    '',
+  ].join('\n'));
+  await chmod(fakeExecutable, 0o755);
+}
 
 // Codex 0.175 restricted --config keys; validate the SDK's real overrides offline.
 for (const permissionMode of ['default', 'acceptEdits', 'bypassPermissions']) {
@@ -86,14 +103,7 @@ for (const permissionMode of ['default', 'acceptEdits', 'bypassPermissions']) {
         t.after(() => rm(tempDir, { recursive: true, force: true }));
         const argvPath = path.join(tempDir, 'argv.json');
         const fakeExecutable = path.join(tempDir, 'codex.cjs');
-        await writeFile(fakeExecutable, [
-          '#!/usr/bin/env node',
-          `require('node:fs').writeFileSync(${JSON.stringify(argvPath)}, JSON.stringify(process.argv.slice(2)));`,
-          'process.stdin.resume();',
-          "process.stdin.on('end', () => process.exit(0));",
-          '',
-        ].join('\n'));
-        await chmod(fakeExecutable, 0o755);
+        await writeFakeExecutable(fakeExecutable, argvPath);
 
         const codex = new Codex({ codexPathOverride: fakeExecutable, config: capturedConfig as { [key: string]: string } | undefined });
         // The fake CLI only records argv; ignore a missing-turn failure from the SDK.
@@ -107,7 +117,11 @@ for (const permissionMode of ['default', 'acceptEdits', 'bypassPermissions']) {
           }
         }
         assert.ok(overrides.includes(`approval_policy="${capturedOptions?.approvalPolicy}"`));
-        assert.ok(overrides.includes(`model_reasoning_effort="${effort}"`));
+        // Codex SDK 0.180 prefers `--effort` once it detects CLI support via `exec --help`.
+        const effortIndex = argv.indexOf('--effort');
+        assert.ok(effortIndex >= 0, 'SDK must serialize reasoning effort with --effort');
+        assert.equal(argv[effortIndex + 1], effort);
+        assert.ok(!overrides.some((override) => override.startsWith('model_reasoning_effort=')));
         assert.equal(overrides.includes('approvals_reviewer="auto_review"'), permissionMode === 'default');
 
         const codexHome = await mkdtemp(path.join(os.tmpdir(), 'bowcode-codex-home-'));
@@ -123,6 +137,24 @@ for (const permissionMode of ['default', 'acceptEdits', 'bypassPermissions']) {
         });
         assert.ifError(result.error);
         assert.equal(result.status, 0, `Codex rejected SDK config overrides: ${result.stderr}`);
+
+        const parseHome = await mkdtemp(path.join(os.tmpdir(), 'bowcode-codex-parse-home-'));
+        t.after(() => rm(parseHome, { recursive: true, force: true }));
+        const env: NodeJS.ProcessEnv = { ...process.env, CODEX_HOME: parseHome };
+        delete env.OPENAI_API_KEY;
+        delete env.CODEX_API_KEY;
+        delete env.OPENAI_BASE_URL;
+        const parseResult = spawnSync(codexPath, argv, {
+          input: 'probe',
+          encoding: 'utf8',
+          env,
+          timeout: 60_000,
+          maxBuffer: 64 * 1024 * 1024,
+        });
+        assert.ok(!parseResult.error, `Codex failed: ${parseResult.error}; stderr: ${parseResult.stderr}`);
+        assert.notEqual(parseResult.status, 2, parseResult.stderr);
+        assert.doesNotMatch(parseResult.stderr, /unexpected argument|error: invalid value|Usage: codex/i, parseResult.stderr);
+        assert.match(parseResult.stderr, /Not logged in/, parseResult.stderr);
       });
     });
   }
@@ -135,14 +167,7 @@ test('Codex resumes a thread with an image through CLI-supported arguments', {
   t.after(() => rm(tempDir, { recursive: true, force: true }));
   const argvPath = path.join(tempDir, 'argv.json');
   const fakeExecutable = path.join(tempDir, 'codex.cjs');
-  await writeFile(fakeExecutable, [
-    '#!/usr/bin/env node',
-    `require('node:fs').writeFileSync(${JSON.stringify(argvPath)}, JSON.stringify(process.argv.slice(2)));`,
-    'process.stdin.resume();',
-    "process.stdin.on('end', () => process.exit(0));",
-    '',
-  ].join('\n'));
-  await chmod(fakeExecutable, 0o755);
+  await writeFakeExecutable(fakeExecutable, argvPath);
 
   const original = Codex.prototype.resumeThread;
   const resume = t.mock.method(Codex.prototype, 'resumeThread', function (this: Codex, id: string, options?: ThreadOptions) {
@@ -163,10 +188,13 @@ test('Codex resumes a thread with an image through CLI-supported arguments', {
     normalizeMessage: () => [],
     isProviderInstalled: async () => true,
   };
+  const effort = defaultModelEffort.values.find(({ value }) => value === defaultModelEffort.default)?.value
+    ?? defaultModelEffort.values[0].value;
   await codexRuntime.run('describe this image', {
     sessionId: 'app-session',
     permissionMode: 'default',
     model: CODEX_PREDEFINED_MODELS.DEFAULT,
+    effort,
     cwd: repoRoot,
     images: [{ path: imagePath, mimeType: 'image/png' }],
   }, { isWebSocketWriter: true, send: (message) => messages.push(message) }, context);
@@ -179,6 +207,11 @@ test('Codex resumes a thread with an image through CLI-supported arguments', {
   const resumeIndex = argv.indexOf('resume');
   const separator = argv.indexOf('--');
   assert.ok(resumeIndex > 0);
+  const effortIndex = argv.indexOf('--effort');
+  assert.ok(effortIndex >= 0 && effortIndex < resumeIndex, '--effort must precede resume');
+  assert.equal(argv[effortIndex + 1], effort);
+  assert.ok(!argv.some((arg, index) => arg === '--config'
+    && argv[index + 1]?.startsWith('model_reasoning_effort=')));
   assert.ok(separator > resumeIndex);
   assert.deepEqual(argv.slice(separator + 1), [threadId]);
   assert.ok(argv.some((arg, index) => arg === '--image'
