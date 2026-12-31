@@ -379,7 +379,9 @@ instead.
 
 OpenCode's runtime drives a private OpenCode 2 `opencode serve` per turn through `@opencode/client`
 and turns the server's `permission.asked` and `form.created` events into the same
-frames. A permission request carries OpenCode's permission action as `toolName` and, in
+frames. A turn stays open while a subagent's job is running, even when the subagent
+is idle waiting for its own background work.
+A permission request carries OpenCode's permission action as `toolName` and, in
 `context.always`, the patterns "Always allow" approves; Allow once, Always allow and Deny
 go back as OpenCode's `once`, `always` and `reject`. A question (OpenCode 2 asks its
 `question` tool through a form) arrives as an `AskUserQuestion` request with

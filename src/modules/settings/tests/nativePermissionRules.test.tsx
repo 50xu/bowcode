@@ -54,6 +54,31 @@ describe('native rule file editors', () => {
     expect(saveOpenCode).not.toHaveBeenCalled();
   });
 
+  it('sets the OpenCode API permission action', async () => {
+    readOpenCode.mockResolvedValue(response({ permission: {} }));
+    saveOpenCode.mockResolvedValue(response({ permission: { opencode_api: 'deny' } }));
+    render(<OpenCodePermissionRules />);
+    fireEvent.change(await screen.findByRole('combobox', { name: 'opencode_api' }), { target: { value: 'deny' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(saveOpenCode).toHaveBeenCalledWith({ opencode_api: 'deny' });
+  });
+
+  it('adds an OpenCode API pattern and preserves existing pattern rules', async () => {
+    const permission = { opencode_api: { 'GET /api/session/*': 'allow' } };
+    const updated = { opencode_api: { ...permission.opencode_api, 'POST /api/session': 'ask' } };
+    readOpenCode.mockResolvedValue(response({ permission }));
+    saveOpenCode.mockResolvedValue(response({ permission: updated }));
+    render(<OpenCodePermissionRules />);
+    expect((await screen.findByRole('combobox', { name: 'opencode_api GET /api/session/*' }) as HTMLSelectElement).value).toBe('allow');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Tool' }), { target: { value: 'opencode_api' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Pattern' }), { target: { value: 'POST /api/session' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add rule' }));
+    expect((screen.getByRole('combobox', { name: 'opencode_api POST /api/session' }) as HTMLSelectElement).value).toBe('ask');
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(saveOpenCode).toHaveBeenCalledWith(updated);
+    expect(await screen.findByRole('combobox', { name: 'opencode_api GET /api/session/*' })).toBeTruthy();
+  });
+
   it('preserves a scalar OpenCode action on save', async () => {
     readOpenCode.mockResolvedValue(response({ permission: 'ask' }));
     saveOpenCode.mockResolvedValue(response({ permission: 'deny' }));

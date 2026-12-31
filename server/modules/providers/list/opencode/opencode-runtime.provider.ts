@@ -147,9 +147,9 @@ const TOOL_APPROVAL_TIMEOUT_MS = readTimeoutFromEnv('OPENCODE_TOOL_APPROVAL_TIME
 const QUESTION_TIMEOUT_MS = readTimeoutFromEnv('OPENCODE_QUESTION_TIMEOUT_MS', 30 * 60_000);
 
 /**
- * After the last background subagent finishes, OpenCode normally enqueues a
- * parent follow-up just after the child's end event. Do not wait forever if
- * that report never arrives; tests can shorten this grace period.
+ * After the last background subagent execution and job finish, allow time for
+ * the parent follow-up. Do not wait forever if that report never arrives;
+ * tests can shorten this grace period.
  */
 const SUBAGENT_REPORT_GRACE_MS = readTimeoutFromEnv('OPENCODE_SUBAGENT_REPORT_GRACE_MS', 30_000);
 
@@ -835,6 +835,8 @@ async function runOpenCodeTurn(
   let turnError: string | null = null;
   const descendants = new Set<string>();
   const outstandingDescendants = new Set<string>();
+  const executingDescendants = new Set<string>();
+  const runningSubagentJobs = new Set<string>();
   let parentExecuting = false;
   let subagentReportTimer: ReturnType<typeof setTimeout> | undefined;
   const clearSubagentReportTimer = () => {
@@ -1129,8 +1131,30 @@ async function runOpenCodeTurn(
         break;
     }
 
+    if (event.type === 'experimental.job.updated') {
+      const info = readObjectRecord(data.info);
+      if (info?.kind === 'subagent' && typeof info.childSessionID === 'string' && typeof info.sessionID === 'string'
+        && (info.sessionID === turn.providerSessionId || descendants.has(String(info.sessionID)))) {
+        const childSessionId = info.childSessionID;
+        descendants.add(childSessionId);
+        if (info.status === 'running') {
+          // OpenCode 2.7 holds jobs across child idle periods until the parent receives the report.
+          runningSubagentJobs.add(childSessionId);
+          outstandingDescendants.add(childSessionId);
+          clearSubagentReportTimer();
+        } else if (info.status === 'completed' || info.status === 'error' || info.status === 'cancelled') {
+          runningSubagentJobs.delete(childSessionId);
+          if (!executingDescendants.has(childSessionId)) {
+            outstandingDescendants.delete(childSessionId);
+          }
+          waitForSubagentReport();
+        }
+      }
+      return;
+    }
+
     // A created child is outstanding even before its execution.started event;
-    // retain its ancestry after it finishes so nested children can be tracked.
+    // retain its ancestry across idle periods so nested children can be tracked.
     if (event.type === 'session.created'
       && typeof data.sessionID === 'string'
       && (data.parentID === turn.providerSessionId || descendants.has(String(data.parentID)))) {
@@ -1141,13 +1165,17 @@ async function runOpenCodeTurn(
 
     if (typeof data.sessionID === 'string' && descendants.has(data.sessionID)) {
       if (event.type === 'session.execution.started') {
+        executingDescendants.add(data.sessionID);
         outstandingDescendants.add(data.sessionID);
         clearSubagentReportTimer();
       } else if (event.type === 'session.execution.succeeded'
         || event.type === 'session.execution.failed'
         || event.type === 'session.execution.interrupted') {
-        outstandingDescendants.delete(data.sessionID);
-        // The parent's inbox follow-up is enqueued after this event, not before.
+        executingDescendants.delete(data.sessionID);
+        if (!runningSubagentJobs.has(data.sessionID)) {
+          outstandingDescendants.delete(data.sessionID);
+        }
+        // Without job events, allow the parent's inbox follow-up after the child ends.
         if (outstandingDescendants.size === 0) {
           waitForSubagentReport();
         }

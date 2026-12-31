@@ -14,9 +14,9 @@ type RulesResponse = { data: { path: string; permission: Permission } };
 const ACTIONS: Action[] = ['allow', 'ask', 'deny'];
 const TOOLS = [
   'read', 'edit', 'glob', 'grep', 'list', 'bash', 'task', 'webfetch',
-  'websearch', 'external_directory', 'skill', 'todowrite',
+  'websearch', 'external_directory', 'skill', 'todowrite', 'opencode_api',
 ];
-const PATTERN_TOOLS = ['bash', 'edit', 'external_directory'];
+const PATTERN_TOOLS = ['bash', 'edit', 'external_directory', 'opencode_api'];
 
 function isAction(value: unknown): value is Action {
   return ACTIONS.includes(value as Action);
