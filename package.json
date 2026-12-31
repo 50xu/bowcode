@@ -87,7 +87,7 @@
     "@octokit/rest": "^22.0.1",
     "@openai/codex": "0.180.0",
     "@openai/codex-sdk": "^0.180.0",
-    "@opencode/client": "2.6.7",
+    "@opencode/client": "2.7.0",
     "@replit/codemirror-minimap": "^0.5.2",
     "@tailwindcss/typography": "^0.5.20",
     "@uiw/codemirror-theme-github": "^4.25.12",
