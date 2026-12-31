@@ -278,6 +278,44 @@ test('a turn stays open while a background subagent runs and ends after the pare
   assert.ok(await waitForExit(turn.serverPid!), 'the turn\'s server process is gone');
 });
 
+for (const parentEndsAfterChildIdle of [false, true]) {
+  test(`a held subagent job keeps the turn open when the parent ends ${parentEndsAfterChildIdle ? 'after' : 'before'} the child goes idle`, async () => {
+    const turn = await runTurn({
+      scenario: { steps: [{
+        type: 'background-subagent', childSessionId: 'ses_child', delayMs: 50,
+        heldJob: { holdMs: 300, parentEndsAfterChildIdle }, finalText: 'Held job reported back',
+      }] },
+    });
+
+    assert.equal(turn.error, null);
+    assert.deepEqual(turn.frames.filter((frame) => frame.kind === 'text').map((frame) => frame.content), [
+      'Waiting for subagent', 'Held job reported back',
+    ]);
+    assert.ok(turn.requests.some((entry) => entry.jobCompleted === 'ses_child'));
+    assert.equal(turn.frames.filter((frame) => frame.kind === 'complete').length, 1);
+    assert.equal(turn.frames.at(-1)?.exitCode, 0);
+  });
+}
+
+test('a held subagent job that ends without a report waits for the grace period', async () => {
+  let completedAt = 0;
+  const turn = await runTurn({
+    scenario: { steps: [{
+      type: 'background-subagent', childSessionId: 'ses_child', delayMs: 50,
+      heldJob: { holdMs: 300 }, finalText: 'not reported', report: false,
+    }] },
+    onFrame: (frame) => { if (frame.kind === 'complete') completedAt = Date.now(); },
+  });
+
+  assert.equal(turn.error, null);
+  const jobCompleted = turn.requests.find((entry) => entry.jobCompleted === 'ses_child');
+  assert.ok(jobCompleted, 'the job ended before the turn stopped');
+  assert.ok(completedAt - jobCompleted.at >= 35, 'the turn waited for the 40 ms report grace period');
+  assert.equal(turn.frames.some((frame) => frame.content === 'not reported'), false);
+  assert.equal(turn.frames.filter((frame) => frame.kind === 'complete').length, 1);
+  assert.equal(turn.frames.at(-1)?.exitCode, 0);
+});
+
 test('a subagent that never reports back ends the turn after the grace period', async () => {
   const turn = await runTurn({
     scenario: { steps: [{ type: 'background-subagent', childSessionId: 'ses_child', delayMs: 100, finalText: 'not reported', report: false }] },
@@ -784,6 +822,7 @@ test('permission modes map onto automatic replies', () => {
   assert.equal(resolveAutomaticPermissionReply('acceptEdits', 'edit'), 'once');
   assert.equal(resolveAutomaticPermissionReply('acceptEdits', 'write'), 'once');
   assert.equal(resolveAutomaticPermissionReply('acceptEdits', 'shell'), null);
+  assert.equal(resolveAutomaticPermissionReply('acceptEdits', 'opencode_api'), null);
   assert.equal(resolveAutomaticPermissionReply('plan', 'shell'), null);
   assert.equal(resolveAutomaticPermissionReply('default', 'external_directory'), null);
   assert.equal(resolveAutomaticPermissionReply(undefined, 'bash'), null);
@@ -804,6 +843,13 @@ test('remembered approvals cover a request only when every pattern matches', () 
   assert.equal(isCoveredByApprovals(approvals, 'external_directory', ['/home/u/.bowcode/assets/*']), true);
   assert.equal(isCoveredByApprovals(undefined, 'bash', ['git status']), false);
   assert.equal(isCoveredByApprovals(approvals, 'bash', []), false);
+});
+
+test('a remembered OpenCode API approval stays scoped to its method and path', () => {
+  const approvals = [{ permission: 'opencode_api', pattern: 'GET /api/session/*' }];
+
+  assert.equal(isCoveredByApprovals(approvals, 'opencode_api', ['GET /api/session/ses_1']), true);
+  assert.equal(isCoveredByApprovals(approvals, 'opencode_api', ['POST /api/session/ses_1']), false);
 });
 
 test('a remembered web fetch approval stays scoped to the site OpenCode saved', () => {

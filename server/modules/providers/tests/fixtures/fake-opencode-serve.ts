@@ -47,7 +47,15 @@ type Step =
   | { type: 'error'; errorType: string; message: string }
   | { type: 'usage'; input: number; output: number }
   /** A subagent outlives the parent's first execution and may report back later. */
-  | { type: 'background-subagent'; childSessionId: string; delayMs: number; finalText: string; report?: boolean }
+  | {
+    type: 'background-subagent';
+    childSessionId: string;
+    delayMs: number;
+    finalText: string;
+    report?: boolean;
+    /** A job holds the idle child until its background work finishes and it runs again. */
+    heldJob?: { holdMs: number; parentEndsAfterChildIdle?: boolean };
+  }
   | { type: 'crash' }
   | { type: 'hang' };
 
@@ -205,9 +213,15 @@ async function runTurn(sessionID: string): Promise<void> {
 
     if (step.type === 'background-subagent') {
       emit('session.created', { sessionID: step.childSessionId, parentID: sessionID });
+      const job = { kind: 'subagent', id: `job_${step.childSessionId}`, sessionID, childSessionID: step.childSessionId };
+      if (step.heldJob) {
+        emit('experimental.job.updated', { info: { ...job, status: 'running' } });
+      }
       emit('session.execution.started', { sessionID: step.childSessionId });
       emit('session.text.ended', { sessionID, assistantMessageID, ordinal: ordinal++, text: 'Waiting for subagent' });
-      emit('session.execution.succeeded', { sessionID });
+      if (!step.heldJob?.parentEndsAfterChildIdle) {
+        emit('session.execution.succeeded', { sessionID });
+      }
       const outcome = await Promise.race([
         new Promise<'finished'>((resolve) => setTimeout(() => resolve('finished'), step.delayMs)),
         aborted,
@@ -217,11 +231,31 @@ async function runTurn(sessionID: string): Promise<void> {
         return;
       }
       emit('session.execution.succeeded', { sessionID: step.childSessionId });
+      if (step.heldJob) {
+        const { holdMs } = step.heldJob;
+        if (step.heldJob.parentEndsAfterChildIdle) {
+          emit('session.execution.succeeded', { sessionID });
+        }
+        const heldOutcome = await Promise.race([
+          new Promise<'finished'>((resolve) => setTimeout(() => resolve('finished'), holdMs)),
+          aborted,
+        ]);
+        if (heldOutcome === 'aborted') {
+          emit('session.execution.interrupted', { sessionID });
+          return;
+        }
+        emit('session.execution.started', { sessionID: step.childSessionId });
+        emit('session.execution.succeeded', { sessionID: step.childSessionId });
+      }
       log({ childFinished: step.childSessionId });
       if (step.report !== false) {
         emit('session.execution.started', { sessionID });
         emit('session.text.ended', { sessionID, assistantMessageID, ordinal: ordinal++, text: step.finalText });
         emit('session.execution.succeeded', { sessionID });
+      }
+      if (step.heldJob) {
+        log({ jobCompleted: step.childSessionId, at: Date.now() });
+        emit('experimental.job.updated', { info: { ...job, status: 'completed' } });
       }
       return;
     }
